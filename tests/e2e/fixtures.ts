@@ -1,0 +1,71 @@
+import { expect, test as base, type Page } from '@playwright/test';
+
+export const PASSWORD = 'Kori2026!';
+
+export const USERS = {
+    owner: 'proprietaire@kori.test',
+    manager: 'gestionnaire@kori.test',
+    cashier: 'caissier@kori.test',
+    cashier2: 'caissier2@kori.test',
+    accountant: 'comptable@kori.test',
+} as const;
+
+/**
+ * Fixture « consoleGuard » : tout test échoue s'il produit une erreur JavaScript,
+ * une erreur console ou une réponse serveur 5xx (CLAUDE.md, LOOP 2).
+ */
+export const test = base.extend<{ consoleGuard: void }>({
+    consoleGuard: [
+        async ({ page }, use) => {
+            const problems: string[] = [];
+            page.on('pageerror', (error) => problems.push(`pageerror: ${error.message}`));
+            page.on('console', (message) => {
+                // Les 4xx attendus (403/404/422 testés volontairement) sont tracés par le navigateur : on les ignore.
+                if (message.type() === 'error' && !/status of 4\d\d/.test(message.text())) {
+                    problems.push(`console: ${message.text()}`);
+                }
+            });
+            page.on('response', (response) => {
+                if (response.status() >= 500) {
+                    problems.push(`HTTP ${response.status()} ${response.url()}`);
+                }
+            });
+            await use();
+            expect(problems, 'Erreurs navigateur détectées').toEqual([]);
+        },
+        { auto: true },
+    ],
+});
+
+export { expect };
+
+export async function login(page: Page, email: string, password: string = PASSWORD): Promise<void> {
+    await page.goto('/connexion');
+    await page.getByLabel('Adresse e-mail').fill(email);
+    await page.getByLabel('Mot de passe', { exact: true }).fill(password);
+    await page.getByRole('button', { name: 'Se connecter' }).click();
+    await expect(page).toHaveURL(/\/tableau-de-bord$/);
+}
+
+export async function logout(page: Page): Promise<void> {
+    await openMenuIfMobile(page);
+    await page.getByTestId('logout').click();
+    await expect(page).toHaveURL(/\/connexion$/);
+}
+
+/** Sur mobile, la navigation est dans un tiroir. */
+export async function openMenuIfMobile(page: Page): Promise<void> {
+    const toggle = page.getByTestId('menu-toggle');
+    if (await toggle.isVisible()) {
+        await toggle.click();
+    }
+}
+
+export async function navigate(page: Page, label: string): Promise<void> {
+    await openMenuIfMobile(page);
+    await page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: label }).click();
+}
+
+export function uniqueSuffix(): string {
+    return `${Date.now().toString(36)}${Math.floor(Math.random() * 1000)}`.toUpperCase();
+}

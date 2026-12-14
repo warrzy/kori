@@ -1,0 +1,43 @@
+{
+    "$schema": "https://www.schemastore.org/package.json",
+    "name": "kori",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "dev": "vite",
+        "build": "vue-tsc --noEmit && vite build",
+        "typecheck": "vue-tsc --noEmit",
+        "lint": "eslint resources/js tests/e2e",
+        "lint:fix": "eslint resources/js tests/e2e --fix",
+        "format": "prettier --write \"resources/**/*.{ts,vue,css}\" \"tests/e2e/**/*.ts\"",
+        "format:check": "prettier --check \"resources/**/*.{ts,vue,css}\" \"tests/e2e/**/*.ts\"",
+        "test:unit": "vitest run",
+        "test:e2e": "playwright test",
+        "scenarios": "node scripts/check-scenarios.mjs"
+    },
+    "dependencies": {
+        "@inertiajs/vue3": "^2.3.29",
+        "vue": "^3.5.47",
+        "ziggy-js": "^2.7.0"
+    },
+    "devDependencies": {
+        "@playwright/test": "^1.66.0",
+        "@tailwindcss/forms": "^0.5.11",
+        "@tailwindcss/vite": "^4.3.5",
+        "@types/node": "^26.6.12",
+        "@vitejs/plugin-vue": "^6.1.1",
+        "@vue/eslint-config-prettier": "^10.2.0",
+        "@vue/eslint-config-typescript": "^14.9.0",
+        "eslint": "^10.17.0",
+        "eslint-plugin-vue": "^10.13.0",
+        "globals": "^17.15.0",
+        "laravel-vite-plugin": "^3.2.1",
+        "prettier": "^3.10.3",
+        "prettier-plugin-tailwindcss": "^0.8.1",
+        "tailwindcss": "^4.3.5",
+        "typescript": "~5.9.3",
+        "vite": "^8.4.3",
+        "vitest": "^5.1.2",
+        "vue-tsc": "^3.4.1"
+    }
+}

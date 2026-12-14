@@ -1,0 +1,19 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Core\Authorization;
+
+enum Permission: string
+{
+    case CompanyManage = 'company.manage';
+    case MembersView = 'members.view';
+    case MembersManage = 'members.manage';
+    case RegistersView = 'registers.view';
+    case RegistersViewAll = 'registers.view_all';
+    case RegistersManage = 'registers.manage';
+    case SessionsOperate = 'sessions.operate';
+    case SessionsOperateAll = 'sessions.operate_all';
+    case SessionsValidate = 'sessions.validate';
+    case AuditView = 'audit.view';
+}

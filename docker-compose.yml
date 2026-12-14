@@ -1,0 +1,48 @@
+# Environnement de développement : make docker-up
+services:
+  app:
+    build: .
+    image: kori-dev
+    volumes:
+      - .:/var/www/kori
+    ports:
+      - "8000:8000"
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_DATABASE: kori
+      DB_USERNAME: kori
+      DB_PASSWORD: kori
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  vite:
+    image: kori-dev
+    command: ["npm", "run", "dev", "--", "--host", "0.0.0.0"]
+    volumes:
+      - .:/var/www/kori
+    ports:
+      - "5173:5173"
+    depends_on:
+      - app
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: kori
+      POSTGRES_PASSWORD: kori
+      POSTGRES_DB: kori
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kori"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  pgdata:

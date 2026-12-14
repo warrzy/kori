@@ -1,0 +1,7 @@
+node_modules
+vendor
+.git
+public/build
+storage/logs
+playwright-report
+test-results

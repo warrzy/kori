@@ -1,0 +1,36 @@
+import { defineConfig, devices } from '@playwright/test';
+
+/**
+ * LOOP 2 — tests fonctionnels de bout en bout, desktop et mobile.
+ * Base dédiée « kori_e2e » réinitialisée par global-setup (php artisan kori:e2e-reset).
+ * PW_CHANNEL=chrome permet d'utiliser le Chrome installé au lieu du Chromium de Playwright.
+ */
+const port = Number(process.env.E2E_PORT ?? 8010);
+const channel = process.env.PW_CHANNEL || undefined;
+
+export default defineConfig({
+    testDir: 'tests/e2e',
+    globalSetup: './tests/e2e/global-setup.ts',
+    fullyParallel: false,
+    workers: 1,
+    forbidOnly: !!process.env.CI,
+    retries: process.env.CI ? 1 : 0,
+    reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : [['list'], ['html', { open: 'never' }]],
+    use: {
+        baseURL: `http://127.0.0.1:${port}`,
+        locale: 'fr-FR',
+        timezoneId: 'Africa/Abidjan',
+        trace: 'retain-on-failure',
+        screenshot: 'only-on-failure',
+    },
+    projects: [
+        { name: 'desktop', use: { ...devices['Desktop Chrome'], channel, viewport: { width: 1280, height: 800 } } },
+        { name: 'mobile', use: { ...devices['Pixel 7'], channel } },
+    ],
+    webServer: {
+        command: `php artisan serve --env=e2e --host=127.0.0.1 --port=${port}`,
+        url: `http://127.0.0.1:${port}/up`,
+        reuseExistingServer: !process.env.CI,
+        timeout: 60_000,
+    },
+});

@@ -1,0 +1,142 @@
+<#
+.SYNOPSIS
+    Commandes KORI pour Windows PowerShell (équivalent du Makefile).
+.EXAMPLE
+    .\scripts\kori.ps1 setup
+    .\scripts\kori.ps1 verify
+#>
+param(
+    [Parameter(Position = 0)]
+    [ValidateSet('help', 'setup', 'doctor', 'dev', 'verify-fast', 'verify-feature', 'verify', 'test', 'test-backend',
+        'test-frontend', 'test-e2e', 'lint', 'format', 'build', 'migrations-check', 'scenarios', 'docker-up', 'docker-down')]
+    [string]$Command = 'help'
+)
+
+$ErrorActionPreference = 'Stop'
+Set-Location (Split-Path -Parent $PSScriptRoot)
+$TestDb = if ($env:TEST_DB) { $env:TEST_DB } else { 'kori_test' }
+
+function Invoke-Step([string]$Label, [scriptblock]$Block) {
+    Write-Host "`n▶ $Label" -ForegroundColor Cyan
+    & $Block
+    if ($LASTEXITCODE -ne 0) { throw "Échec : $Label (code $LASTEXITCODE)" }
+}
+
+function Get-ChangedFiles([string]$Pattern) {
+    $files = @(git diff --name-only --diff-filter=ACMR HEAD 2>$null) + @(git ls-files --others --exclude-standard)
+    $files | Sort-Object -Unique | Where-Object { $_ -match $Pattern -and (Test-Path $_) }
+}
+
+function Test-Doctor {
+    $failures = 0
+    function Check([string]$Label, [bool]$Ok, [bool]$Optional = $false) {
+        if ($Ok) { Write-Host "  ✓ $Label" -ForegroundColor Green }
+        elseif ($Optional) { Write-Host "  ! $Label" -ForegroundColor Yellow }
+        else { Write-Host "  ✗ $Label" -ForegroundColor Red; $script:failures++ }
+    }
+    $php = Get-Command php -ErrorAction SilentlyContinue
+    Check 'PHP >= 8.3' ($php -and [version](php -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;') -ge [version]'8.3')
+    if ($php) { foreach ($ext in 'pdo_pgsql', 'intl', 'mbstring', 'zip') { Check "extension $ext" ((php -m) -contains $ext) } }
+    Check 'Composer' ([bool](Get-Command composer -ErrorAction SilentlyContinue))
+    Check 'Node >= 20.19' ((Get-Command node -ErrorAction SilentlyContinue) -and [version]((node -v).TrimStart('v')) -ge [version]'20.19')
+    Check 'Docker (facultatif)' ([bool](Get-Command docker -ErrorAction SilentlyContinue)) $true
+    Check '.env présent' (Test-Path .env)
+    Check 'vendor/ installé' (Test-Path vendor)
+    Check 'node_modules/ installé' (Test-Path node_modules)
+    foreach ($h in 'repo.packagist.org', 'registry.npmjs.org') {
+        try { Invoke-WebRequest "https://$h" -UseBasicParsing -TimeoutSec 8 | Out-Null; Check "$h joignable" $true }
+        catch { Check "$h joignable" $false }
+    }
+    if ((Test-Path vendor) -and (Test-Path .env)) {
+        php artisan db:show --json *> $null; Check 'connexion PostgreSQL' ($LASTEXITCODE -eq 0)
+    }
+    Write-Host "`n$failures échec(s)."
+    if ($failures -gt 0) { exit 1 }
+}
+
+function Invoke-Lint {
+    Invoke-Step 'Pint' { vendor\bin\pint --test }
+    Invoke-Step 'PHPStan' { vendor\bin\phpstan analyse --memory-limit=1G --no-progress }
+    Invoke-Step 'ESLint' { npm run lint }
+    Invoke-Step 'Prettier' { npm run format:check }
+    Invoke-Step 'vue-tsc' { npm run typecheck }
+}
+
+function Invoke-MigrationsCheck {
+    $env:DB_DATABASE = $TestDb
+    try {
+        Invoke-Step 'migrate:fresh' { php artisan migrate:fresh --force }
+        Invoke-Step 'migrate:rollback' { php artisan migrate:rollback --force }
+        Invoke-Step 'migrate --seed' { php artisan migrate --force --seed }
+    } finally { Remove-Item Env:DB_DATABASE }
+}
+
+switch ($Command) {
+    'help' {
+        Write-Host 'Commandes : setup, doctor, dev, verify-fast, verify-feature, verify, test, test-backend, test-frontend, test-e2e, lint, format, build, migrations-check, scenarios, docker-up, docker-down'
+    }
+    'setup' {
+        Invoke-Step 'composer install' { composer install --no-interaction }
+        if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+        if (-not (Test-Path .env.e2e)) { Copy-Item .env.e2e.example .env.e2e }
+        if (-not (Select-String -Path .env -Pattern '^APP_KEY=base64' -Quiet)) { Invoke-Step 'key:generate' { php artisan key:generate } }
+        Invoke-Step 'npm ci' { npm ci }
+        npm exec playwright install chromium
+        Invoke-Step 'migrations' { php artisan migrate --seed --force }
+        Invoke-Step 'build' { npm run build }
+    }
+    'doctor' { Test-Doctor }
+    'dev' { npx --yes concurrently -n php,vite -c blue,green 'php artisan serve' 'npm run dev' }
+    'verify-fast' {
+        $php = @(Get-ChangedFiles '\.php$')
+        $front = @(Get-ChangedFiles '^(resources/js|tests/e2e)/.*\.(ts|vue)$')
+        if ($php.Count) {
+            Invoke-Step 'PHP : syntaxe' { foreach ($f in $php) { php -l $f | Out-Null; if ($LASTEXITCODE) { throw "Syntaxe : $f" } } }
+            Invoke-Step 'PHP : Pint' { vendor\bin\pint @php }
+            $app = @($php | Where-Object { $_ -match '^(app|database|routes)/' })
+            if ($app.Count) { Invoke-Step 'PHP : PHPStan' { vendor\bin\phpstan analyse --memory-limit=1G --no-progress @app } }
+            Invoke-Step 'PHP : Pest --dirty' { php artisan test --dirty --compact }
+        }
+        if ($front.Count) {
+            Invoke-Step 'Front : Prettier' { npx prettier --write @front | Out-Null }
+            Invoke-Step 'Front : ESLint' { npx eslint --fix @front }
+            Invoke-Step 'Front : vue-tsc' { npx vue-tsc --noEmit }
+            Invoke-Step 'Front : Vitest' { npx vitest run --changed HEAD --passWithNoTests }
+        }
+        Write-Host "`n✓ LOOP 1 terminée" -ForegroundColor Green
+    }
+    'verify-feature' {
+        Invoke-Step 'Pest Feature' { php artisan test --testsuite=Feature --compact }
+        Invoke-Step 'Playwright' { npm run test:e2e }
+    }
+    'verify' {
+        Invoke-Step 'composer validate' { composer validate --strict }
+        Invoke-Lint
+        Invoke-Step 'Vitest' { npm run test:unit }
+        Invoke-MigrationsCheck
+        Invoke-Step 'Pest' { php artisan test --compact }
+        Invoke-Step 'Build' { npm run build }
+        Invoke-Step 'Playwright' { npm run test:e2e }
+        Invoke-Step 'Scénarios' { node scripts/check-scenarios.mjs }
+        Write-Host "`n✓ LOOP 3 : livraison possible" -ForegroundColor Green
+    }
+    'test' {
+        Invoke-Step 'Pest' { php artisan test --compact }
+        Invoke-Step 'Vitest' { npm run test:unit }
+        Invoke-Step 'Playwright' { npm run test:e2e }
+    }
+    'test-backend' { Invoke-Step 'Pest' { php artisan test --compact } }
+    'test-frontend' { Invoke-Step 'Vitest' { npm run test:unit } }
+    'test-e2e' { Invoke-Step 'Playwright' { npm run test:e2e } }
+    'lint' { Invoke-Lint }
+    'format' {
+        Invoke-Step 'Pint' { vendor\bin\pint }
+        Invoke-Step 'Prettier' { npm run format }
+        Invoke-Step 'ESLint' { npm run lint:fix }
+    }
+    'build' { Invoke-Step 'Build' { npm run build } }
+    'migrations-check' { Invoke-MigrationsCheck }
+    'scenarios' { Invoke-Step 'Scénarios' { node scripts/check-scenarios.mjs } }
+    'docker-up' { Invoke-Step 'docker compose up' { docker compose up -d --build } }
+    'docker-down' { Invoke-Step 'docker compose down' { docker compose down } }
+}
