@@ -24,6 +24,8 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - name: Synchronisation de composer.lock (paquets ajoutés, export pour versionnement)
+        run: EXPORT_LOCK=1 bash scripts/ci-lock-sync.sh
       - run: composer validate --strict
       - name: Dépendances PHP (verrouillées si composer.lock présent)
         run: composer install --no-interaction --prefer-dist --no-progress
@@ -79,6 +81,7 @@ jobs:
           php-version: '8.3'
           extensions: pdo_pgsql, intl, zip, bcmath
           coverage: none
+      - run: bash scripts/ci-lock-sync.sh
       - run: composer install --no-interaction --prefer-dist --no-progress
       - run: cp .env.example .env && php artisan key:generate
       - name: Migrations (fresh, rollback, re-migrate)
@@ -123,6 +126,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - run: bash scripts/ci-lock-sync.sh
       - run: composer install --no-interaction --prefer-dist --no-progress
       - run: npm ci
       - run: cp .env.example .env && php artisan key:generate && cp .env.e2e.example .env.e2e
