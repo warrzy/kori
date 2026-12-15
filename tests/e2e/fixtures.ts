@@ -51,7 +51,10 @@ export async function login(page: Page, email: string, password: string = PASSWO
         // Diagnostic sans secret : URL + messages visibles (CSRF 419, identifiants, accès désactivé…).
         const url = page.url();
         const alerts = await page.locator('[role="alert"], [role="status"], .text-red-800').allTextContents();
-        const flash = alerts.map((t) => t.trim()).filter(Boolean).slice(0, 5);
+        const flash = alerts
+            .map((t) => t.trim())
+            .filter(Boolean)
+            .slice(0, 5);
         throw new Error(
             `Login bloqué : attendu /tableau-de-bord, obtenu ${url}` +
                 (flash.length ? ` | messages: ${flash.join(' | ')}` : '') +
