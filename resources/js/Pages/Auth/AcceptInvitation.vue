@@ -52,10 +52,7 @@ function submit(): void {
 </script>
 
 <template>
-    <GuestLayout
-        title="Invitation"
-        :subtitle="`Rejoindre « ${invitation.company} » en tant que ${invitation.role}.`"
-    >
+    <GuestLayout title="Invitation" :subtitle="`Rejoindre « ${invitation.company} » en tant que ${invitation.role}.`">
         <div class="mb-4 space-y-2 rounded-lg bg-slate-50 p-3 text-sm text-slate-700">
             <p>
                 <span class="font-medium">E-mail :</span>
@@ -67,11 +64,7 @@ function submit(): void {
             </p>
         </div>
 
-        <p
-            v-if="!invitation.pending"
-            class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900"
-            role="status"
-        >
+        <p v-if="!invitation.pending" class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900" role="status">
             Cette invitation a expiré ou a déjà été utilisée.
         </p>
 
