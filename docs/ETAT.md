@@ -33,6 +33,7 @@ _Mis à jour le 15/12/2026 (validation LOT 01.2)._
 | Intégrations webhooks | Module `Integrations` + `/admin/integrations` + HMAC ; pas de modification des autres dépôts |
 | Données démo | 2 entreprises **Burkina Faso** (Ouaga + Bobo) via `DemoSeeder` |
 | AGENTS.md + docs API/SAAS/SMTP/POS/MOBILE/INTEGRATIONS | Présents |
+| Acceptation d’invitation | Page `Auth/AcceptInvitation.vue` (corrige 500 sur `/invitation/{token}`) |
 
 ## Preuves CI (PR #1 HEAD `98db6f6`)
 

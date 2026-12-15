@@ -98,6 +98,8 @@ function Invoke-MigrationsCheck {
 switch ($Command) {
     'help' {
         Write-Host 'Commandes : setup, doctor, dev, verify-fast, verify-feature, verify, test, test-backend, test-frontend, test-e2e, lint, format, build, migrations-check, scenarios, docker-up, docker-down'
+        Write-Host 'Serveur : server-audit, server-bootstrap, deploy-staging, verify-server, logs, backup, rollback, status, tunnel'
+        Write-Host 'Install VPS idempotent : .\scripts\install-kori-vps.ps1 -Target root@IP -Ref lot-01.2'
     }
     'setup' {
         Invoke-Step 'composer install' { composer install --no-interaction }
