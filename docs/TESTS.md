@@ -28,8 +28,8 @@
 
 | Contexte | Commande | Contenu |
 |---|---|---|
-| Poste de dev | `make verify-fast` / `verify-feature` / `verify` / `verify-ui` | LOOP 1 / 2 / 3 / 9 (UI) |
-| GitHub Actions (chaque push) | `.github/workflows/ci.yml` | Qualité, Pest + migrations, Playwright |
+| Poste de dev | `make verify-fast` / `verify-feature` / `verify` / `verify-ui` / `verify-marketing` | LOOP 1 / 2 / 3 / 9 / 10 |
+| GitHub Actions (chaque push) | `.github/workflows/ci.yml` | Qualité (+ contrôles marketing), Pest + migrations, Playwright |
 | VPS de recette | `make verify-server` | Pint, PHPStan, migrations sur `kori_test`, Pest, Playwright conteneurisé sur `kori_e2e`, logs |
 | Préprod HTTPS | `sudo bash deploy/setup-preprod-https.sh` (smoke inclus) | `/up`, `/connexion`, Basic Auth, Bearer skip, redirect HTTPS, noindex — **sans envoi mail réel** |
 | Secrets bootstrap | `bash deploy/test-bootstrap-rnd.sh` | Non-régression Broken pipe (`set -o pipefail`) |
@@ -40,10 +40,17 @@
 - Contrôle des tokens (émeraude, Plus Jakarta Sans), ESLint, Prettier, `vue-tsc`, Vitest, Playwright
 - Captures ciblées : `tests/e2e/ui-lot-01-3.spec.ts` → `storage/ui-captures/`
 
-### Neuf loops (produit + UI) — rappel
+### LOOP 10 — Site commercial
+
+- Commande : `make verify-marketing` (Windows : `.\scripts\kori.ps1 verify-marketing`)
+- Contrôles structurels (routes publiques, CMS `/super-admin/site`, `kori:platform-admin`)
+- Pest `tests/Feature/Marketing`, e2e `@marketing` (`tests/e2e/marketing-landing.spec.ts`)
+
+### Dix loops (produit + UI + marketing) — rappel
 
 1. Qualité · 2. E2E Playwright · 3. Non-régression LOT 01 · 4. Mobile · 5. API ·
-6. SaaS / Super Admin · 7. Mail (Mailpit / log — **pas d’envoi réel**) · 8. Interop · 9. UI/UX
+6. SaaS / Super Admin · 7. Mail (Mailpit / log — **pas d’envoi réel**) · 8. Interop · 9. UI/UX ·
+10. Site commercial (`verify-marketing`)
 
 Sur VPS, `deploy/verify-server.sh` couvre la validation technique complète après déploiement.
 La bascule HTTPS ajoute les smokes documentés dans `deploy/setup-preprod-https.sh`.

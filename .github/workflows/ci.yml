@@ -57,6 +57,14 @@ jobs:
       - name: Couverture des scénarios
         if: success() || failure()
         run: node scripts/check-scenarios.mjs
+      - name: LOOP 10 — contrôles structurels marketing
+        if: success() || failure()
+        run: |
+          test -f app/Modules/Marketing/public-routes.php
+          test -f resources/js/Pages/Marketing/Site/Home.vue
+          rg -q "Route::get\('/'" app/Modules/Marketing/public-routes.php
+          rg -q "prefix\('site'\)" app/Modules/Marketing/platform-routes.php
+          rg -q 'kori:platform-admin' app/Modules/Platform/Console/MakePlatformAdmin.php
 
   backend:
     name: Tests backend + migrations (LOOP 3)
@@ -95,6 +103,9 @@ jobs:
           php artisan migrate --force --seed
       - name: Pest (Unit, Feature, isolation)
         run: php artisan test --compact --log-junit=pest-junit.xml
+      - name: LOOP 10 — Pest Marketing
+        if: success() || failure()
+        run: php artisan test --compact tests/Feature/Marketing
       - name: Bilan Pest
         if: success() || failure()
         uses: actions/upload-artifact@v4

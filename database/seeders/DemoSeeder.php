@@ -32,6 +32,7 @@ class DemoSeeder extends Seeder
     public function run(): void
     {
         Artisan::call('kori:plans:install');
+        $this->call(MarketingSiteSeeder::class);
         // Données fictives Burkina Faso — 2 entreprises (SC-01-15 multi-entreprises).
         $ouaga = $this->company('Boutique Kori Ouaga', OhadaCountry::BF, 'BF-OUA-2026-B-00001', 'Avenue Kwame Nkrumah, Ouagadougou');
         $bobo = $this->company('Kori Bobo SARL', OhadaCountry::BF, 'BF-BOB-2026-B-00002', 'Avenue de la Révolution, Bobo-Dioulasso');

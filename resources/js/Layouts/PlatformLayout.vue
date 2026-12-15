@@ -30,6 +30,7 @@ const items: NavItem[] = [
     { label: 'Paramètres', route: 'platform.settings', match: 'platform.settings*', icon: 'settings' },
     { label: 'Journal', route: 'platform.audit', match: 'platform.audit', icon: 'audit' },
     { label: 'Monitoring', route: 'platform.monitoring', match: 'platform.monitoring', icon: 'alert' },
+    { label: 'Site', route: 'platform.site.dashboard', match: 'platform.site.*', icon: 'building' },
 ];
 
 function logout(): void {

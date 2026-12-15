@@ -28,7 +28,7 @@ permettront d'extraire un module si nécessaire.
 | `Messaging` | E-mails transactionnels, SMTP | 01.2 |
 | `Hardware` | Fondations POS et simulateurs | 01.2 |
 | `Integrations` | Webhooks signés | 01.2 |
-| `Marketing` | Consentement / MailerLite | 01.2 |
+| `Marketing` | Site commercial public, CMS Super Admin, leads, souscription, consentement MailerLite | 01.4 |
 | `CashMovements` | Encaissements / décaissements | 02 |
 | `Sales`, `Purchases` | Gestion commerciale | 03–05 |
 | `Inventory` | Stocks | 06 |

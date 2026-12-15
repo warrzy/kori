@@ -173,3 +173,25 @@ supprime pas : elle se marque **abrogée** avec la date et le lot.
 - **R-INT-03** — Les livraisons sont journalisées (événement, statut, code HTTP, erreur nettoyée) ;
   les tests automatisés n'effectuent pas d'appel HTTP externe.
 - **R-INT-04** — Les dépôts partenaires (Ecom-TRANS, restogest, etc.) ne sont jamais modifiés depuis KORI.
+
+## Site commercial (MKT) — LOT 01.4
+
+- **R-MKT-01** — Le site public (`/`, pages marketing) est séparé de l'app client et du Super Admin.
+  `/connexion` et `/inscription` restent les entrées d'authentification ; un utilisateur connecté
+  qui ouvre `/` est renvoyé vers le tableau de bord.
+- **R-MKT-02** — Le CMS Super Admin (`/super-admin/site/*`) gère brouillon, aperçu et publication
+  des pages, FAQ, SEO et médias ; toute action est journalisée (R-PLA-03). Les médias sont stockés
+  hors web root public et téléchargeables uniquement par un administrateur plateforme authentifié.
+- **R-MKT-03** — Aucun témoignage, statistique ou compatibilité matérielle inventés. Les
+  fonctionnalités non livrées sont marquées « À venir ». Aucune compatibilité POS physique n'est
+  déclarée sans validation terrain (R-POS-07).
+- **R-MKT-04** — Les tarifs publics sont lus depuis les offres Super Admin (`is_active` + `is_public`) ;
+  un tarif absent s'affiche « Tarif à définir » (R-ABO-08). Le seed n'écrase jamais une offre existante.
+- **R-MKT-05** — Les formulaires contact / démo / devis / partenariat créent un lead, sont limités
+  en débit, et notifient l'équipe via le canal mail sandbox (Mailpit en staging).
+- **R-MKT-06** — Le parcours de souscription compte 9 étapes et n'effectue aucun paiement réel
+  (R-ABO-07) ; il enregistre une intention traitée hors ligne.
+- **R-MKT-07** — Hors production : `robots.txt` interdit l'indexation et les pages exposent
+  `noindex`. En production : sitemap.xml + robots Allow (hors `/super-admin`).
+- **R-MKT-08** — L'élévation Super Admin reste exclusive à `php artisan kori:platform-admin` ;
+  aucune route publique ne permet de s'auto-promouvoir.

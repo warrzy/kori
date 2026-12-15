@@ -7,7 +7,7 @@
 #>
 param(
     [Parameter(Position = 0)]
-    [ValidateSet('help', 'setup', 'doctor', 'dev', 'verify-fast', 'verify-feature', 'verify', 'verify-ui', 'test', 'test-backend',
+    [ValidateSet('help', 'setup', 'doctor', 'dev', 'verify-fast', 'verify-feature', 'verify', 'verify-ui', 'verify-marketing', 'test', 'test-backend',
         'test-frontend', 'test-e2e', 'lint', 'format', 'build', 'migrations-check', 'scenarios', 'docker-up', 'docker-down',
         'server-audit', 'server-bootstrap', 'deploy-staging', 'verify-server', 'verify-e2e-vps', 'setup-preprod-https', 'smoke-preprod-https',
         'logs', 'backup', 'rollback', 'status', 'tunnel')]
@@ -101,7 +101,7 @@ function Invoke-MigrationsCheck {
 
 switch ($Command) {
     'help' {
-        Write-Host 'Commandes : setup, doctor, dev, verify-fast, verify-feature, verify, verify-ui, test, test-backend, test-frontend, test-e2e, lint, format, build, migrations-check, scenarios, docker-up, docker-down'
+        Write-Host 'Commandes : setup, doctor, dev, verify-fast, verify-feature, verify, verify-ui, verify-marketing, test, test-backend, test-frontend, test-e2e, lint, format, build, migrations-check, scenarios, docker-up, docker-down'
         Write-Host 'Serveur : server-audit, server-bootstrap, deploy-staging, verify-server, verify-e2e-vps, setup-preprod-https, smoke-preprod-https, logs, backup, rollback, status, tunnel'
         Write-Host 'Install VPS idempotent : .\scripts\install-kori-vps.ps1 -Target root@IP -Ref lot-01.2'
     }
@@ -165,6 +165,9 @@ switch ($Command) {
             Write-Host '  ! SKIP_E2E=1 — Playwright ignoré' -ForegroundColor Yellow
         }
         Write-Host "`n✓ LOOP 9 : UI/UX OK" -ForegroundColor Green
+    }
+    'verify-marketing' {
+        Invoke-Step 'LOOP 10 marketing' { bash scripts/verify-marketing.sh }
     }
     'test' {
         Invoke-Step 'Pest' { php artisan test --compact }

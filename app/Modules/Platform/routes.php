@@ -37,5 +37,8 @@ Route::prefix('super-admin')->name('platform.')->middleware(['web', 'auth', 'pla
         Route::put('/parametres', [PlatformController::class, 'updateSettings'])->name('settings.update');
         Route::get('/audit', [PlatformController::class, 'audit'])->name('audit');
         Route::get('/monitoring', [PlatformController::class, 'monitoring'])->name('monitoring');
+
+        // CMS site commercial (LOT 01.4) — préfixe /super-admin/site/*
+        require __DIR__.'/../Marketing/platform-routes.php';
     });
 });
