@@ -12,7 +12,12 @@ export type Permission =
     | 'sessions.operate'
     | 'sessions.operate_all'
     | 'sessions.validate'
-    | 'audit.view';
+    | 'audit.view'
+    | 'reports.export'
+    | 'terminals.manage'
+    | 'drawer.open_manual'
+    | 'printer.test'
+    | 'ticket.reprint';
 
 export type RoleValue = 'owner' | 'admin' | 'manager' | 'cashier' | 'accountant';
 
@@ -50,6 +55,8 @@ export interface Flash {
     success: string | null;
     warning: string | null;
     error: string | null;
+    integration_secret?: string | null;
+    integration_uuid?: string | null;
 }
 
 export interface PageProps {

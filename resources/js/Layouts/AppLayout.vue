@@ -38,7 +38,21 @@ const items: NavItem[] = [
         permission: 'registers.view',
     },
     { label: 'Membres', route: 'members.index', match: 'members.*', icon: 'users', permission: 'members.view' },
+    {
+        label: 'Terminaux',
+        route: 'hardware.terminals.index',
+        match: 'hardware.terminals.*',
+        icon: 'register',
+        permission: 'terminals.manage',
+    },
     { label: "Journal d'audit", route: 'audit.index', match: 'audit.*', icon: 'audit', permission: 'audit.view' },
+    {
+        label: 'Intégrations',
+        route: 'integrations.index',
+        match: 'integrations.*',
+        icon: 'settings',
+        permission: 'company.manage',
+    },
     {
         label: 'Paramètres',
         route: 'company.settings.edit',
