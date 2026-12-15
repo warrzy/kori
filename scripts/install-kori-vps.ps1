@@ -27,6 +27,8 @@ param(
     [switch]$SkipDeploy,
     [switch]$SkipVerify,
     [switch]$RollbackWithDb,
+    # Affiche le plan sans exécuter SSH destructif (audit/deploy/verify).
+    [switch]$WhatIf,
     [int]$HttpPort = 8080
 )
 
@@ -68,6 +70,20 @@ $failed = $false
 
 Write-Host "KORI install VPS — cible=$remote ref=$Ref" -ForegroundColor Green
 Write-Host "Règles : projet docker -p kori uniquement ; pas de reset DB kori ; pas de reboot."
+
+if ($WhatIf) {
+    Write-Step 'Mode WhatIf (aucune commande distante)'
+    Write-Host @"
+Plan :
+  1. ssh $remote  + deploy/server-audit.sh   $(if ($SkipAudit) { '[SKIP]' } else { '' })
+  2. bootstrap si /var/www/kori/.git absent   $(if ($SkipBootstrap) { '[SKIP]' } else { '' })  (KORI_BRANCH=$Ref)
+  3. sudo -u kori bash deploy/deploy.sh $Ref $(if ($SkipDeploy) { '[SKIP]' } else { '' })
+  4. sudo -u kori bash deploy/verify-server.sh $(if ($SkipVerify) { '[SKIP]' } else { '' })
+  Rollback auto si échec après deploy (code$(if ($RollbackWithDb) { ' + DB' } else { '' }))
+  Tunnel ensuite : .\scripts\kori.ps1 tunnel -Target $remote -Port $HttpPort
+"@
+    exit 0
+}
 
 try {
     if (-not $SkipAudit) {

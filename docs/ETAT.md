@@ -7,7 +7,8 @@ _Mis à jour le 15/12/2026 (validation LOT 01.2)._
 | Lot en cours | **LOT 01.2 — Plateforme SaaS, API, SMTP, PWA, POS, intégrations** |
 | LOT 01 (01.1) | Complet en CI ; recette **Docker CI** verte ; **VPS réel non déployé** (pas de clé SSH dans l’env agent) |
 | Branche / dépôt | `lot-01.2` ← PR #1 (`cursor/reprise-lot-01-2-36b0`) + corrections validation |
-| HEAD contrôlé | `98db6f6` (docs ETAT) ; commit tests verts annoncé `7675efb` ; suite validation agent sur branche `cursor/validation-lot-01-2-357d` |
+| HEAD `lot-01.2` | Merge PR #1 → `26fca76` (HEAD PR #1 `98db6f6` ; tests verts `7675efb`) |
+| PR #2 | [PR #2](https://github.com/warrzy/kori/pull/2) branche `cursor/validation-lot-01-2-357d` — **ouverte, merge réservé au propriétaire** |
 | Lot suivant | LOT 02 — **interdit** tant que validation produit / technique 01–01.2 non obtenue |
 | Production / `main` | **Non** — pas de merge dans `main`, pas de déploiement prod |
 
