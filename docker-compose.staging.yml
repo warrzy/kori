@@ -49,7 +49,8 @@ services:
     depends_on: [kori-app]
 
   kori-postgres:
-    image: postgres:16-alpine
+    # Miroir ECR public : évite les challenges Cloudflare Docker Hub en CI Recette.
+    image: public.ecr.aws/docker/library/postgres:16-alpine
     container_name: kori-postgres
     restart: unless-stopped
     networks: [kori-net]
