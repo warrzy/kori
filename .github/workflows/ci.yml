@@ -62,9 +62,10 @@ jobs:
         run: |
           test -f app/Modules/Marketing/public-routes.php
           test -f resources/js/Pages/Marketing/Site/Home.vue
-          rg -q "Route::get\('/'" app/Modules/Marketing/public-routes.php
-          rg -q "prefix\('site'\)" app/Modules/Marketing/platform-routes.php
-          rg -q 'kori:platform-admin' app/Modules/Platform/Console/MakePlatformAdmin.php
+          # grep (pas rg) : ripgrep n'est pas installé sur les runners GitHub Actions.
+          grep -qE "Route::get\('/'" app/Modules/Marketing/public-routes.php
+          grep -qE "prefix\('site'\)" app/Modules/Marketing/platform-routes.php
+          grep -qF 'kori:platform-admin' app/Modules/Platform/Console/MakePlatformAdmin.php
 
   backend:
     name: Tests backend + migrations (LOOP 3)

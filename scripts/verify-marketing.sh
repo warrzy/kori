@@ -3,6 +3,16 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+# Portable : ripgrep si présent, sinon grep (CI GitHub Actions n'a pas rg).
+search() {
+  local pattern="$1" file="$2"
+  if command -v rg >/dev/null 2>&1; then
+    rg -q -- "$pattern" "$file"
+  else
+    grep -qE -- "$pattern" "$file"
+  fi
+}
+
 echo "▶ LOOP 10 — verify-marketing"
 
 echo "  · Fichiers socle marketing"
@@ -13,22 +23,22 @@ test -f resources/js/Pages/Marketing/Site/Home.vue
 test -f scripts/verify-marketing.sh
 
 echo "  · Tokens émeraude conservés"
-rg -q '#0[Ff]766[Ee]|brand-700' resources/css/app.css
-rg -q 'Plus Jakarta Sans' resources/css/app.css
+search '#0[Ff]766[Ee]|brand-700' resources/css/app.css
+search 'Plus Jakarta Sans' resources/css/app.css
 
 echo "  · Routes publiques déclarées"
-rg -q "Route::get\('/'" app/Modules/Marketing/public-routes.php
+search "Route::get\('/'" app/Modules/Marketing/public-routes.php
 for path in fonctionnalites tarifs solutions integrations materiel demo a-propos contact faq souscription robots.txt sitemap.xml; do
-  rg -q "$path" app/Modules/Marketing/public-routes.php
+  search "$path" app/Modules/Marketing/public-routes.php
 done
 
 echo "  · CMS Super Admin /super-admin/site"
-rg -q "prefix\('site'\)" app/Modules/Marketing/platform-routes.php
-rg -q "platform.site" resources/js/Layouts/PlatformLayout.vue
+search "prefix\('site'\)" app/Modules/Marketing/platform-routes.php
+search "platform.site" resources/js/Layouts/PlatformLayout.vue
 
 echo "  · kori:platform-admin sans auto-élévation publique"
-rg -q 'kori:platform-admin' app/Modules/Platform/Console/MakePlatformAdmin.php
-rg -q 'aucune interface ne permet de s.auto-promouvoir|Aucune interface ne permet' app/Modules/Platform/Console/MakePlatformAdmin.php
+search 'kori:platform-admin' app/Modules/Platform/Console/MakePlatformAdmin.php
+search 'aucune interface ne permet de s.auto-promouvoir|Aucune interface ne permet' app/Modules/Platform/Console/MakePlatformAdmin.php
 
 echo "  · Pest Feature Marketing"
 php artisan test --compact tests/Feature/Marketing
