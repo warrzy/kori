@@ -10,6 +10,8 @@ use App\Modules\Core\Authorization\Role;
 use App\Modules\Core\Tenancy\CurrentCompany;
 use App\Modules\Tenancy\Actions\ManageMembers;
 use App\Modules\Tenancy\Http\Requests\AddMemberRequest;
+use App\Modules\Billing\Services\PlanLimits;
+use App\Modules\Tenancy\Models\Invitation;
 use App\Modules\Tenancy\Models\Membership;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -47,8 +49,19 @@ final class MemberController extends Controller
 
         $actorRole = $this->role();
 
+        $invitations = Invitation::query()->pending()->orderByDesc('created_at')->get()
+            ->map(fn (Invitation $i) => [
+                'uuid' => $i->uuid,
+                'name' => $i->name,
+                'email' => $i->email,
+                'role_label' => $i->role->label(),
+                'expires_at' => $i->expires_at->toIso8601String(),
+            ])->all();
+
         return Inertia::render('Members/Index', [
             'members' => $members,
+            'invitations' => $invitations,
+            'usage' => app(PlanLimits::class)->usageSummary($company)['users'],
             'roles' => array_values(array_filter(
                 Role::options(),
                 fn (array $r) => $r['value'] !== Role::Owner->value || $actorRole === Role::Owner,
@@ -61,9 +74,20 @@ final class MemberController extends Controller
     {
         /** @var array{name: string, email: string, role: string, password?: string|null} $data */
         $data = $request->validated();
-        $membership = $action->add($this->current->getOrFail(), $this->role(), $data);
+        /** @var User $actor */
+        $actor = $request->user();
+        $result = $action->add($this->current->getOrFail(), $this->role(), $data, $actor);
 
-        return back()->with('success', $membership->user->name.' a été ajouté(e) à l\'entreprise.');
+        return back()->with('success', $result instanceof Invitation
+            ? 'Invitation envoyée à '.$result->email.'.'
+            : $result->user->name.' a été ajouté(e) à l\'entreprise.');
+    }
+
+    public function revokeInvitation(Invitation $invitation, ManageMembers $action): RedirectResponse
+    {
+        $action->revokeInvitation($invitation);
+
+        return back()->with('success', 'Invitation annulée.');
     }
 
     public function updateRole(Request $request, Membership $member, ManageMembers $action): RedirectResponse

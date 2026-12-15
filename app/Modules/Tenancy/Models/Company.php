@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Tenancy\Models;
 
 use App\Models\User;
+use App\Modules\Billing\Models\Subscription;
 use App\Modules\Core\Enums\Currency;
 use App\Modules\Core\Enums\OhadaCountry;
 use App\Modules\Core\Tenancy\HasUuid;
@@ -25,6 +26,9 @@ use Illuminate\Support\Carbon;
  * @property OhadaCountry $country
  * @property Currency $currency
  * @property string $timezone
+ * @property string $status
+ * @property Carbon|null $suspended_at
+ * @property string|null $suspension_reason
  * @property string|null $rccm
  * @property string|null $tax_id
  * @property string|null $address
@@ -41,6 +45,10 @@ class Company extends Model
 
     use HasUuid;
 
+    public const string STATUS_ACTIVE = 'active';
+
+    public const string STATUS_SUSPENDED = 'suspended';
+
     protected $fillable = [
         'name', 'legal_form', 'country', 'currency', 'timezone',
         'rccm', 'tax_id', 'address', 'city', 'phone', 'email',
@@ -51,12 +59,26 @@ class Company extends Model
         return [
             'country' => OhadaCountry::class,
             'currency' => Currency::class,
+            'suspended_at' => 'datetime',
         ];
     }
 
     protected static function newFactory(): CompanyFactory
     {
         return CompanyFactory::new();
+    }
+
+    public function isSuspended(): bool
+    {
+        return $this->status === self::STATUS_SUSPENDED;
+    }
+
+    /**
+     * @return HasMany<Subscription, $this>
+     */
+    public function subscriptions(): HasMany
+    {
+        return $this->hasMany(Subscription::class)->withoutGlobalScopes();
     }
 
     /**

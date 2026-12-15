@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
+use App\Modules\Billing\Models\Plan;
+use App\Modules\Billing\Services\PlanLimits;
+use App\Modules\Billing\Services\SubscriptionManager;
+use Illuminate\Support\Facades\Artisan;
 use App\Models\User;
 use App\Modules\Cash\Actions\SaveCashRegister;
 use App\Modules\Core\Authorization\Role;
@@ -22,10 +26,22 @@ class DemoSeeder extends Seeder
 {
     public const string PASSWORD = 'Kori2026!';
 
+    /** Secret TOTP du Super Admin de démonstration (e2e et développement uniquement, jamais en recette). */
+    public const string PLATFORM_ADMIN_TOTP = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP';
+
     public function run(): void
     {
+        Artisan::call('kori:plans:install');
         $abidjan = $this->company('Boutique Kori Abidjan', OhadaCountry::CI, 'CI-ABJ-2026-B-00001', 'Plateau, Abidjan');
         $dakar = $this->company('Kori Dakar SARL', OhadaCountry::SN, 'SN-DKR-2026-B-00002', 'Plateau, Dakar');
+
+        // Abonnements d'essai : offres provisoires (docs/ABONNEMENTS.md).
+        $subscriptions = app(SubscriptionManager::class);
+        foreach ([[$abidjan, 'professionnel'], [$dakar, 'decouverte']] as [$company, $code]) {
+            if (app(PlanLimits::class)->currentSubscription($company) === null) {
+                $subscriptions->startTrial($company, Plan::query()->where('code', $code)->first());
+            }
+        }
 
         $owner = $this->member($abidjan, 'Awa Koné', 'proprietaire@kori.test', Role::Owner);
         $this->member($abidjan, 'Moussa Traoré', 'gestionnaire@kori.test', Role::Manager);
@@ -49,6 +65,20 @@ class DemoSeeder extends Seeder
         });
 
         $owner->forceFill(['current_company_id' => $abidjan->id])->save();
+
+        // Super Admin de démonstration : jamais en recette ni en production (comptes connus).
+        if (app()->environment('local', 'e2e', 'testing')) {
+            $admin = User::query()->firstOrCreate(['email' => 'superadmin@kori.test'], [
+                'name' => 'Administrateur KORI',
+                'password' => self::password(),
+            ]);
+            $admin->forceFill([
+                'is_platform_admin' => true,
+                'email_verified_at' => now(),
+                'two_factor_secret' => self::PLATFORM_ADMIN_TOTP,
+                'two_factor_confirmed_at' => now(),
+            ])->save();
+        }
     }
 
     public static function password(): string
@@ -77,6 +107,9 @@ class DemoSeeder extends Seeder
             'password' => self::password(),
             'current_company_id' => $company->id,
         ]);
+        if ($user->email_verified_at === null) {
+            $user->forceFill(['email_verified_at' => now()])->save();
+        }
 
         Membership::query()->firstOrCreate(
             ['company_id' => $company->id, 'user_id' => $user->id],

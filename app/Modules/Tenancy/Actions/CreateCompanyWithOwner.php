@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Modules\Tenancy\Actions;
 
 use App\Models\User;
+use App\Modules\Billing\Services\SubscriptionManager;
 use App\Modules\Core\Audit\AuditLogger;
 use App\Modules\Core\Authorization\Role;
 use App\Modules\Core\Enums\OhadaCountry;
+use App\Modules\Tenancy\Events\CompanyRegistered;
 use App\Modules\Tenancy\Models\Company;
 use App\Modules\Tenancy\Models\Membership;
 use Illuminate\Support\Facades\DB;
@@ -17,14 +19,17 @@ use Illuminate\Support\Facades\DB;
  */
 final readonly class CreateCompanyWithOwner
 {
-    public function __construct(private AuditLogger $audit) {}
+    public function __construct(
+        private AuditLogger $audit,
+        private SubscriptionManager $subscriptions,
+    ) {}
 
     /**
      * @param  array{name: string, email: string, password: string, company_name: string, country: string}  $data
      */
     public function handle(array $data): User
     {
-        return DB::transaction(function () use ($data): User {
+        $user = DB::transaction(function () use ($data): User {
             $country = OhadaCountry::from($data['country']);
 
             $company = Company::create([
@@ -50,7 +55,16 @@ final readonly class CreateCompanyWithOwner
 
             $this->audit->log('company.registered', $company, ['country' => $country->value], $company, $user);
 
+            // R-ABO-02 : période d'essai sur l'offre par défaut.
+            $this->subscriptions->startTrial($company);
+
             return $user;
         });
+
+        /** @var Company $company */
+        $company = Company::query()->findOrFail($user->current_company_id);
+        CompanyRegistered::dispatch($company, $user);
+
+        return $user;
     }
 }

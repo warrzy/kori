@@ -17,6 +17,7 @@ Route::middleware('can:members.manage')->group(function (): void {
     Route::post('/membres', [MemberController::class, 'store'])->name('members.store');
     Route::patch('/membres/{member}/role', [MemberController::class, 'updateRole'])->name('members.role');
     Route::patch('/membres/{member}/statut', [MemberController::class, 'toggle'])->name('members.toggle');
+    Route::delete('/invitations/{invitation}', [MemberController::class, 'revokeInvitation'])->name('members.invitations.revoke');
 });
 
 Route::put('/entreprise-active', CompanySwitchController::class)->name('company.switch');

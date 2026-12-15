@@ -29,6 +29,8 @@ kc build --pull kori-app kori-nginx
 # 3. Services de données, migrations, puis application.
 kc up -d --wait kori-postgres kori-redis
 kc run --rm --no-deps kori-app php artisan migrate --force
+# Offres provisoires (idempotent : une offre modifiée depuis le Super Admin n'est jamais écrasée).
+kc run --rm --no-deps kori-app php artisan kori:plans:install
 kc up -d --remove-orphans kori-app kori-worker kori-scheduler kori-nginx
 kc exec -T kori-app php artisan optimize >/dev/null
 kc exec -T kori-app php artisan queue:restart >/dev/null || true
