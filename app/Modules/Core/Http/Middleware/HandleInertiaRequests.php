@@ -31,7 +31,12 @@ final class HandleInertiaRequests extends Middleware
     {
         return [
             ...parent::share($request),
-            'app' => ['name' => config('app.name')],
+            'app' => [
+                'name' => config('app.name'),
+                // Affichage nav uniquement : le backend refuse toujours le simulateur en production.
+                'environment' => app()->environment(),
+                'simulator_available' => ! app()->isProduction(),
+            ],
             // Fermeture : évaluée au rendu, après le middleware « company ».
             'auth' => fn (): array => $this->auth($request),
             'flash' => [
