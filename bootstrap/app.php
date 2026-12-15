@@ -1,9 +1,12 @@
 <?php
 
-declare(strict_types=1);
-
+use App\Modules\Billing\Http\Middleware\EnsurePlanFeature;
+use App\Modules\Core\Http\Api\ApiExceptionRenderer;
 use App\Modules\Core\Http\Middleware\EnsureCurrentCompany;
 use App\Modules\Core\Http\Middleware\HandleInertiaRequests;
+use App\Modules\Core\Http\Middleware\Idempotency;
+use App\Modules\Platform\Http\Middleware\EnsurePlatformAdmin;
+use App\Modules\Platform\Http\Middleware\RequirePlatformSecondFactor;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -22,8 +25,15 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             HandleInertiaRequests::class,
         ]);
+        $middleware->throttleApi('api');
         $middleware->alias([
             'company' => EnsureCurrentCompany::class,
+            'user.token' => \App\Modules\Core\Http\Middleware\EnsureUserToken::class,
+            'terminal' => \App\Modules\Hardware\Http\Middleware\AuthenticateTerminal::class,
+            'idempotent' => Idempotency::class,
+            'plan.feature' => EnsurePlanFeature::class,
+            'platform.admin' => EnsurePlatformAdmin::class,
+            'platform.2fa' => RequirePlatformSecondFactor::class,
         ]);
         // L'entreprise active doit être connue AVANT la liaison des modèles de route,
         // sinon le scope d'entreprise (échec fermé) rendrait toute ressource introuvable.
@@ -39,6 +49,9 @@ return Application::configure(basePath: dirname(__DIR__))
             fn (Request $request) => $request->is('api', 'api/*') || ($request->expectsJson() && ! $request->header('X-Inertia')),
         );
 
+        // API v1 : format d'erreur standard { message, code, errors? } (docs/API.md).
+        $exceptions->render(fn (Throwable $e, Request $request) => ApiExceptionRenderer::render($e, $request));
+
         // Pages d'erreur en français (R-GEN-01). En local, les erreurs 500 gardent la page de débogage.
         $exceptions->respond(function (Response $response, Throwable $e, Request $request) {
             $status = $response->getStatusCode();
@@ -47,7 +60,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 $handled[] = 500;
             }
 
-            if (in_array($status, $handled, true) && ! $request->expectsJson()) {
+            if (in_array($status, $handled, true) && ! $request->expectsJson() && ! $request->is('api/*')) {
                 if ($status === 419) {
                     return back()->with('warning', 'Votre session a expiré. Veuillez réessayer.');
                 }

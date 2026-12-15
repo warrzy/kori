@@ -10,6 +10,8 @@ use App\Modules\Cash\Actions\SaveCashRegister;
 use App\Modules\Cash\Http\Presenters\CashPresenter;
 use App\Modules\Cash\Http\Requests\CashRegisterRequest;
 use App\Modules\Cash\Models\CashRegister;
+use App\Modules\Cash\Queries\CashQueries;
+use App\Modules\Billing\Services\PlanLimits;
 use App\Modules\Core\Authorization\Permission;
 use App\Modules\Core\Tenancy\CurrentCompany;
 use Illuminate\Http\RedirectResponse;
@@ -27,21 +29,17 @@ final class CashRegisterController extends Controller
         Gate::authorize('viewAny', CashRegister::class);
         $user = $this->user($request);
 
-        $query = CashRegister::query()
-            ->with(['openSession.opener', 'cashiers'])
-            ->orderByDesc('is_active')
-            ->orderBy('code');
-
-        // R-CAI-05 : un caissier ne voit que ses caisses.
-        if (! $this->current->can(Permission::RegistersViewAll)) {
-            $query->assignedTo($user);
-        }
+        // R-CAI-05 : un caissier ne voit que ses caisses (requête partagée avec l'API).
+        $query = app(CashQueries::class)->registers($user)->with(['openSession.opener', 'cashiers']);
 
         return Inertia::render('Cash/Registers/Index', [
             'registers' => $query->get()->map(fn (CashRegister $r) => CashPresenter::register($r))->all(),
             'can' => [
                 'create' => Gate::allows('create', CashRegister::class),
             ],
+            'usage' => $this->current->can(Permission::CompanyManage) || $this->current->can(Permission::RegistersManage)
+                ? app(PlanLimits::class)->usageSummary($this->current->getOrFail())['registers']
+                : null,
         ]);
     }
 

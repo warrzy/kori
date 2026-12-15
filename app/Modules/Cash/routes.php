@@ -20,6 +20,7 @@ Route::get('/caisses/{register}/ouverture', [CashSessionController::class, 'crea
 Route::post('/caisses/{register}/sessions', [CashSessionController::class, 'store'])->name('cash.sessions.store');
 
 Route::get('/sessions', [CashSessionController::class, 'index'])->name('cash.sessions.index');
+Route::get('/sessions/export', [CashSessionController::class, 'export'])->name('cash.sessions.export');
 Route::get('/sessions/{session}', [CashSessionController::class, 'show'])->name('cash.sessions.show');
 Route::get('/sessions/{session}/cloture', [CashSessionController::class, 'closeForm'])->name('cash.sessions.close-form');
 Route::post('/sessions/{session}/cloture', [CashSessionController::class, 'close'])->name('cash.sessions.close');

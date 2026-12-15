@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Providers;
 
+use App\Modules\Identity\Models\PersonalAccessToken;
+use Laravel\Sanctum\Sanctum;
 use App\Modules\Identity\Listeners\RecordLogin;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -18,6 +20,8 @@ final class IdentityServiceProvider extends ServiceProvider
 {
     public function boot(): void
     {
+        Sanctum::usePersonalAccessTokenModel(PersonalAccessToken::class);
+
         Password::defaults(fn () => $this->app->isProduction()
             ? Password::min(10)->letters()->mixedCase()->numbers()->uncompromised()
             : Password::min(8)->letters()->numbers());
@@ -33,8 +37,12 @@ final class IdentityServiceProvider extends ServiceProvider
             Limit::perMinute(20)->by('password-reset|'.$request->ip()),
         ]);
 
+        RateLimiter::for('api', fn (Request $request) => Limit::perMinute(120)->by($request->user()?->getAuthIdentifier() ?? $request->ip()));
+        RateLimiter::for('api-login', fn (Request $request) => Limit::perMinute(10)->by('api-login|'.$request->ip()));
+
         if (! $this->app->routesAreCached()) {
             Route::middleware('web')->group(__DIR__.'/../routes.php');
+            Route::prefix('api/v1')->middleware('api')->group(__DIR__.'/../api.php');
         }
     }
 }

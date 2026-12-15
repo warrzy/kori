@@ -27,23 +27,36 @@ final class ModuleServiceProvider extends ServiceProvider
         }
 
         foreach ($this->modules() as $module) {
-            if (! $module['routes']) {
-                continue;
-            }
-            $routes = dirname((string) (new ReflectionClass($module['provider']))->getFileName(), 2).'/routes.php';
+            $dir = dirname((string) (new ReflectionClass($module['provider']))->getFileName(), 2);
 
-            Route::middleware(['web', 'auth', 'company'])->group($routes);
+            if ($module['routes'] && is_file($dir.'/routes.php')) {
+                Route::middleware(['web', 'auth', 'company'])->group($dir.'/routes.php');
+            }
+
+            // API v1 des modules métier (R-API-01) : jeton Sanctum, entreprise X-Company, offre avec API.
+            if ($module['name'] !== 'identity' && is_file($dir.'/api.php')) {
+                Route::prefix('api/v1')
+                    ->middleware(['api', 'auth:sanctum', 'user.token', 'company', 'plan.feature:api'])
+                    ->group($dir.'/api.php');
+            }
         }
     }
 
     /**
-     * @return list<array{provider: class-string<ServiceProvider>, lot: string, enabled: bool, routes: bool}>
+     * @return list<array{name: string, provider: class-string<ServiceProvider>, lot: string, enabled: bool, routes: bool}>
      */
     private function modules(): array
     {
         /** @var array<string, array{provider: class-string<ServiceProvider>, lot: string, enabled: bool, routes: bool}> $modules */
         $modules = config('kori.modules', []);
 
-        return array_values(array_filter($modules, fn (array $m): bool => $m['enabled']));
+        $list = [];
+        foreach ($modules as $name => $module) {
+            if ($module['enabled']) {
+                $list[] = ['name' => (string) $name, ...$module];
+            }
+        }
+
+        return $list;
     }
 }

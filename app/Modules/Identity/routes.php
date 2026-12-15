@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Identity\Http\Controllers\AuthenticatedSessionController;
+use App\Modules\Identity\Http\Controllers\EmailVerificationController;
 use App\Modules\Identity\Http\Controllers\PasswordResetController;
 use App\Modules\Identity\Http\Controllers\ProfileController;
 use App\Modules\Identity\Http\Controllers\RegistrationController;
@@ -25,10 +26,16 @@ Route::middleware('guest')->group(function (): void {
 
 Route::middleware('auth')->group(function (): void {
     Route::post('/deconnexion', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
+    Route::get('/verification-email/{id}/{hash}', [EmailVerificationController::class, 'verify'])
+        ->middleware(['signed', 'throttle:6,1'])->name('verification.verify');
+    Route::post('/verification-email', [EmailVerificationController::class, 'send'])
+        ->middleware('throttle:6,1')->name('verification.send');
 });
 
 Route::middleware(['auth', 'company'])->group(function (): void {
     Route::get('/profil', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profil', [ProfileController::class, 'update'])->name('profile.update');
     Route::put('/profil/mot-de-passe', [ProfileController::class, 'password'])->name('profile.password');
+    Route::put('/profil/notifications', [ProfileController::class, 'notifications'])->name('profile.notifications');
+    Route::put('/profil/actualites', [ProfileController::class, 'marketing'])->name('profile.marketing');
 });

@@ -7,6 +7,7 @@ namespace App\Modules\Cash\Actions;
 use App\Models\User;
 use App\Modules\Cash\Models\CashRegister;
 use App\Modules\Core\Audit\AuditLogger;
+use App\Modules\Core\Contracts\PlanGuard;
 use App\Modules\Core\Exceptions\BusinessRuleViolation;
 use App\Modules\Core\Tenancy\CurrentCompany;
 use App\Modules\Tenancy\Models\Membership;
@@ -27,6 +28,8 @@ final readonly class SaveCashRegister
      */
     public function create(array $data): CashRegister
     {
+        app(PlanGuard::class)->assertCanAdd($this->currentCompany->getOrFail(), 'registers', 'code'); // R-ABO-03
+
         return DB::transaction(function () use ($data): CashRegister {
             $register = new CashRegister([
                 'code' => $data['code'],
@@ -80,6 +83,10 @@ final readonly class SaveCashRegister
         // R-CAI-04
         if (! $active && $register->openSession()->exists()) {
             throw BusinessRuleViolation::of('R-CAI-04', 'register', 'Clôturez la session en cours avant de désactiver cette caisse.');
+        }
+
+        if ($active && ! $register->is_active) {
+            app(PlanGuard::class)->assertCanAdd($this->currentCompany->getOrFail(), 'registers', 'register'); // R-ABO-03
         }
 
         if ($register->is_active !== $active) {

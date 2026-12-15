@@ -11,6 +11,8 @@ use App\Modules\Cash\Policies\CashRegisterPolicy;
 use App\Modules\Cash\Policies\CashSessionPolicy;
 use App\Modules\Cash\Services\CashBalanceCalculator;
 use App\Modules\Cash\Services\CashCurrencyGuard;
+use App\Modules\Cash\Services\RegistersUsageCounter;
+use App\Modules\Billing\Providers\BillingServiceProvider;
 use App\Modules\Tenancy\Events\CompanyCurrencyChanged;
 use App\Modules\Tenancy\Providers\TenancyServiceProvider;
 use Illuminate\Contracts\Foundation\Application;
@@ -31,6 +33,7 @@ final class CashServiceProvider extends ServiceProvider
         ));
 
         $this->app->tag([CashCurrencyGuard::class], TenancyServiceProvider::CURRENCY_GUARDS_TAG);
+        $this->app->tag([RegistersUsageCounter::class], BillingServiceProvider::USAGE_COUNTERS_TAG);
     }
 
     public function boot(): void

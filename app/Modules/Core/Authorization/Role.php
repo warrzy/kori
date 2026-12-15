@@ -34,6 +34,10 @@ enum Role: string
         return match ($this) {
             self::Owner, self::Admin => Permission::cases(),
             self::Manager => [
+                Permission::TerminalsManage,
+                Permission::DrawerOpenManual,
+                Permission::PrinterTest,
+                Permission::TicketReprint,
                 Permission::MembersView,
                 Permission::RegistersView,
                 Permission::RegistersViewAll,
@@ -45,12 +49,14 @@ enum Role: string
             self::Cashier => [
                 Permission::RegistersView,
                 Permission::SessionsOperate,
+                Permission::TicketReprint,
             ],
             self::Accountant => [
                 Permission::RegistersView,
                 Permission::RegistersViewAll,
                 Permission::SessionsValidate,
                 Permission::AuditView,
+                Permission::ReportsExport,
             ],
         };
     }

@@ -16,4 +16,9 @@ enum Permission: string
     case SessionsOperateAll = 'sessions.operate_all';
     case SessionsValidate = 'sessions.validate';
     case AuditView = 'audit.view';
+    case ReportsExport = 'reports.export';
+    case TerminalsManage = 'terminals.manage';
+    case DrawerOpenManual = 'drawer.open_manual';
+    case PrinterTest = 'printer.test';
+    case TicketReprint = 'ticket.reprint';
 }
