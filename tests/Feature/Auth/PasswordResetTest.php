@@ -6,7 +6,7 @@ use App\Models\User;
 use App\Modules\Core\Authorization\Role;
 use App\Modules\Tenancy\Models\Company;
 use Database\Factories\CompanyFactory;
-use Illuminate\Auth\Notifications\ResetPassword;
+use App\Modules\Messaging\Notifications\ResetPasswordNotification;
 use Illuminate\Support\Facades\Notification;
 
 it('[SC-01-03] réinitialise le mot de passe via le lien reçu', function () {
@@ -18,7 +18,7 @@ it('[SC-01-03] réinitialise le mot de passe via le lien reçu', function () {
     $this->post('/mot-de-passe-oublie', ['email' => $user->email])->assertSessionHas('status');
 
     $token = null;
-    Notification::assertSentTo($user, ResetPassword::class, function (ResetPassword $notification) use (&$token) {
+    Notification::assertSentTo($user, ResetPasswordNotification::class, function (ResetPasswordNotification $notification) use (&$token) {
         $token = $notification->token;
 
         return true;

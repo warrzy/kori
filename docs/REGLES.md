@@ -84,3 +84,83 @@ supprime pas : elle se marque **abrogée** avec la date et le lot.
   des membres, des caisses, et toutes les transitions de session.
 - **R-AUD-02** — Une entrée d'audit contient : entreprise, auteur, action, objet, valeurs
   avant/après utiles, adresse IP, date. Elle n'est jamais modifiée ni supprimée par l'application.
+
+## Abonnements et plateforme (ABO, PLA) — LOT 01.2
+
+- **R-ABO-01** — Une entreprise a au plus un abonnement courant (essai, actif, impayé ou suspendu), garanti en base.
+- **R-ABO-02** — L'inscription démarre une période d'essai sur l'offre par défaut (paramétrable par le Super Admin).
+- **R-ABO-03** — Les limites de l'offre (utilisateurs, caisses, établissements, stockage) sont contrôlées
+  à la création ; une limite vide signifie « illimité ». Les invitations en attente comptent comme utilisateurs.
+  Sans abonnement, les limites de l'offre par défaut s'appliquent.
+- **R-ABO-04** — Les fonctionnalités (API, hors connexion, rapports avancés) dépendent de l'offre.
+- **R-ABO-05** — Une entreprise suspendue n'accède plus à ses données (web et API) ; ses données sont conservées.
+  Seuls le profil et le changement d'entreprise restent accessibles.
+- **R-ABO-06** — Fin d'essai ou de période sans renouvellement : abonnement « expiré » ; après le délai de
+  grâce paramétrable, l'abonnement et l'entreprise sont suspendus automatiquement. *(Durées : décision métier.)*
+- **R-ABO-07** — Les paiements des abonnements KORI sont stockés à part et n'ont aucun lien avec les
+  caisses et opérations financières des clients. Aucun prestataire de paiement n'est connecté au LOT 01.2.
+- **R-ABO-08** — Un tarif non renseigné s'affiche « Tarif à définir » ; aucun tarif n'est fixé sans validation métier.
+- **R-PLA-01** — L'espace `/super-admin` est réservé aux comptes « administrateur plateforme » ; il exige
+  une double authentification (TOTP) et une reconfirmation du mot de passe toutes les 15 minutes.
+- **R-PLA-02** — Le Super Admin voit des compteurs (entreprises, utilisateurs, caisses, sessions) mais
+  jamais les montants, écarts, justificatifs ni le détail des sessions des clients.
+- **R-PLA-03** — Toute action du Super Admin est journalisée dans le journal de la plateforme.
+- **R-PLA-04** — Les statistiques affichées sont réelles ; une fonctionnalité non développée affiche un état vide explicite.
+
+## Messagerie (MSG) — LOT 01.2
+
+- **R-MSG-01** — Les e-mails partent par file d'attente (3 tentatives au plus) ; chaque envoi est historisé
+  (type, destinataire, statut, horodatage, erreur nettoyée) sans contenu, jeton ni mot de passe.
+- **R-MSG-02** — Un même événement n'envoie qu'une fois le même e-mail au même destinataire (clé de dédoublonnage).
+- **R-MSG-03** — Le mode « bac à sable » est actif par défaut hors production : aucun envoi externe
+  (Mailpit ou journal).
+- **R-MSG-04** — Les identifiants SMTP sont chiffrés en base et ne sont jamais renvoyés (frontend, API, logs).
+- **R-MSG-05** — Les e-mails de sécurité (vérification, réinitialisation, invitation, changement de mot de passe)
+  ne sont pas désactivables ; les notifications de caisse le sont par utilisateur et par entreprise.
+- **R-MSG-06** — L'historique d'une entreprise n'est visible que par elle ; le Super Admin voit l'historique global.
+- **R-MSG-07** — Les campagnes marketing (MailerLite) sont séparées des e-mails transactionnels et exigent
+  un consentement explicite, révocable.
+
+## API (API) — LOT 01.2
+
+- **R-API-01** — L'API v1 applique exactement les mêmes actions, règles métier et autorisations que le web.
+- **R-API-02** — Un jeton par appareil ; l'utilisateur peut lister et révoquer ses appareils ; un jeton expire après 90 jours.
+- **R-API-03** — Les opérations sensibles acceptent l'en-tête `Idempotency-Key` : une même clé rejoue la même réponse.
+- **R-API-04** — L'entreprise ciblée est fournie par l'en-tête `X-Company` ; une entreprise dont l'utilisateur
+  n'est pas membre actif donne 404.
+
+## Hors connexion (OFF) — LOT 01.2
+
+- **R-OFF-01** — Aucune donnée financière, pièce justificative ou information d'authentification n'est mise
+  en cache par le service worker ; seuls les fichiers statiques et la page hors connexion le sont.
+- **R-OFF-02** — Aucun mouvement financier (ouverture, clôture, validation) n'est possible hors connexion
+  tant que la synchronisation et le contrôle des soldes ne sont pas validés (LOT 11).
+
+## Exports (EXP) — LOT 01.2
+
+- **R-EXP-01** — Le journal des sessions s'exporte en CSV (séparateur « ; », UTF-8 avec BOM) pour les
+  propriétaires, administrateurs et comptables, limité à l'entreprise active.
+
+## Matériel POS (POS) — LOT 01.2 (fondations)
+
+- **R-POS-01** — Un terminal de caisse appartient à une seule entreprise ; il compte dans la limite
+  « terminaux » de l'offre tant qu'il n'est pas révoqué. Seuls propriétaires, administrateurs et
+  gestionnaires gèrent les terminaux (permission `terminals.manage`).
+- **R-POS-02** — Un terminal s'active par un code temporaire à usage unique (8 caractères, valable
+  30 minutes, stocké haché). L'appairage délivre un jeton dédié (capacité « terminal ») qui n'ouvre que
+  les routes `/api/v1/terminal/*` ; un jeton de terminal est refusé sur les routes utilisateurs.
+- **R-POS-03** — La révocation (perte, vol, remplacement) est immédiate et définitive : jeton supprimé,
+  motif obligatoire, événement historisé. Un terminal révoqué ne peut pas être réactivé.
+- **R-POS-04** — Toute ouverture du tiroir-caisse est historisée (utilisateur, caisse, session, terminal,
+  motif, résultat), y compris les échecs. L'ouverture manuelle exige la permission `drawer.open_manual`
+  et une justification d'au moins 5 caractères. L'historique est en ajout seul.
+- **R-POS-05** — Le tiroir ne s'ouvre jamais lors d'une réimpression (mention « DUPLICATA »), ni pour un
+  paiement électronique seul. Un résultat matériel incertain n'est jamais rejoué automatiquement.
+- **R-POS-06** — Un paiement électronique n'est considéré confirmé que sur validation fiable du
+  prestataire ; aucune donnée bancaire sensible ni code PIN n'est stocké. Aucun prestataire réel n'est
+  connecté au LOT 01.2 : le terminal de paiement simulé est interdit en production.
+- **R-POS-07** — Le simulateur matériel utilise les mêmes interfaces que les pilotes réels ; il est
+  indisponible en production. Aucune compatibilité matérielle n'est déclarée sans test physique.
+- **R-POS-08** — Rapport X : état intermédiaire d'une session ouverte, sans effet. Rapport Z : état de
+  clôture d'une session clôturée ou validée. Les deux sont imprimables (58/80 mm) et réimprimables en
+  DUPLICATA avec la permission `ticket.reprint`.
