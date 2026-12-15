@@ -11,9 +11,13 @@ it('affiche la page de connexion', function () {
     $this->get('/connexion')->assertOk();
 });
 
-it('redirige un visiteur vers la connexion', function () {
+it('redirige un visiteur non authentifié du tableau de bord vers la connexion', function () {
     $this->get('/tableau-de-bord')->assertRedirect('/connexion');
-    $this->get('/')->assertRedirect('/connexion');
+});
+
+it('sert la landing aux visiteurs sur / et conserve la connexion', function () {
+    $this->get('/')->assertOk();
+    $this->get('/connexion')->assertOk();
 });
 
 it('[SC-01-02] refuse un mauvais mot de passe avec un message en français', function () {

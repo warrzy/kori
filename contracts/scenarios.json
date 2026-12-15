@@ -8,7 +8,11 @@
       "lot": "01",
       "titre": "Inscription d'un utilisateur avec création de son entreprise",
       "acteur": "Visiteur",
-      "regles": ["R-ENT-03", "R-ENT-05", "R-AUD-01"],
+      "regles": [
+        "R-ENT-03",
+        "R-ENT-05",
+        "R-AUD-01"
+      ],
       "etapes": [
         "Ouvrir /inscription",
         "Saisir nom, e-mail, mot de passe, raison sociale et pays (Côte d'Ivoire)",
@@ -21,8 +25,15 @@
       "lot": "01",
       "titre": "Connexion, échec de connexion et déconnexion",
       "acteur": "Utilisateur",
-      "regles": ["R-GEN-01", "R-AUD-01"],
-      "etapes": ["Se connecter avec un mauvais mot de passe", "Se connecter correctement", "Se déconnecter"],
+      "regles": [
+        "R-GEN-01",
+        "R-AUD-01"
+      ],
+      "etapes": [
+        "Se connecter avec un mauvais mot de passe",
+        "Se connecter correctement",
+        "Se déconnecter"
+      ],
       "attendu": "Message d'erreur en français en cas d'échec ; accès au tableau de bord ; retour à la page de connexion après déconnexion."
     },
     {
@@ -30,8 +41,14 @@
       "lot": "01",
       "titre": "Réinitialisation du mot de passe",
       "acteur": "Utilisateur",
-      "regles": ["R-GEN-01"],
-      "etapes": ["Demander un lien de réinitialisation", "Ouvrir le lien", "Choisir un nouveau mot de passe"],
+      "regles": [
+        "R-GEN-01"
+      ],
+      "etapes": [
+        "Demander un lien de réinitialisation",
+        "Ouvrir le lien",
+        "Choisir un nouveau mot de passe"
+      ],
       "attendu": "Le nouveau mot de passe permet la connexion."
     },
     {
@@ -39,8 +56,16 @@
       "lot": "01",
       "titre": "Modification des paramètres de l'entreprise",
       "acteur": "Propriétaire / Administrateur",
-      "regles": ["R-ENT-03", "R-ENT-04", "R-ROL-02"],
-      "etapes": ["Ouvrir Paramètres > Entreprise", "Modifier RCCM, NIF, adresse", "Enregistrer"],
+      "regles": [
+        "R-ENT-03",
+        "R-ENT-04",
+        "R-ROL-02"
+      ],
+      "etapes": [
+        "Ouvrir Paramètres > Entreprise",
+        "Modifier RCCM, NIF, adresse",
+        "Enregistrer"
+      ],
       "attendu": "Les informations sont enregistrées ; un caissier n'a pas accès à la page ; la devise est verrouillée dès qu'une session existe."
     },
     {
@@ -48,8 +73,18 @@
       "lot": "01",
       "titre": "Ajout d'un membre et changement de rôle",
       "acteur": "Propriétaire / Administrateur",
-      "regles": ["R-ROL-01", "R-ROL-02", "R-ROL-03", "R-ROL-04", "R-ROL-05"],
-      "etapes": ["Ouvrir Membres", "Ajouter un caissier (nom, e-mail, mot de passe provisoire)", "Le passer gestionnaire"],
+      "regles": [
+        "R-ROL-01",
+        "R-ROL-02",
+        "R-ROL-03",
+        "R-ROL-04",
+        "R-ROL-05"
+      ],
+      "etapes": [
+        "Ouvrir Membres",
+        "Ajouter un caissier (nom, e-mail, mot de passe provisoire)",
+        "Le passer gestionnaire"
+      ],
       "attendu": "Le membre peut se connecter ; un administrateur ne peut pas promouvoir propriétaire ; le dernier propriétaire ne peut pas être rétrogradé."
     },
     {
@@ -57,8 +92,15 @@
       "lot": "01",
       "titre": "Désactivation d'un membre",
       "acteur": "Propriétaire / Administrateur",
-      "regles": ["R-ROL-05", "R-ROL-06", "R-ENT-06"],
-      "etapes": ["Désactiver un membre", "Le membre tente d'accéder à l'entreprise"],
+      "regles": [
+        "R-ROL-05",
+        "R-ROL-06",
+        "R-ENT-06"
+      ],
+      "etapes": [
+        "Désactiver un membre",
+        "Le membre tente d'accéder à l'entreprise"
+      ],
       "attendu": "Le membre désactivé n'a plus accès ; on ne peut pas se désactiver soi-même."
     },
     {
@@ -66,8 +108,16 @@
       "lot": "01",
       "titre": "Création et modification d'une caisse",
       "acteur": "Gestionnaire",
-      "regles": ["R-CAI-01", "R-CAI-02", "R-AUD-01"],
-      "etapes": ["Ouvrir Caisses", "Créer la caisse CAISSE-01 avec le compte 5711", "Modifier son libellé"],
+      "regles": [
+        "R-CAI-01",
+        "R-CAI-02",
+        "R-AUD-01"
+      ],
+      "etapes": [
+        "Ouvrir Caisses",
+        "Créer la caisse CAISSE-01 avec le compte 5711",
+        "Modifier son libellé"
+      ],
       "attendu": "La caisse apparaît dans la liste ; un code dupliqué ou un compte hors classe 57 est refusé avec un message en français."
     },
     {
@@ -75,8 +125,12 @@
       "lot": "01",
       "titre": "Affectation de caissiers à une caisse",
       "acteur": "Gestionnaire",
-      "regles": ["R-CAI-05"],
-      "etapes": ["Affecter un caissier à CAISSE-01"],
+      "regles": [
+        "R-CAI-05"
+      ],
+      "etapes": [
+        "Affecter un caissier à CAISSE-01"
+      ],
       "attendu": "Le caissier voit CAISSE-01 mais pas les caisses non affectées."
     },
     {
@@ -84,8 +138,14 @@
       "lot": "01",
       "titre": "Désactivation d'une caisse",
       "acteur": "Gestionnaire",
-      "regles": ["R-CAI-03", "R-CAI-04"],
-      "etapes": ["Désactiver une caisse sans session ouverte", "Tenter de désactiver une caisse ouverte"],
+      "regles": [
+        "R-CAI-03",
+        "R-CAI-04"
+      ],
+      "etapes": [
+        "Désactiver une caisse sans session ouverte",
+        "Tenter de désactiver une caisse ouverte"
+      ],
       "attendu": "La première est désactivée et ne peut plus être ouverte ; la seconde est refusée."
     },
     {
@@ -93,8 +153,17 @@
       "lot": "01",
       "titre": "Ouverture d'une session de caisse avec billetage",
       "acteur": "Caissier affecté",
-      "regles": ["R-SES-01", "R-SES-02", "R-SES-10", "R-SES-11"],
-      "etapes": ["Ouvrir la session de CAISSE-01", "Saisir le billetage (2 × 10 000, 3 × 5 000, 4 × 500 pièces)", "Valider"],
+      "regles": [
+        "R-SES-01",
+        "R-SES-02",
+        "R-SES-10",
+        "R-SES-11"
+      ],
+      "etapes": [
+        "Ouvrir la session de CAISSE-01",
+        "Saisir le billetage (2 × 10 000, 3 × 5 000, 4 × 500 pièces)",
+        "Valider"
+      ],
       "attendu": "Session ouverte avec un fonds de 37 000 FCFA ; une seconde ouverture de la même caisse est refusée."
     },
     {
@@ -102,8 +171,13 @@
       "lot": "01",
       "titre": "Écart d'ouverture justifié",
       "acteur": "Caissier affecté",
-      "regles": ["R-SES-03"],
-      "etapes": ["Ouvrir une session avec un fonds différent du montant de la clôture précédente sans justification", "Ajouter une justification"],
+      "regles": [
+        "R-SES-03"
+      ],
+      "etapes": [
+        "Ouvrir une session avec un fonds différent du montant de la clôture précédente sans justification",
+        "Ajouter une justification"
+      ],
       "attendu": "Refus sans justification ; acceptation avec justification ; l'écart est enregistré."
     },
     {
@@ -111,8 +185,14 @@
       "lot": "01",
       "titre": "Clôture d'une session avec écart",
       "acteur": "Caissier affecté",
-      "regles": ["R-SES-04", "R-SES-05", "R-SES-06"],
-      "etapes": ["Clôturer la session en comptant 36 500 FCFA pour un théorique de 37 000 FCFA"],
+      "regles": [
+        "R-SES-04",
+        "R-SES-05",
+        "R-SES-06"
+      ],
+      "etapes": [
+        "Clôturer la session en comptant 36 500 FCFA pour un théorique de 37 000 FCFA"
+      ],
       "attendu": "Justification exigée ; écart de −500 FCFA enregistré ; la session passe à « clôturée »."
     },
     {
@@ -120,8 +200,15 @@
       "lot": "01",
       "titre": "Validation d'une session par un responsable",
       "acteur": "Comptable / Gestionnaire",
-      "regles": ["R-SES-07", "R-SES-08", "R-SES-09"],
-      "etapes": ["Valider la session clôturée", "Le caissier qui a clôturé tente de valider sa propre session"],
+      "regles": [
+        "R-SES-07",
+        "R-SES-08",
+        "R-SES-09"
+      ],
+      "etapes": [
+        "Valider la session clôturée",
+        "Le caissier qui a clôturé tente de valider sa propre session"
+      ],
       "attendu": "La session passe à « validée » et devient immuable ; l'auto-validation est refusée."
     },
     {
@@ -129,8 +216,13 @@
       "lot": "01",
       "titre": "Isolation stricte entre entreprises",
       "acteur": "Utilisateur de l'entreprise A",
-      "regles": ["R-ENT-01", "R-ENT-02"],
-      "etapes": ["Tenter d'afficher, modifier, ouvrir, clôturer une caisse ou une session de l'entreprise B par URL directe"],
+      "regles": [
+        "R-ENT-01",
+        "R-ENT-02"
+      ],
+      "etapes": [
+        "Tenter d'afficher, modifier, ouvrir, clôturer une caisse ou une session de l'entreprise B par URL directe"
+      ],
       "attendu": "Réponse 404 systématique ; aucune donnée de B n'apparaît dans les listes de A."
     },
     {
@@ -138,8 +230,12 @@
       "lot": "01",
       "titre": "Changement d'entreprise active",
       "acteur": "Utilisateur membre de deux entreprises",
-      "regles": ["R-ENT-06"],
-      "etapes": ["Choisir l'entreprise B dans le sélecteur"],
+      "regles": [
+        "R-ENT-06"
+      ],
+      "etapes": [
+        "Choisir l'entreprise B dans le sélecteur"
+      ],
       "attendu": "Les listes affichent les données de B ; impossible d'activer une entreprise dont on n'est pas membre."
     },
     {
@@ -147,8 +243,14 @@
       "lot": "01",
       "titre": "Consultation du journal d'audit",
       "acteur": "Propriétaire / Comptable",
-      "regles": ["R-AUD-01", "R-AUD-02", "R-ROL-02"],
-      "etapes": ["Ouvrir Journal d'audit"],
+      "regles": [
+        "R-AUD-01",
+        "R-AUD-02",
+        "R-ROL-02"
+      ],
+      "etapes": [
+        "Ouvrir Journal d'audit"
+      ],
       "attendu": "Les actions sont listées avec auteur et date ; un caissier n'y a pas accès."
     },
     {
@@ -156,8 +258,12 @@
       "lot": "01",
       "titre": "Tableau de bord",
       "acteur": "Utilisateur",
-      "regles": ["R-ROL-02"],
-      "etapes": ["Ouvrir le tableau de bord"],
+      "regles": [
+        "R-ROL-02"
+      ],
+      "etapes": [
+        "Ouvrir le tableau de bord"
+      ],
       "attendu": "Indicateurs : caisses actives, sessions ouvertes, sessions à valider, écarts du mois ; liste des dernières sessions visibles par l'utilisateur."
     },
     {
@@ -165,9 +271,62 @@
       "lot": "01",
       "titre": "Interface responsive sans erreur console",
       "acteur": "Utilisateur",
-      "regles": ["R-GEN-01"],
-      "etapes": ["Parcourir les écrans principaux en 1280 px et en 390 px"],
+      "regles": [
+        "R-GEN-01"
+      ],
+      "etapes": [
+        "Parcourir les écrans principaux en 1280 px et en 390 px"
+      ],
       "attendu": "Navigation utilisable (menu mobile), aucune erreur JavaScript en console."
+    },
+    {
+      "id": "SC-14-01",
+      "lot": "01.4",
+      "titre": "Pages marketing publiques accessibles",
+      "acteur": "Visiteur",
+      "regles": [
+        "R-MKT-01",
+        "R-GEN-01"
+      ],
+      "etapes": [
+        "Ouvrir /",
+        "Parcourir /fonctionnalites, /tarifs, /faq, pages légales"
+      ],
+      "attendu": "Landing et pages marketing en français ; auth inchangée sur /connexion et /inscription."
+    },
+    {
+      "id": "SC-14-02",
+      "lot": "01.4",
+      "titre": "Demande de démonstration",
+      "acteur": "Visiteur",
+      "regles": [
+        "R-MKT-04",
+        "R-MKT-05"
+      ],
+      "etapes": [
+        "Ouvrir /demo",
+        "Saisir coordonnées",
+        "Envoyer"
+      ],
+      "attendu": "Lead enregistré ; notification sandbox / Mailpit si e-mail configuré."
+    },
+    {
+      "id": "SC-14-03",
+      "lot": "01.4",
+      "titre": "Parcours de souscription en 9 étapes sans paiement",
+      "acteur": "Visiteur",
+      "regles": [
+        "R-MKT-06",
+        "R-ABO-07",
+        "R-ABO-08"
+      ],
+      "etapes": [
+        "Démarrer /souscription",
+        "Choisir offre",
+        "Renseigner entreprise",
+        "Confirmer"
+      ],
+      "attendu": "Intention soumise sans paiement ; offre lue depuis les plans publics Super Admin."
     }
   ]
 }

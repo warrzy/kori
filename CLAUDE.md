@@ -147,6 +147,7 @@ fichier PHP/TS/Vue modifié.
 | `make verify-feature` | LOOP 2 |
 | `make verify` | LOOP 3 |
 | `make verify-ui` | LOOP 9 — UI/UX (tokens, lint front, e2e) |
+| `make verify-marketing` | LOOP 10 — site commercial (routes, SEO, Pest, e2e) |
 | `make test` | Tests backend + e2e |
 | `make lint` | Pint + PHPStan + ESLint + vue-tsc |
 | `make build` | Build de production |

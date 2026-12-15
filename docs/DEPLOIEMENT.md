@@ -64,8 +64,12 @@ Depuis ton poste (Linux/macOS : `make` ; Windows : `.\scripts\kori.ps1`) :
 ```
 
 Prérequis serveur : Docker Engine + plugin `docker compose`, `git`, `curl`, accès sortant
-à GitHub, Packagist, npm et Docker Hub (vérifiés par l'audit). Si Docker est absent,
+à GitHub, Packagist, npm, **ECR public** (`public.ecr.aws`, miroir des images library) et
+Docker Hub (Mailpit `axllent/*` uniquement ; vérifiés par l'audit). Si Docker est absent,
 `bootstrap.sh` s'arrête sans rien installer.
+
+Images infra (`postgres`, `redis`) et bases du `Dockerfile` staging passent par le miroir
+ECR public ; `deploy.sh` réessaie les pulls en cas de rate-limit (`toomanyrequests`).
 
 **Isolation** : n’agir que via `docker compose -p kori`. Ne jamais redémarrer/supprimer les
 conteneurs d’autres apps (NABA TRANS / RESTO / WAGESSE, etc.). Pas de reboot serveur.
@@ -135,9 +139,9 @@ Ne jamais publier directement le port KORI, Postgres, Redis ou Mailpit sur Inter
 | Retour arrière (code + base) | `make rollback WITH_DB=1` | `.\scripts\kori.ps1 rollback -WithDb` |
 
 `deploy/deploy.sh` enchaîne : verrou → `git fetch` → **sauvegarde** de `kori` →
-checkout du SHA → build des images → migrations → redémarrage des services →
-`php artisan optimize` → contrôle `/up`. En cas d'échec du contrôle, **retour automatique**
-à la release précédente.
+checkout du SHA → build des images → pull/up infra avec retries → migrations →
+redémarrage des services → `php artisan optimize` → contrôle `/up`. En cas d'échec
+du contrôle, **retour automatique** à la release précédente.
 
 ## 6. Déploiement automatique (GitHub Actions)
 

@@ -34,7 +34,8 @@ return [
         'dashboard' => ['provider' => DashboardServiceProvider::class, 'lot' => '01', 'enabled' => true, 'routes' => true],
         'audit' => ['provider' => AuditServiceProvider::class, 'lot' => '01', 'enabled' => true, 'routes' => true],
         'messaging' => ['provider' => MessagingServiceProvider::class, 'lot' => '01.2', 'enabled' => true, 'routes' => false],
-        'marketing' => ['provider' => MarketingServiceProvider::class, 'lot' => '01.2', 'enabled' => true, 'routes' => false],
+        // Site commercial public + CMS (routes via MarketingServiceProvider::public-routes).
+        'marketing' => ['provider' => MarketingServiceProvider::class, 'lot' => '01.4', 'enabled' => true, 'routes' => false],
         'hardware' => ['provider' => HardwareServiceProvider::class, 'lot' => '01.2', 'enabled' => true, 'routes' => true],
         'integrations' => ['provider' => IntegrationsServiceProvider::class, 'lot' => '01.2', 'enabled' => true, 'routes' => true],
         // Super Admin : routes propres (/super-admin, hors groupe « company »), chargées par son provider.
@@ -100,6 +101,8 @@ return [
         'cash.session_validated' => ['label' => 'Clôture validée', 'category' => 'caisse', 'configurable' => true, 'default' => true, 'status' => 'implemented'],
         'billing.subscription_suspended' => ['label' => 'Suspension de l\'abonnement', 'category' => 'abonnement', 'configurable' => false, 'default' => true, 'status' => 'implemented'],
         'platform.smtp_test' => ['label' => 'Test d\'envoi', 'category' => 'plateforme', 'configurable' => false, 'default' => true, 'status' => 'implemented'],
+        'marketing.lead_received' => ['label' => 'Demande site (contact / démo / devis)', 'category' => 'marketing', 'configurable' => false, 'default' => true, 'status' => 'implemented'],
+        'marketing.subscription_intent' => ['label' => 'Demande de souscription', 'category' => 'marketing', 'configurable' => false, 'default' => true, 'status' => 'implemented'],
         'sales.receipt_pdf' => ['label' => 'Reçu PDF', 'category' => 'ventes', 'configurable' => true, 'default' => true, 'status' => 'planned'],
         'sales.invoice_pdf' => ['label' => 'Facture PDF', 'category' => 'ventes', 'configurable' => true, 'default' => true, 'status' => 'planned'],
         'reports.daily_cash' => ['label' => 'Rapport journalier de caisse', 'category' => 'rapports', 'configurable' => true, 'default' => false, 'status' => 'planned'],

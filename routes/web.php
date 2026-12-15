@@ -2,8 +2,11 @@
 
 declare(strict_types=1);
 
-use Illuminate\Support\Facades\Route;
-
-// Les routes métier sont déclarées par module (app/Modules/*/routes.php).
-
-Route::get('/', fn () => auth()->check() ? to_route('dashboard') : to_route('login'))->name('home');
+/*
+|--------------------------------------------------------------------------
+| Routes web
+|--------------------------------------------------------------------------
+| Les routes métier sont déclarées par module (app/Modules/<Module>/routes.php).
+| Le site commercial public est chargé par MarketingServiceProvider
+| (public-routes.php) — la landing remplace l'ancien redirect / → login.
+*/

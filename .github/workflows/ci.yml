@@ -5,8 +5,9 @@ on:
     branches: [main, 'lot-*']
   pull_request:
 
+# Même SHA (push branche + pull_request) : un seul run — évite double pull registre / rate-limit Recette.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event.pull_request.head.sha || github.sha }}
   cancel-in-progress: true
 
 jobs:
@@ -57,6 +58,15 @@ jobs:
       - name: Couverture des scénarios
         if: success() || failure()
         run: node scripts/check-scenarios.mjs
+      - name: LOOP 10 — contrôles structurels marketing
+        if: success() || failure()
+        run: |
+          test -f app/Modules/Marketing/public-routes.php
+          test -f resources/js/Pages/Marketing/Site/Home.vue
+          # grep (pas rg) : ripgrep n'est pas installé sur les runners GitHub Actions.
+          grep -qE "Route::get\('/'" app/Modules/Marketing/public-routes.php
+          grep -qE "prefix\('site'\)" app/Modules/Marketing/platform-routes.php
+          grep -qF 'kori:platform-admin' app/Modules/Platform/Console/MakePlatformAdmin.php
 
   backend:
     name: Tests backend + migrations (LOOP 3)
@@ -95,6 +105,9 @@ jobs:
           php artisan migrate --force --seed
       - name: Pest (Unit, Feature, isolation)
         run: php artisan test --compact --log-junit=pest-junit.xml
+      - name: LOOP 10 — Pest Marketing
+        if: success() || failure()
+        run: php artisan test --compact tests/Feature/Marketing
       - name: Bilan Pest
         if: success() || failure()
         uses: actions/upload-artifact@v4

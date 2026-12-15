@@ -7,8 +7,10 @@ du produit** avant le démarrage du suivant. Les scénarios détaillés sont dan
 | Lot | Titre | Dépend de | Statut |
 |---|---|---|---|
 | 01 (01.1) | Socle technique, caisses et sessions | — | Vert en CI ; recette VPS à exécuter |
-| 01.2 | Plateforme SaaS, API, SMTP, PWA prep, POS, intégrations | 01 | En cours (`lot-01.2`) |
-| 02 | Mouvements de caisse et brouillard | 01 | À faire — **ne pas démarrer** avant validation 01 / 01.2 |
+| 01.2 | Plateforme SaaS, API, SMTP, PWA prep, POS, intégrations | 01 | Socle consolidé (`lot-01.2`) |
+| 01.3 | Refonte UI/UX émeraude · KORI CAISSE | 01.2 | Livré (design system) |
+| 01.4 | Site commercial (landing, CMS, souscription) | 01.2 / 01.3 | En cours (`lot-01.4-landing-page`) |
+| 02 | Mouvements de caisse et brouillard | 01 | À faire — **ne pas démarrer** avant validation produit |
 | 03 | Référentiels commerciaux (tiers, articles, taxes) | 01 | À faire |
 | 04 | Ventes, facturation et encaissements | 02, 03 | À faire |
 | 05 | Achats, dépenses et décaissements | 02, 03 | À faire |
@@ -86,6 +88,29 @@ PWA/Capacitor-ready, POS simulateurs, contrats d'intégration.
 **Hors périmètre** : mouvements de caisse (02), sync hors ligne complète (11), multi-sites avancé (12), SMTP production / durcissement (13).
 
 **Docs** : `docs/API.md`, `SAAS.md`, `SMTP.md`, `POS_HARDWARE.md`, `MOBILE.md`, `INTEGRATIONS.md`, `AGENTS.md`.
+
+---
+
+## LOT 01.4 — Site commercial KORI CAISSE
+
+**Objectif.** Une seule app Laravel, trois espaces : site public, app client, Super Admin.
+Livrer la landing SaaS, le CMS `/super-admin/site/*`, le parcours de souscription (9 étapes
+sans paiement réel), les formulaires leads et le SEO préprod.
+
+**Périmètre**
+- Routes publiques : `/`, `/fonctionnalites`, `/tarifs`, `/solutions`, `/integrations`,
+  `/materiel`, `/demo`, `/a-propos`, `/contact`, `/faq`, pages légales ; auth conservée
+  (`/connexion`, `/inscription`).
+- Design émeraude LOT 01.3 ; UI 100 % FR ; pas de témoignages/stats inventés ; « À venir »
+  explicite ; POS sans compatibilité physique non vérifiée.
+- Tarifs depuis offres Super Admin (R-ABO-08) — seed draft FAQ/légal, jamais d'écrasement d'offres.
+- CMS : brouillon / aperçu / publication, médias sécurisés, FAQ, SEO, demandes démo.
+- Souscription 9 étapes + contact/démo/devis/partenariat → Mailpit staging.
+- `robots.txt` noindex hors prod, `sitemap.xml`, `make verify-marketing` (LOOP 10).
+
+**Hors périmètre** : paiement réel, LOT 02, merge `main`, production.
+
+**Scénarios** : `SC-14-01` … `SC-14-03`. **Règles** : `R-MKT-01` … `R-MKT-08`.
 
 ---
 

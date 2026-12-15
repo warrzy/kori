@@ -9,9 +9,9 @@ import { join } from 'node:path';
 
 const root = new URL('..', import.meta.url).pathname;
 const lotArg = process.argv.find((a) => a.startsWith('--lot='));
-const lots = lotArg ? [lotArg.split('=')[1]] : ['01'];
-
 const { scenarios } = JSON.parse(readFileSync(join(root, 'contracts/scenarios.json'), 'utf8'));
+// Sans --lot : tous les lots présents dans le contrat (01, 01.4, …).
+const lots = lotArg ? [lotArg.split('=')[1]] : [...new Set(scenarios.map((s) => s.lot))];
 
 function files(dir) {
     return readdirSync(dir).flatMap((name) => {

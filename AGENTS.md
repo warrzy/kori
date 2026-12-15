@@ -8,9 +8,9 @@ sous-agents). En cas de conflit, **CLAUDE.md** et les règles marquées **[BLOQU
 - Produit : **KORI CAISSE** — SaaS de gestion de caisse OHADA / SYSCOHADA (`docs/LOTS.md`, `docs/REGLES.md`).
 - Nom affiché UI / e-mails / PWA : **KORI CAISSE** (composant `BrandLogo.vue`).
 - Design system émeraude à conserver : `#0F766E` / `#115E59` / `#CCFBF1`, fond `#F8FAFC`, Plus Jakarta Sans, Lucide.
-- Lot actif : **LOT 01.3** (UI/UX) sur socle **LOT 01.2** (Super Admin, abonnements, API, SMTP, PWA, POS, intégrations).
+- Lot actif : **LOT 01.4** (site commercial / landing / CMS) sur socle **LOT 01.2** + UI **LOT 01.3**.
 - **Ne jamais démarrer le LOT 02** sans validation produit explicite.
-- Branche de développement : `lot-01.2` (ou branche agent dérivée). `main` = versions validées uniquement.
+- Branche de développement : `lot-01.2` / `lot-01.4-landing-page` (ou branche agent dérivée). `main` = versions validées uniquement.
 
 ## Règles non négociables
 
@@ -44,11 +44,12 @@ sous-agents). En cas de conflit, **CLAUDE.md** et les règles marquées **[BLOQU
 | LOOP 2 | `make verify-feature` |
 | LOOP 3 | `make verify` |
 | LOOP 9 UI | `make verify-ui` / `.\scripts\kori.ps1 verify-ui` |
+| LOOP 10 Marketing | `make verify-marketing` / `.\scripts\kori.ps1 verify-marketing` |
 | Recette VPS | `make verify-server` / `.\scripts\install-kori-vps.ps1` |
 | Préprod HTTPS | `sudo bash deploy/setup-preprod-https.sh` / `make setup-preprod-https` · smokes `make smoke-preprod-https` |
 | Recette Docker CI | Job GitHub « Recette Docker » — **≠** VPS réel |
 
-### Neuf loops produit + UI (documenter l’état dans ETAT)
+### Dix loops produit + UI + marketing (documenter l’état dans ETAT)
 
 1. Qualité (Pint, PHPStan, ESLint, vue-tsc, Vitest)
 2. E2E Playwright (desktop / tablette / mobile)
@@ -59,6 +60,7 @@ sous-agents). En cas de conflit, **CLAUDE.md** et les règles marquées **[BLOQU
 7. Mail (Mailpit en recette VPS ; `array`/`log` en tests — pas d’envoi réel)
 8. Interop / webhooks signés (POS = simulateurs uniquement)
 9. UI/UX visuelle (`verify-ui`, captures)
+10. Site commercial (`verify-marketing`, landing, CMS, souscription, SEO)
 
 Préprod : connexion via **`/connexion`** ; Basic Auth Nginx + Bearer API ; pas de mixed content
 (Vite/Inertia/Ziggy/Sanctum/PWA sous `APP_URL=https://preprod.koricaisse.com`).
