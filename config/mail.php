@@ -39,6 +39,17 @@ return [
 
     'mailers' => [
 
+        // Bac à sable (R-MSG-03) : Mailpit intercepte tous les e-mails, aucun envoi externe.
+        'mailpit' => [
+            'transport' => 'smtp',
+            'host' => env('MAILPIT_HOST', '127.0.0.1'),
+            'port' => env('MAILPIT_PORT', 1025),
+            'username' => null,
+            'password' => null,
+            'timeout' => 10,
+            'local_domain' => 'kori.local',
+        ],
+
         'smtp' => [
             'transport' => 'smtp',
             'scheme' => env('MAIL_SCHEME'),

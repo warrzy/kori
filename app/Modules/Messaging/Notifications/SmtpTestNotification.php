@@ -1,0 +1,38 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Modules\Messaging\Notifications;
+
+final class SmtpTestNotification extends KoriNotification
+{
+    public function __construct() {}
+
+    public function type(): string
+    {
+        return 'platform.smtp_test';
+    }
+
+    protected function subject(): string
+    {
+        return 'Test d\'envoi KORI';
+    }
+
+    public function companyId(): ?int
+    {
+        return null;
+    }
+
+    protected function dedupBase(): ?string
+    {
+        return null;
+    }
+
+    protected function content(object $notifiable): array
+    {
+        return [
+            'title' => 'Test d\'envoi réussi',
+            'intro' => ['Cet e-mail confirme que la messagerie transactionnelle de KORI fonctionne.', 'Mode : '.(app(\App\Modules\Messaging\Services\MailSettings::class)->sandbox() ? 'bac à sable' : 'production').'.'],
+        ];
+    }
+}
