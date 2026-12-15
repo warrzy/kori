@@ -15,7 +15,8 @@ use Illuminate\Database\Seeder;
 
 /**
  * Données de démonstration et de tests de bout en bout.
- * Mot de passe de tous les comptes : « Kori2026! ».
+ * Mot de passe : variable KORI_DEMO_PASSWORD, sinon « Kori2026! » (local et tests uniquement).
+ * En recette (VPS), KORI_DEMO_PASSWORD est généré aléatoirement par le script de déploiement.
  */
 class DemoSeeder extends Seeder
 {
@@ -50,6 +51,13 @@ class DemoSeeder extends Seeder
         $owner->forceFill(['current_company_id' => $abidjan->id])->save();
     }
 
+    public static function password(): string
+    {
+        $configured = env('KORI_DEMO_PASSWORD');
+
+        return is_string($configured) && $configured !== '' ? $configured : self::PASSWORD;
+    }
+
     private function company(string $name, OhadaCountry $country, string $rccm, string $address): Company
     {
         return Company::query()->firstOrCreate(['name' => $name], [
@@ -66,7 +74,7 @@ class DemoSeeder extends Seeder
     {
         $user = User::query()->firstOrCreate(['email' => $email], [
             'name' => $name,
-            'password' => self::PASSWORD,
+            'password' => self::password(),
             'current_company_id' => $company->id,
         ]);
 
