@@ -63,7 +63,8 @@ jobs:
     runs-on: ubuntu-24.04
     services:
       postgres:
-        image: postgres:16-alpine
+        # Miroir ECR public : Docker Hub renvoie parfois un challenge Cloudflare (« denied ») au pull.
+        image: public.ecr.aws/docker/library/postgres:16-alpine
         env:
           POSTGRES_USER: kori
           POSTGRES_PASSWORD: kori
@@ -108,7 +109,8 @@ jobs:
     timeout-minutes: 25
     services:
       postgres:
-        image: postgres:16-alpine
+        # Miroir ECR public : Docker Hub renvoie parfois un challenge Cloudflare (« denied ») au pull.
+        image: public.ecr.aws/docker/library/postgres:16-alpine
         env:
           POSTGRES_USER: kori
           POSTGRES_PASSWORD: kori
