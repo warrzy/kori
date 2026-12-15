@@ -30,7 +30,7 @@ interface TerminalRow {
     peripherals: unknown[];
 }
 
-const props = defineProps<{
+defineProps<{
     terminals: TerminalRow[];
     registers: { uuid: string; code: string; name: string }[];
     usage: { label: string; used: number; max: number | null };
