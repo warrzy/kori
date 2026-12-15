@@ -9,6 +9,10 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('site')->name('site.')->group(function (): void {
     Route::get('/', [SiteCmsController::class, 'dashboard'])->name('dashboard');
+
+    Route::get('/accueil', [SiteCmsController::class, 'home'])->name('home');
+    Route::put('/accueil', [SiteCmsController::class, 'updateHome'])->name('home.update');
+
     Route::get('/pages', [SiteCmsController::class, 'pages'])->name('pages');
     Route::post('/pages', [SiteCmsController::class, 'storePage'])->name('pages.store');
     Route::put('/pages/{page}', [SiteCmsController::class, 'updatePage'])->name('pages.update');
@@ -24,6 +28,8 @@ Route::prefix('site')->name('site.')->group(function (): void {
     Route::get('/seo', [SiteCmsController::class, 'seo'])->name('seo');
     Route::put('/seo', [SiteCmsController::class, 'updateSeo'])->name('seo.update');
 
+    Route::get('/contacts', [SiteCmsController::class, 'contacts'])->name('contacts');
+    Route::get('/demandes-demo', [SiteCmsController::class, 'demoRequests'])->name('demo-requests');
     Route::get('/demandes', [SiteCmsController::class, 'leads'])->name('leads');
     Route::post('/demandes/{lead}/traitee', [SiteCmsController::class, 'markLeadHandled'])->name('leads.handle');
 

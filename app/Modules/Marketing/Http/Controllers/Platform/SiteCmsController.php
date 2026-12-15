@@ -38,10 +38,54 @@ final class SiteCmsController extends Controller
                 'pages_published' => SitePage::query()->where('status', PageStatus::Published)->count(),
                 'faqs' => FaqItem::query()->count(),
                 'leads_new' => SiteLead::query()->where('status', LeadStatus::New)->count(),
+                'contacts_new' => SiteLead::query()->where('type', LeadType::Contact)->where('status', LeadStatus::New)->count(),
+                'demos_new' => SiteLead::query()->where('type', LeadType::Demo)->where('status', LeadStatus::New)->count(),
                 'intents_submitted' => SubscriptionIntent::query()->where('status', 'submitted')->count(),
                 'media' => SiteMedia::query()->count(),
             ],
         ]);
+    }
+
+    /**
+     * Édition de la page d'accueil publique (slug `home`) — brouillon / publication / aperçu.
+     */
+    public function home(): Response
+    {
+        $page = $this->homePage();
+
+        return Inertia::render('Platform/Site/Home', [
+            'page' => $page->toPresentation(),
+            'previewUrl' => route('platform.site.pages.preview', $page),
+        ]);
+    }
+
+    public function updateHome(Request $request): RedirectResponse
+    {
+        $page = $this->homePage();
+        $data = $request->validate([
+            'title' => ['required', 'string', 'min:2', 'max:160'],
+            'status' => ['required', Rule::enum(PageStatus::class)],
+            'excerpt' => ['nullable', 'string', 'max:500'],
+            'body' => ['nullable', 'array'],
+            'body.hero_title' => ['nullable', 'string', 'max:200'],
+            'body.hero_subtitle' => ['nullable', 'string', 'max:500'],
+            'body.content' => ['nullable', 'string', 'max:20000'],
+            'seo_title' => ['nullable', 'string', 'max:120'],
+            'seo_description' => ['nullable', 'string', 'max:320'],
+        ]);
+
+        $status = $data['status'] ?? null;
+        $isPublished = $status === PageStatus::Published || $status === PageStatus::Published->value;
+        if ($isPublished) {
+            $data['published_at'] = $page->published_at ?? now();
+        }
+
+        // Slug fixe pour l'accueil public.
+        $data['slug'] = 'home';
+        $page->update($data);
+        $this->audit->log('platform.site_home_updated', $page, ['changes' => array_keys($page->getChanges())]);
+
+        return back()->with('success', 'Page d\'accueil enregistrée.');
     }
 
     public function pages(): Response
@@ -173,11 +217,31 @@ final class SiteCmsController extends Controller
         return back()->with('success', 'Paramètres SEO enregistrés.');
     }
 
+    public function contacts(): Response
+    {
+        return $this->leadsIndex(LeadType::Contact->value, 'Contacts', 'Messages du formulaire contact');
+    }
+
+    public function demoRequests(): Response
+    {
+        return $this->leadsIndex(LeadType::Demo->value, 'Demandes de démonstration', 'Demandes démo du site commercial');
+    }
+
     public function leads(Request $request): Response
     {
         $type = $request->string('type')->toString();
+
+        return $this->leadsIndex(
+            $type !== '' && LeadType::tryFrom($type) ? $type : '',
+            'Demandes',
+            'Contact, démo, devis, partenariat',
+        );
+    }
+
+    private function leadsIndex(string $type, string $title, string $subtitle): Response
+    {
         $q = SiteLead::query()->orderByDesc('id');
-        if ($type !== '' && LeadType::tryFrom($type)) {
+        if ($type !== '') {
             $q->where('type', $type);
         }
 
@@ -185,7 +249,29 @@ final class SiteCmsController extends Controller
             'leads' => $q->limit(100)->get()->map(fn (SiteLead $l) => $l->toPresentation())->all(),
             'filter' => $type,
             'types' => array_map(fn (LeadType $t) => ['value' => $t->value, 'label' => $t->label()], LeadType::cases()),
+            'sectionTitle' => $title,
+            'sectionSubtitle' => $subtitle,
         ]);
+    }
+
+    private function homePage(): SitePage
+    {
+        return SitePage::query()->firstOrCreate(
+            ['slug' => 'home'],
+            [
+                'title' => 'Accueil',
+                'status' => PageStatus::Published,
+                'excerpt' => 'Page d\'accueil du site commercial KORI CAISSE.',
+                'body' => [
+                    'hero_title' => "La caisse claire pour l'espace OHADA",
+                    'hero_subtitle' => "KORI CAISSE aide les entreprises d'Afrique de l'Ouest et Centrale à ouvrir, suivre et clôturer leurs caisses avec traçabilité.",
+                    'content' => '',
+                ],
+                'seo_title' => 'KORI CAISSE — Gestion de caisse OHADA',
+                'seo_description' => 'Solution SaaS de gestion de caisse pour les entreprises d\'Afrique de l\'Ouest et Centrale, conforme OHADA / SYSCOHADA.',
+                'published_at' => now(),
+            ],
+        );
     }
 
     public function markLeadHandled(SiteLead $lead): RedirectResponse

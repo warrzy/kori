@@ -2,7 +2,10 @@
 
 ## Super Admin (`/super-admin`)
 
-- Comptes `users.is_platform_admin` (commande `php artisan kori:platform-admin`).
+- Comptes `users.is_platform_admin` — **uniquement** via `php artisan kori:platform-admin` (R-MKT-08).
+  Aucune route web ne permet de s'auto-promouvoir ni de promouvoir un client.
+- Création : mot de passe aléatoire affiché **une seule fois** (jamais d'argument CLI ni secret dans git).
+- Promotion d'un compte déjà membre d'une entreprise cliente : confirmation obligatoire, ou `--force`.
 - Double authentification TOTP + reconfirmation mot de passe (R-PLA-01).
 - Compteurs uniquement : pas de montants / écarts / justificatifs clients (R-PLA-02).
 - Journal `platform_audit_logs` (R-PLA-03). États vides explicites si fonctionnalité absente (R-PLA-04).
@@ -15,13 +18,16 @@ Présent dans `lot-01.2` (module `Marketing`, chargé depuis `Platform/routes.ph
 | Zone | Capacité |
 |---|---|
 | Dashboard CMS | Vue d’ensemble |
+| Accueil | Édition héro / extrait / contenu / SEO (slug `home` verrouillé) — PR **#10** |
 | Pages | CRUD, publication / brouillon, aperçu |
 | FAQ | CRUD |
 | SEO | Paramètres globaux |
+| Contacts | Liste + filtres (PR **#10**) |
+| Demandes démo | Liste + filtres (PR **#10**) |
 | Demandes (leads) | Liste + marquage traité |
 | Médias | Upload / téléchargement / suppression (throttle upload) |
 
-Enrichissements bootstrap / édition accueil : voir PR ouverte **#10** (LOT 01.5) — ne pas documenter comme mergés tant que la PR n’est pas dans `lot-01.2`.
+Routes CMS (PR #10) : `/super-admin/site/{accueil,pages,faq,seo,contacts,demandes-demo,medias,demandes}`.
 
 Site public : `/` → `SiteController@home` (landing) ; auth métier inchangée (`/connexion`).
 

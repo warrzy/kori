@@ -11,6 +11,12 @@ use App\Modules\Cash\Enums\CashSessionStatus;
 use App\Modules\Cash\Models\CashRegister;
 use App\Modules\Cash\Models\CashSession;
 use App\Modules\Hardware\Models\PosTerminal;
+use App\Modules\Marketing\Enums\LeadStatus;
+use App\Modules\Marketing\Enums\LeadType;
+use App\Modules\Marketing\Enums\PageStatus;
+use App\Modules\Marketing\Models\SiteLead;
+use App\Modules\Marketing\Models\SitePage;
+use App\Modules\Marketing\Models\SubscriptionIntent;
 use App\Modules\Tenancy\Models\Company;
 
 /**
@@ -39,6 +45,12 @@ final class PlatformStats
             'subscriptions_active' => Subscription::query()->withoutGlobalScopes()->where('status', SubscriptionStatus::Active->value)->count(),
             'terminals' => PosTerminal::query()->withoutGlobalScopes()->count(),
             'terminals_active' => PosTerminal::query()->withoutGlobalScopes()->where('status', PosTerminal::STATUS_ACTIVE)->count(),
+            // Site commercial — compteurs CMS / leads (données réelles, R-PLA-04).
+            'site_pages_published' => SitePage::query()->where('status', PageStatus::Published)->count(),
+            'leads_new' => SiteLead::query()->where('status', LeadStatus::New)->count(),
+            'leads_contact_new' => SiteLead::query()->where('type', LeadType::Contact)->where('status', LeadStatus::New)->count(),
+            'leads_demo_new' => SiteLead::query()->where('type', LeadType::Demo)->where('status', LeadStatus::New)->count(),
+            'subscription_intents_submitted' => SubscriptionIntent::query()->where('status', 'submitted')->count(),
         ];
     }
 

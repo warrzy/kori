@@ -1,14 +1,14 @@
 # État d'avancement KORI
 
-_Mis à jour le **16/12/2026** (~00:12 UTC). Constat factuel — pas de pourcentages inventés._
+_Mis à jour le 16/12/2026 (LOT 01.5 — restack #10 sur tip après merge PR #12 + #17)._
 
 | Élément | Valeur |
 |---|---|
-| Branche de référence | `lot-01.2` |
-| Tip `origin/lot-01.2` | **`5f22034`** (merge PR **#12** LOT 02) |
+| Lot en cours (cette branche) | **LOT 01.5** — Super Admin + CMS (`lot-01.5-super-admin-cms`, PR #10) |
+| Tip `lot-01.2` | **`9a3ed00`** (merge PR **#17** handover ; socle + PR **#12** LOT 02) |
 | Jalon CI 4/4 post-landing | **`d2877d0`** (LOOP 1/2/3 + Recette Docker **success**) |
 | Landing marketing | **Dans tip** (PR #9 → `7a808ba`) |
-| LOT 02 mouvements | **Mergé** dans tip (`5f22034`) — CI LOOP1/2/3 + Recette verts avant merge |
+| LOT 02 mouvements | **Mergé** (`5f22034`) — CI verts avant merge |
 | Déploiement VPS tip | **Non exécuté** depuis agent (SSH Permission denied + secrets `STAGING_*` absents) |
 | Préprod HTTPS | `https://preprod.koricaisse.com` → **401 Basic Auth** (actif) |
 | Production / `main` | **Non** — pas de merge `main`, pas de prod |
@@ -23,11 +23,23 @@ Mémoire détaillée : `docs/HANDOVER.md` · file de tâches : `docs/AUTONOMOUS-
 | [#9](https://github.com/warrzy/kori/pull/9) | **Mergée** | LOT 01.4 landing |
 | [#11](https://github.com/warrzy/kori/pull/11) | **Mergée** | Smoke landing + workflow prêt `STAGING_*` |
 | [#12](https://github.com/warrzy/kori/pull/12) | **Mergée** | LOT 02 mouvements / brouillard / CashBalanceProvider |
-| [#10](https://github.com/warrzy/kori/pull/10) | **Ouverte** | Super Admin CMS (LOT 01.5) — CI en cours |
+| [#17](https://github.com/warrzy/kori/pull/17) | **Mergée** | Handover + AUTONOMOUS-TASKS (`9a3ed00`) |
+| [#10](https://github.com/warrzy/kori/pull/10) | **Ouverte** | Super Admin CMS (LOT 01.5) — restackée sur tip |
 | [#13](https://github.com/warrzy/kori/pull/13) | **Ouverte** | Automatisation deploy GHA + `setup-github-deploy.sh` |
 | [#14](https://github.com/warrzy/kori/pull/14) / [#18](https://github.com/warrzy/kori/pull/18) | **Ouvertes** | LOT 03 clôtures (doublon — préférer #14 plus complet) |
 | [#16](https://github.com/warrzy/kori/pull/16) / [#19](https://github.com/warrzy/kori/pull/19) | **Ouvertes** | SMTP / messaging |
-| [#17](https://github.com/warrzy/kori/pull/17) | **Ouverte** | Handover + AUTONOMOUS-TASKS |
+
+## LOT 01.5 — périmètre (cette branche)
+
+| Domaine | État |
+|---|---|
+| Bootstrap `kori:platform-admin` | Durci : mdp aléatoire, confirmation promo client, `--force`, audit |
+| CMS `/super-admin/site/accueil` | Édition héro / extrait / contenu / SEO ; slug `home` verrouillé |
+| CMS contacts + demandes-démo | Routes dédiées + filtres |
+| Offres `kori:plans:install` | Idempotent, non écrasant (test) |
+| Dashboard Super Admin | Compteurs site / leads / intents réels |
+| Tests Pest Platform + Marketing | 35 verts localement |
+| Docs store | `docs/super-admin-cms.md` (Project store) |
 
 ## LOT 02 — dans tip
 
@@ -48,9 +60,9 @@ Landing `/` → `SiteController@home` (plus de redirect login anonyme). CMS `/su
 
 | # | Loop | État constaté |
 |---|---|---|
-| 1–3 + Recette | CI | Verts sur `d2877d0` ; verts sur PR #12 avant merge |
+| 1–3 + Recette | CI | Verts sur `d2877d0` / PR #12 avant merge ; **à revalider** sur PR #10 restackée |
 | 9 | UI/UX | Script présent |
-| 10 | Marketing | Script présent |
+| 10 | Marketing | `verify-marketing` étendu (CMS + Pest Platform) |
 
 ## Blocages
 
@@ -58,12 +70,13 @@ Landing `/` → `SiteController@home` (plus de redirect login anonyme). CMS `/su
 2. **Secrets GitHub `STAGING_*`** (env `recette`) **absents** — workflow deploy = **no-op**.
 3. **Basic Auth préprod** : smokes authentifiés nécessitent credentials VPS ou `STAGING_BASIC_*`.
 4. **Hostinger MCP VPS** : timeouts list VM — ops non fiables via ce canal.
+5. **Merge PR #10** → `lot-01.2` : après CI verte post-restack.
 
 **Intervention propriétaire unique** : sur le VPS après pull tip, `sudo bash deploy/setup-github-deploy.sh` (PR #13) puis coller les secrets dans GitHub → Environments → `recette`.
 
 ## Dette / vigilance
 
 - Tarifs offres non fixés (R-ABO-08) — volontaire.
-- Pages légales seedées en **brouillon**.
+- Pages légales seedées en **brouillon** — publication après validation métier.
 - Pas de merge `main` / pas de prod.
 - Doublons PR LOT 03 / SMTP à consolider avant merge.
