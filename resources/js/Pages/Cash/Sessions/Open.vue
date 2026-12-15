@@ -7,6 +7,7 @@ import PageHeader from '@/Components/ui/PageHeader.vue';
 import TextareaField from '@/Components/ui/TextareaField.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { formatMoney } from '@/composables/money';
+import { uuid } from '@/composables/uuid';
 import type { Money } from '@/types';
 import type { CashRegister } from '@/types/cash';
 import { Link, useForm } from '@inertiajs/vue3';
@@ -28,7 +29,7 @@ const form = useForm<{
     amount: null,
     denominations: {},
     note: '',
-    client_reference: crypto.randomUUID(),
+    client_reference: uuid(),
 });
 
 const difference = computed(() =>

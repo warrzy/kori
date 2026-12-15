@@ -22,7 +22,7 @@ if [ "$quick" -eq 0 ]; then
     step "Pint" in_app_test vendor/bin/pint --test
     step "PHPStan" in_app_test vendor/bin/phpstan analyse --memory-limit=1G --no-progress
     step "Migrations fresh/rollback (kori_test)" in_app_test sh -c 'php artisan migrate:fresh --force && php artisan migrate:rollback --force && php artisan migrate --force'
-    step "Pest complet (kori_test)" in_app_test php artisan test --compact
+    step "Pest complet (kori_test)" in_app_test php artisan test --compact --display-warnings
     step "Réinitialisation e2e (kori_e2e)" kc --profile e2e run --rm kori-e2e-server php artisan kori:e2e-reset
     kc --profile e2e up -d kori-e2e-server
     step "Playwright desktop/tablette/mobile" kc --profile e2e run --rm kori-playwright
