@@ -129,6 +129,9 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      - name: État des pages en échec (Playwright)
+        if: failure()
+        run: find test-results -name error-context.md -exec sh -c 'echo "== $1"; cat "$1"' _ {} \; 2>/dev/null || true
       - name: Logs Laravel
         if: always()
         run: tail -n 150 storage/logs/*.log 2>/dev/null || echo "Aucun log Laravel."
@@ -173,6 +176,12 @@ jobs:
           bash deploy/backup.sh ci
           ls -la backups
           bash deploy/status.sh
+      - name: État des pages en échec (Playwright)
+        if: failure()
+        run: find test-results -name error-context.md -exec sh -c 'echo "== $1"; cat "$1"' _ {} \; 2>/dev/null || true
+      - name: Logs Laravel (recette et e2e)
+        if: failure()
+        run: docker compose -p kori -f docker-compose.staging.yml exec -T kori-app sh -c 'tail -n 80 storage/logs/*.log' || true
       - name: État et logs des conteneurs
         if: always()
         run: |

@@ -31,7 +31,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends libpq-dev libic
 COPY docker/staging/php.ini /usr/local/etc/php/conf.d/kori.ini
 WORKDIR /var/www/kori
 COPY --from=assets --chown=www-data:www-data /app /var/www/kori
-RUN rm -rf node_modules && mkdir -p storage/framework/{cache,sessions,views} storage/logs bootstrap/cache \
+# .env vide : la configuration vient des variables d'environnement (env_file) ; évite l'avertissement dotenv.
+RUN rm -rf node_modules && touch .env && mkdir -p storage/framework/{cache,sessions,views} storage/logs bootstrap/cache \
     && chown -R www-data:www-data storage bootstrap/cache
 USER www-data
 CMD ["php-fpm"]
