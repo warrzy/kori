@@ -26,15 +26,22 @@ if [ "$quick" -eq 0 ]; then
     step "Réinitialisation e2e (kori_e2e)" kc --profile e2e run --rm kori-e2e-server php artisan kori:e2e-reset
     kc --profile e2e up -d kori-e2e-server
     step "Serveur e2e prêt (/up)" wait_e2e_healthy
+    step "Isolation session e2e (HTTP, kori_e2e)" assert_e2e_session_isolation
     # step() masque le code de sortie (set -e) : on journalise les diagnostics ici.
     log "▶ Playwright desktop/tablette/mobile"
     if kc --profile e2e run --rm kori-playwright; then
         results+=("✓ Playwright desktop/tablette/mobile")
     else
         results+=("✗ Playwright desktop/tablette/mobile")
-        log "Diagnostics Playwright (e2e) :"
-        kc --profile e2e logs --tail=120 --no-color kori-e2e-server 2>/dev/null || true
-        find test-results -name error-context.md -exec sh -c 'echo "== $1"; cat "$1"' _ {} \; 2>/dev/null || true
+        log "Diagnostics Playwright (e2e, sans secrets) :"
+        {
+            kc --profile e2e logs --tail=120 --no-color kori-e2e-server 2>/dev/null || true
+            find test-results -name error-context.md -exec sh -c 'echo "== $1"; cat "$1"' _ {} \; 2>/dev/null || true
+        } | sed -E \
+            -e 's/(password|passwd|token|secret|authorization)=[^[:space:]]+/\1=[masqué]/gi' \
+            -e 's/(KORI_DEMO_PASSWORD|APP_KEY|DB_PASSWORD|REDIS_PASSWORD)=[^[:space:]]+/\1=[masqué]/g' \
+            || true
+        log "Artefacts : test-results/ playwright-report/ — relancer : bash deploy/verify-e2e.sh"
     fi
     kc --profile e2e stop kori-e2e-server >/dev/null; kc --profile e2e rm -f kori-e2e-server >/dev/null
 fi

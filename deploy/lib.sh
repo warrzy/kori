@@ -44,3 +44,42 @@ wait_e2e_healthy() {
     kc --profile e2e logs --tail=80 --no-color kori-e2e-server 2>/dev/null || true
     return 1
 }
+
+
+# Refuse de lancer Playwright si l'e2e hérite encore des cookies Secure / mauvaise base / mauvaise URL.
+# 1) printenv Compose (cause racine post-HTTPS) — fiable sans PsySH.
+# 2) config Laravel via kori:e2e-preflight (bootstrap Artisan, JSON stable en CI/non-TTY).
+assert_e2e_session_isolation() {
+    local db url secure raw secure_lc
+    db="$(kc --profile e2e exec -T kori-e2e-server printenv DB_DATABASE 2>/dev/null | tr -d '\r' || true)"
+    url="$(kc --profile e2e exec -T kori-e2e-server printenv APP_URL 2>/dev/null | tr -d '\r' || true)"
+    secure="$(kc --profile e2e exec -T kori-e2e-server printenv SESSION_SECURE_COOKIE 2>/dev/null | tr -d '\r' || true)"
+    log "Préflight e2e env : DB_DATABASE=${db:-?} APP_URL=${url:-?} SESSION_SECURE_COOKIE=${secure:-?}"
+
+    [ "$db" = "kori_e2e" ] || { log "base e2e attendue kori_e2e (obtenu: ${db:-vide})"; return 1; }
+    [ "$url" = "http://kori-e2e-server:8000" ] || { log "APP_URL e2e incorrect (obtenu: ${url:-vide})"; return 1; }
+    secure_lc="$(printf '%s' "$secure" | tr '[:upper:]' '[:lower:]')"
+    case "$secure_lc" in
+        false|0|no|off|'') ;;
+        *)
+            log "SESSION_SECURE_COOKIE=${secure} sur HTTP e2e : cookies Secure non envoyés → login reste sur /connexion"
+            return 1
+            ;;
+    esac
+
+    raw="$(kc --profile e2e exec -T kori-e2e-server php artisan kori:e2e-preflight 2>/dev/null \
+        | tr -d '\r' | grep -E '^\{' | tail -n1)" || true
+    if [ -z "$raw" ]; then
+        # Image sans commande (release ancienne) : l'env Compose suffit pour le garde-fou cookies.
+        log "Préflight e2e : config Laravel non lue (env Docker OK)"
+        return 0
+    fi
+    log "Préflight e2e config : $raw"
+    echo "$raw" | grep -q '"db":"kori_e2e"' || { log "config DB ≠ kori_e2e"; return 1; }
+    echo "$raw" | grep -q '"url":"http://kori-e2e-server:8000"' || { log "config APP_URL incorrect"; return 1; }
+    echo "$raw" | grep -q '"secure":false' || {
+        log "config session.secure=true sur HTTP e2e"
+        return 1
+    }
+    return 0
+}

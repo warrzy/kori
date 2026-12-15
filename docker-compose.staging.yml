@@ -107,13 +107,16 @@ services:
     environment:
       DB_DATABASE: kori_e2e
       APP_URL: http://kori-e2e-server:8000
-      APP_ENV: staging
+      # e2e dédié : pas de forceScheme HTTPS même si le .env préprod a APP_URL=https://…
+      APP_ENV: e2e
       SESSION_DRIVER: database
       SESSION_SECURE_COOKIE: "false"
       SESSION_DOMAIN: ""
+      SESSION_SAME_SITE: lax
       CACHE_STORE: database
       QUEUE_CONNECTION: sync
       MAIL_MAILER: log
+      # Mot de passe DemoSeeder aligné sur tests/e2e/fixtures.ts (indépendant du .env recette).
       KORI_DEMO_PASSWORD: Kori2026!
     # Pas de curl dans l’image app : sonde PHP (allow_url_fopen actif par défaut).
     healthcheck:
@@ -127,8 +130,14 @@ services:
       interval: 3s
       timeout: 3s
       retries: 20
-      start_period: 5s
-    command: ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8000", "--no-reload"]
+      start_period: 8s
+    # config:clear : évite un bootstrap/cache hérité ; serve HTTP pur pour Playwright.
+    command:
+      [
+        "bash",
+        "-lc",
+        "php artisan config:clear >/dev/null 2>&1 || true; exec php artisan serve --host=0.0.0.0 --port=8000 --no-reload",
+      ]
 
   kori-playwright:
     image: mcr.microsoft.com/playwright:v1.66.0-noble

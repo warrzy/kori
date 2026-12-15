@@ -44,7 +44,24 @@ export async function login(page: Page, email: string, password: string = PASSWO
     await page.getByLabel('Adresse e-mail').fill(email);
     await page.locator('#password').fill(password);
     await page.getByRole('button', { name: 'Se connecter' }).click();
-    await expect(page).toHaveURL(/\/tableau-de-bord$/);
+
+    try {
+        await expect(page).toHaveURL(/\/tableau-de-bord$/, { timeout: 15_000 });
+    } catch (error) {
+        // Diagnostic sans secret : URL + messages visibles (CSRF 419, identifiants, accès désactivé…).
+        const url = page.url();
+        const alerts = await page.locator('[role="alert"], [role="status"], .text-red-800').allTextContents();
+        const flash = alerts
+            .map((t) => t.trim())
+            .filter(Boolean)
+            .slice(0, 5);
+        throw new Error(
+            `Login bloqué : attendu /tableau-de-bord, obtenu ${url}` +
+                (flash.length ? ` | messages: ${flash.join(' | ')}` : '') +
+                ' | causes fréquentes VPS : SESSION_SECURE_COOKIE sur e2e HTTP, CSRF 419, seed kori_e2e',
+            { cause: error },
+        );
+    }
 }
 
 export async function logout(page: Page): Promise<void> {
