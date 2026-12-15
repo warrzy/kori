@@ -46,12 +46,13 @@ aléatoire (`/var/www/kori/.recette-credentials` sur le serveur).
 
 | E-mail | Rôle | Entreprise |
 |---|---|---|
-| proprietaire@kori.test | Propriétaire | Boutique Kori Abidjan + Kori Dakar SARL |
-| gestionnaire@kori.test | Gestionnaire | Boutique Kori Abidjan |
-| caissier@kori.test | Caissier (CAISSE-01) | Boutique Kori Abidjan |
-| comptable@kori.test | Comptable | Boutique Kori Abidjan |
+| proprietaire@kori.test | Propriétaire | Boutique Kori Ouaga + Kori Bobo SARL |
+| gestionnaire@kori.test | Gestionnaire | Boutique Kori Ouaga |
+| caissier@kori.test | Caissier (CAISSE-01) | Boutique Kori Ouaga |
+| comptable@kori.test | Comptable | Boutique Kori Ouaga |
+| bobo@kori.test | Propriétaire | Kori Bobo SARL |
 
-## Qualité : les trois boucles
+## Qualité : les trois boucles (Makefile / CI)
 
 | Boucle | Commande | Contenu |
 |---|---|---|
