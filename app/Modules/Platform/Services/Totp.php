@@ -47,7 +47,7 @@ final class Totp
         return false;
     }
 
-    public static function uri(string $secret, string $account, string $issuer = 'KORI'): string
+    public static function uri(string $secret, string $account, string $issuer = 'KORI CAISSE'): string
     {
         return sprintf('otpauth://totp/%s:%s?secret=%s&issuer=%s&digits=6&period=30',
             rawurlencode($issuer), rawurlencode($account), $secret, rawurlencode($issuer));

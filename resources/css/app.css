@@ -1,36 +1,113 @@
 @import 'tailwindcss';
 @plugin '@tailwindcss/forms';
+@import '@fontsource-variable/plus-jakarta-sans/wght.css';
 
 @source '../views';
 @source '../js';
 
 /*
- * Charte KORI : vert « baobab » pour la confiance, ambre pour les alertes de caisse.
- * Polices système : aucune police téléchargée (connexions lentes ou mesurées).
+ * Charte KORI LOT 01.3 — émeraude pro, densifié, inspiré SaaS financier
+ * (identité originale, pas une copie Stripe/Shopify).
+ * Polices : Plus Jakarta Sans Variable (locale via fontsource).
  */
 @theme {
-    --font-sans:
-        ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif;
+    --font-sans: 'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
     --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
     --color-brand-50: #f0fdfa;
     --color-brand-100: #ccfbf1;
     --color-brand-200: #99f6e4;
+    --color-brand-300: #5eead4;
+    --color-brand-400: #2dd4bf;
     --color-brand-500: #14b8a6;
     --color-brand-600: #0d9488;
     --color-brand-700: #0f766e;
     --color-brand-800: #115e59;
     --color-brand-900: #134e4a;
     --color-brand-950: #042f2e;
+
+    --color-surface: #f8fafc;
+    --color-ink: #0f172a;
+    --color-muted: #64748b;
 }
 
 @layer base {
     html {
         -webkit-tap-highlight-color: transparent;
+        color: var(--color-ink);
+        background-color: var(--color-surface);
+    }
+
+    body {
+        @apply bg-surface font-sans text-slate-900 antialiased;
     }
 
     [v-cloak] {
         display: none;
+    }
+
+    ::selection {
+        background-color: color-mix(in oklab, var(--color-brand-200) 70%, white);
+    }
+}
+
+@layer utilities {
+    .kori-mesh {
+        background-color: #0f766e;
+        background-image:
+            radial-gradient(ellipse 80% 60% at 20% 20%, rgba(204, 251, 241, 0.28), transparent 55%),
+            radial-gradient(ellipse 70% 50% at 85% 75%, rgba(17, 94, 89, 0.9), transparent 50%),
+            linear-gradient(160deg, #0f766e 0%, #115e59 45%, #042f2e 100%);
+    }
+
+    .kori-grid-fade {
+        background-image:
+            linear-gradient(to right, rgba(15, 23, 42, 0.04) 1px, transparent 1px),
+            linear-gradient(to bottom, rgba(15, 23, 42, 0.04) 1px, transparent 1px);
+        background-size: 24px 24px;
+    }
+
+    .animate-fade-in {
+        animation: kori-fade-in 0.35s ease-out both;
+    }
+
+    .animate-slide-up {
+        animation: kori-slide-up 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .animate-scale-in {
+        animation: kori-scale-in 0.25s ease-out both;
+    }
+}
+
+@keyframes kori-fade-in {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes kori-slide-up {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes kori-scale-in {
+    from {
+        opacity: 0;
+        transform: scale(0.96);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
     }
 }
 

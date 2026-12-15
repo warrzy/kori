@@ -1,12 +1,14 @@
-# AGENTS.md — Instructions permanentes multi-agents (KORI)
+# AGENTS.md — Instructions permanentes multi-agents (KORI CAISSE)
 
 Ce fichier complète [`CLAUDE.md`](CLAUDE.md) pour tout agent (Cursor Cloud, Claude Code,
 sous-agents). En cas de conflit, **CLAUDE.md** et les règles marquées **[BLOQUANT]** priment.
 
 ## Produit et lot courant
 
-- Produit : SaaS de gestion de caisse OHADA / SYSCOHADA (`docs/LOTS.md`, `docs/REGLES.md`).
-- Lot actif : **LOT 01.2** (plateforme : Super Admin, abonnements, API, SMTP, PWA prep, POS fondations, intégrations).
+- Produit : **KORI CAISSE** — SaaS de gestion de caisse OHADA / SYSCOHADA (`docs/LOTS.md`, `docs/REGLES.md`).
+- Nom affiché UI / e-mails / PWA : **KORI CAISSE** (composant `BrandLogo.vue`).
+- Design system émeraude à conserver : `#0F766E` / `#115E59` / `#CCFBF1`, fond `#F8FAFC`, Plus Jakarta Sans, Lucide.
+- Lot actif : **LOT 01.3** (UI/UX) sur socle **LOT 01.2** (Super Admin, abonnements, API, SMTP, PWA, POS, intégrations).
 - **Ne jamais démarrer le LOT 02** sans validation produit explicite.
 - Branche de développement : `lot-01.2` (ou branche agent dérivée). `main` = versions validées uniquement.
 
@@ -41,10 +43,11 @@ sous-agents). En cas de conflit, **CLAUDE.md** et les règles marquées **[BLOQU
 | LOOP 1 | `make verify-fast` |
 | LOOP 2 | `make verify-feature` |
 | LOOP 3 | `make verify` |
+| LOOP 9 UI | `make verify-ui` / `.\scripts\kori.ps1 verify-ui` |
 | Recette VPS | `make verify-server` / `.\scripts\install-kori-vps.ps1` |
 | Recette Docker CI | Job GitHub « Recette Docker » — **≠** VPS réel |
 
-### Huit loops produit (documenter l’état dans ETAT)
+### Huit loops produit + LOOP 9 (documenter l’état dans ETAT)
 
 1. Qualité (Pint, PHPStan, ESLint, vue-tsc, Vitest)
 2. E2E Playwright (desktop / tablette / mobile)
@@ -54,6 +57,7 @@ sous-agents). En cas de conflit, **CLAUDE.md** et les règles marquées **[BLOQU
 6. SaaS / Super Admin
 7. Mail (Mailpit en recette VPS ; `array`/`log` en tests — pas d’envoi réel)
 8. Interop / webhooks signés (POS = simulateurs uniquement)
+9. UI/UX visuelle (`verify-ui`, captures)
 
 ## Coordination multi-agents
 

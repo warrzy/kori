@@ -15,7 +15,7 @@ final class SubscriptionSuspendedNotification extends KoriNotification
 
     protected function subject(): string
     {
-        return 'Votre accès KORI est suspendu';
+        return 'Votre accès KORI CAISSE est suspendu';
     }
 
     public function companyId(): int
@@ -33,7 +33,7 @@ final class SubscriptionSuspendedNotification extends KoriNotification
         return [
             'title' => 'Entreprise suspendue',
             'intro' => ['L\'accès à « '.$this->companyName.' » est suspendu.', 'Motif : '.$this->reason.'.'],
-            'outro' => ['Vos données sont conservées. Contactez le support KORI pour réactiver votre accès.'],
+            'outro' => ['Vos données sont conservées. Contactez le support KORI CAISSE pour réactiver votre accès.'],
             'tone' => 'danger',
         ];
     }

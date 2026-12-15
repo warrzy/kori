@@ -61,7 +61,11 @@ export interface Flash {
 
 export interface PageProps {
     [key: string]: unknown;
-    app: { name: string };
+    app: {
+        name: string;
+        environment?: string;
+        simulator_available?: boolean;
+    };
     auth: Auth;
     flash: Flash;
     errors: Record<string, string>;

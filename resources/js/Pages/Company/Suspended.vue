@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AppButton from '@/Components/ui/AppButton.vue';
+import BrandLogo from '@/Components/ui/BrandLogo.vue';
 import { Head, router, usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
@@ -20,8 +21,8 @@ function switchCompany(event: Event): void {
     <div
         class="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-slate-100 to-slate-50 px-4 py-10"
     >
-        <div class="mb-6 flex items-center gap-2 text-2xl font-bold text-brand-800">
-            <span class="grid size-10 place-items-center rounded-xl bg-brand-700 text-white">K</span> KORI
+        <div class="mb-6">
+            <BrandLogo size="lg" tone="brand" />
         </div>
         <div class="w-full max-w-lg rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200 sm:p-8">
             <h1 class="text-xl font-bold text-slate-900">Entreprise suspendue</h1>
@@ -34,7 +35,7 @@ function switchCompany(event: Event): void {
                 Motif : {{ reason }}
             </p>
             <p v-else class="mt-3 text-sm text-slate-500">
-                Contactez le support KORI ou l’administrateur de votre organisation pour plus d’informations.
+                Contactez le support KORI CAISSE ou l’administrateur de votre organisation pour plus d’informations.
             </p>
 
             <div v-if="companies.length > 1" class="mt-6">

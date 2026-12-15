@@ -112,7 +112,7 @@ abstract class KoriNotification extends Notification implements ShouldQueue
             ->view(['html' => 'emails.notification', 'text' => 'emails.notification-text'], [
                 'content' => $content,
                 'subject' => $this->subject(),
-                'appName' => config('app.name', 'KORI'),
+                'appName' => config('app.name', 'KORI CAISSE'),
                 'appUrl' => config('app.url'),
             ]);
     }

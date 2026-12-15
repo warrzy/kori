@@ -41,3 +41,5 @@ deploy/target.local
 .releases
 .deploy.lock
 .recette-credentials
+storage/ui-captures/
+composer.phar

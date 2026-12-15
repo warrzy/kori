@@ -15,7 +15,7 @@ final class MemberAddedNotification extends KoriNotification
 
     protected function subject(): string
     {
-        return 'Accès à '.$this->companyName.' sur KORI';
+        return 'Accès à '.$this->companyName.' sur KORI CAISSE';
     }
 
     public function companyId(): int
@@ -31,7 +31,7 @@ final class MemberAddedNotification extends KoriNotification
     protected function content(object $notifiable): array
     {
         return [
-            'title' => 'Nouvel accès sur KORI',
+            'title' => 'Nouvel accès sur KORI CAISSE',
             'intro' => ['Vous avez maintenant accès à « '.$this->companyName.' » en tant que '.mb_strtolower($this->roleLabel).'. Connectez-vous avec votre compte habituel.'],
             'action' => ['label' => 'Se connecter', 'url' => route('login')],
         ];

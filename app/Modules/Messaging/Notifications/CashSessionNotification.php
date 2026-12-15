@@ -94,7 +94,7 @@ final class CashSessionNotification extends KoriNotification
             ],
             self::DIFFERENCE => [
                 'title' => 'Écart de caisse constaté',
-                'intro' => ['Un écart de '.$difference->format().' a été constaté à la clôture de '.$s->register->name.'.', 'Une justification a été saisie ; elle est consultable dans KORI.'],
+                'intro' => ['Un écart de '.$difference->format().' a été constaté à la clôture de '.$s->register->name.'.', 'Une justification a été saisie ; elle est consultable dans KORI CAISSE.'],
                 'rows' => CashSessionMailData::rows($s, true),
                 'action' => ['label' => 'Examiner la session', 'url' => CashSessionMailData::url($s)],
                 'tone' => 'warning',

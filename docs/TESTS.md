@@ -28,9 +28,15 @@
 
 | Contexte | Commande | Contenu |
 |---|---|---|
-| Poste de dev | `make verify-fast` / `verify-feature` / `verify` | LOOP 1 / 2 / 3 |
+| Poste de dev | `make verify-fast` / `verify-feature` / `verify` / `verify-ui` | LOOP 1 / 2 / 3 / 9 (UI) |
 | GitHub Actions (chaque push) | `.github/workflows/ci.yml` | Qualité, Pest + migrations, Playwright |
 | VPS de recette | `make verify-server` | Pint, PHPStan, migrations sur `kori_test`, Pest, Playwright conteneurisé sur `kori_e2e`, logs |
+
+### LOOP 9 — UI/UX
+
+- Commande : `make verify-ui` (Windows : `.\scripts\kori.ps1 verify-ui`)
+- Contrôle des tokens (émeraude, Plus Jakarta Sans), ESLint, Prettier, `vue-tsc`, Vitest, Playwright
+- Captures ciblées : `tests/e2e/ui-lot-01-3.spec.ts` → `storage/ui-captures/`
 
 ## Données de test
 

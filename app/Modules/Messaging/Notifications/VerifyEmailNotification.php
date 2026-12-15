@@ -17,7 +17,7 @@ final class VerifyEmailNotification extends KoriNotification
 
     protected function subject(): string
     {
-        return 'Confirmez votre adresse e-mail KORI';
+        return 'Confirmez votre adresse e-mail KORI CAISSE';
     }
 
     protected function content(object $notifiable): array
@@ -30,7 +30,7 @@ final class VerifyEmailNotification extends KoriNotification
 
         return [
             'title' => 'Confirmez votre adresse e-mail',
-            'intro' => ['Cliquez sur le bouton ci-dessous pour confirmer l\'adresse de votre compte KORI.'],
+            'intro' => ['Cliquez sur le bouton ci-dessous pour confirmer l\'adresse de votre compte KORI CAISSE.'],
             'action' => ['label' => 'Confirmer mon adresse', 'url' => $url],
             'outro' => ['Ce lien expire dans 60 minutes.'],
         ];

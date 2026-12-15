@@ -15,7 +15,7 @@ final class PasswordChangedNotification extends KoriNotification
 
     protected function subject(): string
     {
-        return 'Votre mot de passe KORI a été modifié';
+        return 'Votre mot de passe KORI CAISSE a été modifié';
     }
 
     public function companyId(): ?int
@@ -32,7 +32,7 @@ final class PasswordChangedNotification extends KoriNotification
     {
         return [
             'title' => 'Mot de passe modifié',
-            'intro' => ['Le mot de passe de votre compte KORI vient d\'être modifié le '.now()->format('d/m/Y à H:i').' (UTC).'],
+            'intro' => ['Le mot de passe de votre compte KORI CAISSE vient d\'être modifié le '.now()->format('d/m/Y à H:i').' (UTC).'],
             'outro' => ['Si vous n\'êtes pas à l\'origine de ce changement, réinitialisez immédiatement votre mot de passe et prévenez votre administrateur.'],
             'action' => ['label' => 'Réinitialiser mon mot de passe', 'url' => route('password.request')],
             'tone' => 'warning',

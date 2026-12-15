@@ -96,6 +96,6 @@ final class ProfileController extends Controller
         $user->forceFill(['marketing_consent_at' => $consent ? now() : null])->save();
         SyncMarketingConsent::dispatch($user->id);
 
-        return back()->with('success', $consent ? 'Vous recevrez les actualités KORI.' : 'Vous ne recevrez plus les actualités KORI.');
+        return back()->with('success', $consent ? 'Vous recevrez les actualités KORI CAISSE.' : 'Vous ne recevrez plus les actualités KORI CAISSE.');
     }
 }

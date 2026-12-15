@@ -7,7 +7,7 @@
 #>
 param(
     [Parameter(Position = 0)]
-    [ValidateSet('help', 'setup', 'doctor', 'dev', 'verify-fast', 'verify-feature', 'verify', 'test', 'test-backend',
+    [ValidateSet('help', 'setup', 'doctor', 'dev', 'verify-fast', 'verify-feature', 'verify', 'verify-ui', 'test', 'test-backend',
         'test-frontend', 'test-e2e', 'lint', 'format', 'build', 'migrations-check', 'scenarios', 'docker-up', 'docker-down',
         'server-audit', 'server-bootstrap', 'deploy-staging', 'verify-server', 'logs', 'backup', 'rollback', 'status', 'tunnel')]
     [string]$Command = 'help',
@@ -97,7 +97,7 @@ function Invoke-MigrationsCheck {
 
 switch ($Command) {
     'help' {
-        Write-Host 'Commandes : setup, doctor, dev, verify-fast, verify-feature, verify, test, test-backend, test-frontend, test-e2e, lint, format, build, migrations-check, scenarios, docker-up, docker-down'
+        Write-Host 'Commandes : setup, doctor, dev, verify-fast, verify-feature, verify, verify-ui, test, test-backend, test-frontend, test-e2e, lint, format, build, migrations-check, scenarios, docker-up, docker-down'
         Write-Host 'Serveur : server-audit, server-bootstrap, deploy-staging, verify-server, logs, backup, rollback, status, tunnel'
         Write-Host 'Install VPS idempotent : .\scripts\install-kori-vps.ps1 -Target root@IP -Ref lot-01.2'
     }
@@ -145,6 +145,22 @@ switch ($Command) {
         Invoke-Step 'Playwright' { npm run test:e2e }
         Invoke-Step 'Scénarios' { node scripts/check-scenarios.mjs }
         Write-Host "`n✓ LOOP 3 : livraison possible" -ForegroundColor Green
+    }
+    'verify-ui' {
+        Invoke-Step 'Tokens CSS' {
+            if (-not (Select-String -Path resources/css/app.css -Pattern 'Plus Jakarta Sans' -Quiet)) { throw 'Police manquante' }
+            if (-not (Select-String -Path resources/css/app.css -Pattern '0[Ff]766[Ee]|brand-700' -Quiet)) { throw 'Couleur brand manquante' }
+        }
+        Invoke-Step 'ESLint' { npm run lint }
+        Invoke-Step 'Prettier' { npm run format:check }
+        Invoke-Step 'vue-tsc' { npm run typecheck }
+        Invoke-Step 'Vitest' { npm run test:unit }
+        if ($env:SKIP_E2E -ne '1') {
+            Invoke-Step 'Playwright' { npm run test:e2e }
+        } else {
+            Write-Host '  ! SKIP_E2E=1 — Playwright ignoré' -ForegroundColor Yellow
+        }
+        Write-Host "`n✓ LOOP 9 : UI/UX OK" -ForegroundColor Green
     }
     'test' {
         Invoke-Step 'Pest' { php artisan test --compact }

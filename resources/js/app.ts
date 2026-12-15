@@ -7,7 +7,7 @@ import { createApp, h } from 'vue';
 import { ZiggyVue } from 'ziggy-js';
 import { registerServiceWorker } from './pwa/register';
 
-const appName = import.meta.env.VITE_APP_NAME || 'KORI';
+const appName = import.meta.env.VITE_APP_NAME || 'KORI CAISSE';
 
 void createInertiaApp({
     title: (title) => (title ? `${title} · ${appName}` : appName),

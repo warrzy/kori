@@ -15,7 +15,7 @@ final class WelcomeNotification extends KoriNotification
 
     protected function subject(): string
     {
-        return 'Bienvenue sur KORI';
+        return 'Bienvenue sur KORI CAISSE';
     }
 
     public function companyId(): int
@@ -31,7 +31,7 @@ final class WelcomeNotification extends KoriNotification
     protected function content(object $notifiable): array
     {
         return [
-            'title' => 'Bienvenue sur KORI',
+            'title' => 'Bienvenue sur KORI CAISSE',
             'intro' => [
                 'Votre entreprise « '.$this->companyName.' » est créée et vous en êtes le propriétaire.',
                 'Première étape : créez votre caisse et affectez vos caissiers.',

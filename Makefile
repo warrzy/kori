@@ -7,7 +7,7 @@ NPM ?= npm
 TEST_DB ?= kori_test
 
 .PHONY: deploy-staging verify-server logs backup rollback status server-audit server-bootstrap
-.PHONY: help setup doctor dev verify-fast verify-feature verify test test-backend test-frontend test-e2e \
+.PHONY: help setup doctor dev verify-fast verify-feature verify verify-ui test test-backend test-frontend test-e2e \
         lint format build db-test migrations-check scenarios docker-up docker-down
 
 help: ## Affiche cette aide
@@ -46,6 +46,9 @@ verify: ## LOOP 3 — vérification globale avant livraison
 	$(NPM) run test:e2e
 	$(MAKE) scenarios
 	@echo -e "\033[32m✓ LOOP 3 : livraison possible\033[0m"
+
+verify-ui: ## LOOP 9 — vérification UI/UX (tokens, lint front, typecheck, e2e)
+	@bash scripts/verify-ui.sh
 
 test: test-backend test-frontend test-e2e ## Tous les tests
 
