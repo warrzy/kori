@@ -156,10 +156,17 @@ jobs:
       KORI_DIR: ${{ github.workspace }}
     steps:
       - uses: actions/checkout@v4
+      - name: Non-régression secrets bootstrap (pas de Broken pipe)
+        run: bash deploy/test-bootstrap-rnd.sh
       - name: .env de recette (secrets aléatoires éphémères, comme bootstrap.sh)
         run: |
-          rnd() { tr -dc 'A-Za-z0-9' < /dev/urandom | head -c "$1"; }
-          sed -e "s#^APP_KEY=.*#APP_KEY=base64:$(head -c 32 /dev/urandom | base64)#" \
+          rnd() {
+            local n="$1" hex
+            hex="$(openssl rand -hex "$(( (n + 1) / 2 ))")"
+            printf '%s' "${hex:0:$n}"
+          }
+          app_key="$(openssl rand -base64 32 | tr -d '\n')"
+          sed -e "s#^APP_KEY=.*#APP_KEY=base64:${app_key}#" \
               -e "s#^DB_PASSWORD=.*#DB_PASSWORD=$(rnd 32)#" \
               -e "s#^REDIS_PASSWORD=.*#REDIS_PASSWORD=$(rnd 32)#" \
               -e "s#^KORI_DEMO_PASSWORD=.*#KORI_DEMO_PASSWORD=$(rnd 18)#" \

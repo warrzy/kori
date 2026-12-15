@@ -8,29 +8,34 @@ déployé et vérifié (`make verify-server`) avant sa validation technique.
 - KORI est un **projet Docker Compose isolé** nommé `kori` : réseau `kori-net`,
   volumes `kori_*`, conteneurs `kori-*`, utilisateur système `kori`, dossier `/var/www/kori`.
   Les scripts n'agissent que via `docker compose -p kori` : aucune autre application n'est touchée.
-- **Rien n'est installé sur l'hôte** par les scripts (Docker doit être présent).
-- **PostgreSQL et Redis ne sont pas exposés** (aucun port publié). Nginx KORI n'écoute
-  que sur `127.0.0.1:<port>` : la recette n'est pas publique.
+- **Rien n'est installé sur l'hôte** par les scripts de bootstrap/deploy applicatifs
+  (Docker doit être présent). Le script **préprod HTTPS** configure uniquement Nginx hôte
+  + Certbot pour `preprod.koricaisse.com` (autres vhosts inchangés).
+- **PostgreSQL, Redis et Mailpit ne sont pas exposés** (aucun port publié). Le Nginx
+  du conteneur `kori-nginx` n'écoute que sur `127.0.0.1:<port>`.
 - Secrets générés aléatoirement **sur le serveur** dans `/var/www/kori/.env` (chmod 600),
   jamais versionnés. Les comptes de recette ont un mot de passe aléatoire
   (`KORI_DEMO_PASSWORD`), consigné dans `/var/www/kori/.recette-credentials` (chmod 600).
+  `APP_KEY` n'est **jamais** régénéré par les scripts de mise à jour.
 - Seules les bases `kori_test` et `kori_e2e` sont réinitialisées automatiquement.
   La base `kori` (recette) n'est **jamais** remise à zéro ; elle est sauvegardée avant chaque migration.
-- Aucun force push ; `main` reçoit uniquement les versions validées.
+- Aucun force push ; `main` reçoit uniquement les versions validées. Pas de LOT 02 / pas de prod ici.
 
 ## 2. Architecture du serveur
 
 ```
-Internet ──X (rien d'exposé par KORI)
-Poste de Warren ──ssh -L 8080:127.0.0.1:8080──► VPS
-                                                 └─ 127.0.0.1:8080 kori-nginx (assets de la release)
-                                                        └─ kori-app (PHP-FPM 8.3, Laravel)
-                                                 kori-worker      queue:work (Redis)
-                                                 kori-scheduler   schedule:work
-                                                 kori-postgres    16 — bases kori, kori_test, kori_e2e
-                                                 kori-redis       7 — sessions, cache, files (mot de passe)
-                                                 kori-mailpit     SMTP bac à sable (aucun port publié)
-                                                 profil e2e : kori-e2e-server (base kori_e2e) + kori-playwright
+Internet ──HTTPS──► Nginx hôte (preprod.koricaisse.com)
+                      Basic Auth (sauf Authorization: Bearer)
+                      Let's Encrypt + redirect HTTP→HTTPS
+                      X-Robots-Tag: noindex
+                         │ proxy_pass 127.0.0.1:8080
+                         ▼
+Poste ──ssh -L 8080:127.0.0.1:8080──► VPS ─ 127.0.0.1:8080 kori-nginx
+                                              └─ kori-app (PHP-FPM 8.3, Laravel)
+                                       kori-worker / kori-scheduler
+                                       kori-postgres (non publié) · kori-redis (non publié)
+                                       kori-mailpit (SMTP bac à sable, non publié)
+                                       profil e2e : kori-e2e-server + kori-playwright
 ```
 
 
@@ -68,20 +73,37 @@ Pas de `migrate:fresh` sur la base `kori` de recette.
 
 ## 4. Accès à la recette
 
-**Tunnel SSH (recommandé, rien d'exposé)** :
+### 4.1 Tunnel SSH (dev)
 
 ```powershell
 .\scripts\kori.ps1 tunnel          # puis http://localhost:8080
 ```
 
-Comptes : voir `/var/www/kori/.recette-credentials` sur le serveur
-(`ssh root@VPS cat /var/www/kori/.recette-credentials`).
+Comptes applicatifs : `/var/www/kori/.recette-credentials`
+(`ssh root@VPS 'sudo -u kori cat /var/www/kori/.recette-credentials'` — ne pas journaliser les mots de passe).
 
-**Depuis un téléphone**, deux options sans exposition publique des comptes :
-1. **Tailscale** (réseau privé, applications iOS/Android) : installer Tailscale sur le VPS et
-   le téléphone, puis publier la recette dans le réseau privé (`tailscale serve 8080`).
-2. **Domaine + HTTPS** (`https://recette.koricaisse.com` si configuré) via le reverse proxy
-   existant, Let's Encrypt et authentification HTTP en amont (ou Cloudflare Access).
+Route de connexion réelle : **`/connexion`** (pas `/login`).
+
+### 4.2 Préprod HTTPS (`https://preprod.koricaisse.com`)
+
+DNS A `preprod` → IP du VPS déjà en place. Script **idempotent** (root, Ubuntu 24.04) :
+
+```bash
+# Sur le VPS, après git pull de la release contenant le script :
+cd /var/www/kori
+sudo bash deploy/setup-preprod-https.sh
+```
+
+Effets : backup Nginx → vhost dédié (ne touche pas tme-machinery / wendyam-finance) →
+proxy `127.0.0.1:8080` → Certbot Let's Encrypt + dry-run renew → HTTP Basic Auth
+(compatible `Authorization: Bearer` pour l’API) → `noindex` → `.env` (`APP_URL=https://…`,
+`SESSION_SECURE_COOKIE=true`, `APP_DEBUG=false`, Mailpit) **sans** régénérer `APP_KEY` →
+recreate des services `kori-*` **sans** wipe des volumes.
+
+Identifiants Basic Auth : `/root/.kori-preprod-basic-auth` (chmod 600, hors git).
+
+Super Admin absent :  
+`sudo -u kori docker compose -p kori -f docker-compose.staging.yml exec -it kori-app php artisan kori:platform-admin`
 
 Ne jamais publier directement le port KORI, Postgres, Redis ou Mailpit sur Internet.
 
@@ -115,13 +137,16 @@ Il reste inactif tant que ces secrets (Settings → Secrets → Actions, environ
 | `STAGING_USER` | utilisateur SSH (idéalement un utilisateur de déploiement dédié, sudo limité à `sudo -u kori`) |
 | `STAGING_SSH_KEY` | clé privée **dédiée** (générée pour l'occasion, ajoutée à `authorized_keys` du serveur) |
 | `STAGING_KNOWN_HOSTS` | sortie de `ssh-keyscan -t ed25519 147.79.118.212` |
+| `STAGING_PREPROD_URL` | optionnel — `https://preprod.koricaisse.com` (smoke HTTPS) |
+| `STAGING_BASIC_USER` / `STAGING_BASIC_PASS` | optionnel — HTTP Basic Auth préprod (smoke) |
 
-Sans ces secrets, le workflow **ne déploie pas** (notice + succès no-op). Le déploiement
+Sans les quatre secrets SSH, le workflow **ne déploie pas** (notice + succès no-op). Le déploiement
 **production** n’existe pas dans ce workflow : validation humaine obligatoire avant toute
 prod / merge `main` (LOT 13).
 
-Déploiement manuel Actions : *Actions → Déploiement recette → Run workflow* avec `ref=lot-01.2`
-et `verify=true` une fois les secrets en place.
+Déploiement manuel Actions : *Actions → Déploiement recette → Run workflow* avec `ref=lot-01.2`,
+`verify=true`, et éventuellement `setup_preprod_https=true` (relance idempotente de
+`deploy/setup-preprod-https.sh`).
 
 ## 7. Sauvegarde et restauration manuelles
 

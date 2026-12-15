@@ -13,13 +13,23 @@ use Illuminate\Support\Str;
  */
 final class MakePlatformAdmin extends Command
 {
-    protected $signature = 'kori:platform-admin {email} {--name=Administrateur KORI} {--revoke : Retire le rôle}';
+    protected $signature = 'kori:platform-admin {email? : E-mail du Super Admin} {--name=Administrateur KORI} {--revoke : Retire le rôle}';
 
-    protected $description = 'Crée ou promeut un administrateur de la plateforme KORI';
+    protected $description = 'Crée ou promeut un administrateur de la plateforme KORI (interactif si e-mail omis)';
 
     public function handle(): int
     {
-        $email = mb_strtolower((string) $this->argument('email'));
+        $emailArg = $this->argument('email');
+        $email = is_string($emailArg) && $emailArg !== ''
+            ? mb_strtolower($emailArg)
+            : mb_strtolower((string) $this->ask('E-mail du Super Admin'));
+
+        if ($email === '' || ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $this->error('E-mail invalide.');
+
+            return self::FAILURE;
+        }
+
         $user = User::query()->where('email', $email)->first();
 
         if ($this->option('revoke')) {
@@ -35,8 +45,12 @@ final class MakePlatformAdmin extends Command
         }
 
         if ($user === null) {
+            $name = (string) $this->option('name');
+            if ($this->input->isInteractive() && $this->argument('email') === null) {
+                $name = (string) $this->ask('Nom affiché', $name);
+            }
             $password = Str::password(20);
-            $user = User::create(['name' => (string) $this->option('name'), 'email' => $email, 'password' => $password]);
+            $user = User::create(['name' => $name, 'email' => $email, 'password' => $password]);
             $user->forceFill(['email_verified_at' => now()])->save();
             $this->warn('Compte créé. Mot de passe initial (affiché une seule fois) : '.$password);
         }

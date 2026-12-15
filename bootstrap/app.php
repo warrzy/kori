@@ -29,6 +29,15 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             HandleInertiaRequests::class,
         ]);
+        // Préprod / reverse proxy : faire confiance à X-Forwarded-* (HTTPS, Host, IP).
+        $middleware->trustProxies(
+            at: '*',
+            headers: Request::HEADER_X_FORWARDED_FOR
+                | Request::HEADER_X_FORWARDED_HOST
+                | Request::HEADER_X_FORWARDED_PORT
+                | Request::HEADER_X_FORWARDED_PROTO
+                | Request::HEADER_X_FORWARDED_PREFIX,
+        );
         $middleware->throttleApi('api');
         $middleware->alias([
             'company' => EnsureCurrentCompany::class,

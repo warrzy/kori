@@ -54,11 +54,13 @@ Documents de référence, à lire avant toute modification importante :
 10. **Recette VPS obligatoire.** Tout lot est déployé sur l'environnement de recette VPS
     (`make deploy-staging`) et `make verify-server` doit y être vert **avant** sa validation
     technique. Une fonctionnalité n'est jamais déclarée validée sans preuve d'exécution
-    (log CI ou sortie de `verify-server`).
+    (log CI ou sortie de `verify-server`). Préprod HTTPS : `deploy/setup-preprod-https.sh`
+    (domaine `preprod.koricaisse.com`) — ne pas régénérer `APP_KEY`, ne pas wipe les volumes.
 11. **Protection du serveur.** Le VPS héberge d'autres applications : n'agir que via le
     projet Docker `kori` (`docker compose -p kori`), ne jamais supprimer/redémarrer d'autres
     conteneurs, ne jamais réinitialiser la base `kori` de recette (seules `kori_test` et
     `kori_e2e` le sont), sauvegarder avant toute migration (fait par `deploy.sh`).
+    Ne pas modifier les vhosts Nginx des autres apps (tme-machinery, wendyam-finance, etc.).
 12. **Git.** Pas de force push. `lot-NN` pour le développement, `main` pour les versions validées.
 
 ## 3. Langues et conventions

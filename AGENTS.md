@@ -45,9 +45,10 @@ sous-agents). En cas de conflit, **CLAUDE.md** et les règles marquées **[BLOQU
 | LOOP 3 | `make verify` |
 | LOOP 9 UI | `make verify-ui` / `.\scripts\kori.ps1 verify-ui` |
 | Recette VPS | `make verify-server` / `.\scripts\install-kori-vps.ps1` |
+| Préprod HTTPS | `sudo bash deploy/setup-preprod-https.sh` → `https://preprod.koricaisse.com` |
 | Recette Docker CI | Job GitHub « Recette Docker » — **≠** VPS réel |
 
-### Huit loops produit + LOOP 9 (documenter l’état dans ETAT)
+### Neuf loops produit + UI (documenter l’état dans ETAT)
 
 1. Qualité (Pint, PHPStan, ESLint, vue-tsc, Vitest)
 2. E2E Playwright (desktop / tablette / mobile)
@@ -58,6 +59,9 @@ sous-agents). En cas de conflit, **CLAUDE.md** et les règles marquées **[BLOQU
 7. Mail (Mailpit en recette VPS ; `array`/`log` en tests — pas d’envoi réel)
 8. Interop / webhooks signés (POS = simulateurs uniquement)
 9. UI/UX visuelle (`verify-ui`, captures)
+
+Préprod : connexion via **`/connexion`** ; Basic Auth Nginx + Bearer API ; pas de mixed content
+(Vite/Inertia/Ziggy/Sanctum/PWA sous `APP_URL=https://preprod.koricaisse.com`).
 
 ## Coordination multi-agents
 

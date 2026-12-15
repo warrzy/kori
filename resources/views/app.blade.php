@@ -4,6 +4,9 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="theme-color" content="#0f766e">
+        @unless (app()->isProduction())
+            <meta name="robots" content="noindex, nofollow">
+        @endunless
         <title inertia>{{ config('app.name', 'KORI CAISSE') }}</title>
         <link rel="icon" href="/favicon.svg" type="image/svg+xml">
         <link rel="manifest" href="/manifest.webmanifest">
