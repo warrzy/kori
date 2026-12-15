@@ -11,7 +11,7 @@ _Mis à jour le 15/12/2026 (préprod HTTPS `preprod.koricaisse.com`)._
 | Lot suivant | LOT 02 — **interdit** sans validation produit |
 | Production / `main` | **Non** — pas de merge `main`, pas de prod |
 | Marque UI | **KORI CAISSE** · design émeraude conservé |
-| URL préprod | `https://preprod.koricaisse.com` — script `deploy/setup-preprod-https.sh` (à lancer en root sur le VPS) |
+| URL préprod | `https://preprod.koricaisse.com` — **HTTPS live** (401 Basic, redirect 301, Bearer `/up` 200) |
 
 ## Distinction des boucles (ne pas confondre)
 
@@ -21,7 +21,7 @@ _Mis à jour le 15/12/2026 (préprod HTTPS `preprod.koricaisse.com`)._
 | **8 loops produit + LOOP 9 UI** | Qualité, E2E, non-régression, mobile, API, SaaS, mail, interop, UI/UX | Tableau ci-dessous |
 | **Recette Docker CI** | Job « Recette Docker » = `deploy.sh` + `verify-server.sh` **dans GitHub Actions** | ≠ VPS `147.79.118.212` |
 | **VPS réel** | Stack `kori-*` déjà up (`bd5fe4c`) ; HTTPS préprod = script root idempotent | Agent cloud : SSH `Permission denied` → script à lancer sur le VPS |
-| **Playwright VPS** | Vert possible sur `bd5fe4c` (59/4) ; rouge post-HTTPS = cookies Secure | Fix durable PR #6 + `deploy/verify-e2e.sh` / `make verify-e2e-vps` (préflight session) |
+| **Playwright VPS** | Rouge post-HTTPS = cookies Secure sur HTTP e2e | Fix PR #6 (isolation/shm/wait) + PR #8 (`verify-e2e.sh`, préflight session) |
 
 ## LOT 01.2 — état réel
 
@@ -81,17 +81,19 @@ Réf. LOT 01.3 PR #3 (avant polish final) : [run 49628428539](https://github.com
 
 | Élément | État |
 |---|---|
-| DNS A `preprod` → `147.79.118.212` | OK (confirmé produit) |
-| Script `deploy/setup-preprod-https.sh` | Livré (idempotent) — **pas encore exécuté** depuis l’agent (pas de clé SSH) |
-| Nginx vhost + Certbot + Basic Auth + noindex | Prévus par le script |
-| Trusted proxies Laravel 13 + `URL::forceScheme` | Dans le code (cette PR) |
-| Fix Broken pipe `bootstrap.sh` (`tr\|head` → openssl) | + `deploy/test-bootstrap-rnd.sh` |
-| Secrets GitHub `STAGING_*` | À configurer pour automatiser deploy + smoke HTTPS |
+| DNS A `preprod` → `147.79.118.212` | OK |
+| HTTPS live | **Oui** — HSTS, `X-Robots-Tag: noindex`, HTTP→HTTPS 301, Basic Auth 401, Bearer `/up` 200 |
+| Script `deploy/setup-preprod-https.sh` | Livré + durci (Basic Auth **non rotatif** par défaut) ; `smoke-preprod-https.sh` |
+| Trusted proxies + `URL::forceScheme` | Code PR #5 |
+| Fix Broken pipe `bootstrap.sh` | + `deploy/test-bootstrap-rnd.sh` |
+| Playwright VPS | Autre agent / PR — hors périmètre HTTPS |
+| Secrets GitHub `STAGING_*` | À configurer pour automatiser deploy + smoke |
 
 ## Blocages
 
-1. **SSH agent cloud** : `root@147.79.118.212` → `Permission denied (publickey)` — impossible d’appliquer Nginx/Certbot depuis l’agent. Exécuter `sudo bash deploy/setup-preprod-https.sh` sur le VPS (ou workflow Actions avec `setup_preprod_https=true` une fois les secrets en place).
-2. Secrets `STAGING_*` (et optionnels `STAGING_PREPROD_URL` / Basic Auth) absents → deploy Actions no-op.
+1. **SSH agent cloud** : toujours `Permission denied` — pas d’accès root pour lire `/root/.kori-preprod-basic-auth` ni relancer le script depuis l’agent.
+2. Mot de passe Basic Auth live ≠ proposition store initiale (généré sur le VPS) — source de vérité : `/root/.kori-preprod-basic-auth`.
+3. Secrets `STAGING_*` absents → deploy Actions no-op. PR #5 **non mergée** sans ordre propriétaire.
 
 ## Dette / vigilance
 

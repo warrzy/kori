@@ -45,7 +45,7 @@ sous-agents). En cas de conflit, **CLAUDE.md** et les règles marquées **[BLOQU
 | LOOP 3 | `make verify` |
 | LOOP 9 UI | `make verify-ui` / `.\scripts\kori.ps1 verify-ui` |
 | Recette VPS | `make verify-server` / `.\scripts\install-kori-vps.ps1` |
-| Préprod HTTPS | `sudo bash deploy/setup-preprod-https.sh` → `https://preprod.koricaisse.com` |
+| Préprod HTTPS | `sudo bash deploy/setup-preprod-https.sh` / `make setup-preprod-https` · smokes `make smoke-preprod-https` |
 | Recette Docker CI | Job GitHub « Recette Docker » — **≠** VPS réel |
 
 ### Neuf loops produit + UI (documenter l’état dans ETAT)

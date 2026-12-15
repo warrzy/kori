@@ -9,7 +9,8 @@ param(
     [Parameter(Position = 0)]
     [ValidateSet('help', 'setup', 'doctor', 'dev', 'verify-fast', 'verify-feature', 'verify', 'verify-ui', 'test', 'test-backend',
         'test-frontend', 'test-e2e', 'lint', 'format', 'build', 'migrations-check', 'scenarios', 'docker-up', 'docker-down',
-        'server-audit', 'server-bootstrap', 'deploy-staging', 'verify-server', 'verify-e2e-vps', 'logs', 'backup', 'rollback', 'status', 'tunnel')]
+        'server-audit', 'server-bootstrap', 'deploy-staging', 'verify-server', 'verify-e2e-vps', 'setup-preprod-https', 'smoke-preprod-https',
+        'logs', 'backup', 'rollback', 'status', 'tunnel')]
     [string]$Command = 'help',
     # Branche ou SHA à déployer (deploy-staging, server-bootstrap).
     [string]$Ref = 'lot-01',
@@ -101,7 +102,7 @@ function Invoke-MigrationsCheck {
 switch ($Command) {
     'help' {
         Write-Host 'Commandes : setup, doctor, dev, verify-fast, verify-feature, verify, verify-ui, test, test-backend, test-frontend, test-e2e, lint, format, build, migrations-check, scenarios, docker-up, docker-down'
-        Write-Host 'Serveur : server-audit, server-bootstrap, deploy-staging, verify-server, verify-e2e-vps, logs, backup, rollback, status, tunnel'
+        Write-Host 'Serveur : server-audit, server-bootstrap, deploy-staging, verify-server, verify-e2e-vps, setup-preprod-https, smoke-preprod-https, logs, backup, rollback, status, tunnel'
         Write-Host 'Install VPS idempotent : .\scripts\install-kori-vps.ps1 -Target root@IP -Ref lot-01.2'
     }
     'setup' {
@@ -198,6 +199,13 @@ switch ($Command) {
         if ($Grep) { $args += "--grep $($Grep)" }
         if ($Project) { $args += "--project $($Project)" }
         Invoke-Remote ("bash deploy/verify-e2e.sh " + ($args -join ' '))
+    }
+    'setup-preprod-https' {
+        # Root sur le VPS (Nginx/Certbot) — ne pas lancer en tant que kori.
+        ssh -t (Get-KoriTarget) 'cd /var/www/kori && sudo -E bash deploy/setup-preprod-https.sh'
+    }
+    'smoke-preprod-https' {
+        Invoke-Step 'Smoke préprod HTTPS' { bash deploy/smoke-preprod-https.sh }
     }
     'logs' { Invoke-Remote ("bash deploy/logs.sh $Service " + $(if ($Errors) { '--errors' } else { '' })) -Tty }
     'backup' { Invoke-Remote 'bash deploy/backup.sh manuel' }

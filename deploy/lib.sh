@@ -45,6 +45,7 @@ wait_e2e_healthy() {
     return 1
 }
 
+
 # Refuse de lancer Playwright si l'e2e hérite encore des cookies Secure / mauvaise base / mauvaise URL.
 assert_e2e_session_isolation() {
     local raw

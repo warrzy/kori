@@ -110,8 +110,12 @@ cp -a /etc/nginx/conf.d "${BACKUP_ROOT}/${STAMP}/" 2>/dev/null || true
 [ -f "$BASIC_FILE" ] && cp -a "$BASIC_FILE" "${BACKUP_ROOT}/${STAMP}/"
 
 # ---------------------------------------------------------------------------
-# 2. HTTP Basic Auth (idempotent)
+# 2. HTTP Basic Auth (idempotent — ne rotate PAS le mot de passe à chaque run)
 # ---------------------------------------------------------------------------
+# Priorité : KORI_PREPROD_BASIC_PASS (explicite) >
+#            secret existant /root/.kori-preprod-basic-auth >
+#            génération une seule fois.
+# Forcer une rotation : KORI_PREPROD_ROTATE_BASIC=1 (+ optionnellement nouveau PASS).
 log "HTTP Basic Auth (${BASIC_USER})"
 if ! have htpasswd; then
   if have apt-get; then
@@ -121,14 +125,24 @@ if ! have htpasswd; then
   fi
 fi
 
+ROTATE="${KORI_PREPROD_ROTATE_BASIC:-0}"
+BASIC_PASS=""
 if [ -n "${KORI_PREPROD_BASIC_PASS:-}" ]; then
   BASIC_PASS="$KORI_PREPROD_BASIC_PASS"
+  log "Mot de passe Basic Auth fourni via KORI_PREPROD_BASIC_PASS"
+elif [ "$ROTATE" = "1" ]; then
+  BASIC_PASS="$(rnd_alnum 24)"
+  log "Rotation Basic Auth demandée (KORI_PREPROD_ROTATE_BASIC=1)"
 elif [ -f "$BASIC_SECRET_FILE" ]; then
   BASIC_PASS="$(grep -E '^PASSWORD=' "$BASIC_SECRET_FILE" | cut -d= -f2-)"
   [ -n "$BASIC_PASS" ] || fail "PASSWORD vide dans $BASIC_SECRET_FILE"
+  log "Mot de passe Basic Auth conservé ($BASIC_SECRET_FILE)"
+elif [ -f "$BASIC_FILE" ]; then
+  # htpasswd présent mais secret root perdu : ne pas écraser — exiger une rotation explicite.
+  fail "htpasswd présent ($BASIC_FILE) sans $BASIC_SECRET_FILE — fournir KORI_PREPROD_BASIC_PASS ou KORI_PREPROD_ROTATE_BASIC=1"
 else
   BASIC_PASS="$(rnd_alnum 24)"
-  log "Mot de passe Basic Auth généré (stocké root-only)"
+  log "Mot de passe Basic Auth généré (première installation)"
 fi
 
 umask 077
