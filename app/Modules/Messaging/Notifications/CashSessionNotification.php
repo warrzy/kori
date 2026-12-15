@@ -51,12 +51,12 @@ final class CashSessionNotification extends KoriNotification
         return $this->fresh;
     }
 
-    public function companyId(): ?int
+    public function companyId(): int
     {
         return $this->session->company_id;
     }
 
-    protected function dedupBase(): ?string
+    protected function dedupBase(): string
     {
         return $this->session->uuid;
     }

@@ -42,7 +42,7 @@ final class AccountPresenter
                 'status' => $m->company->status,
                 'role' => $m->role->value,
                 'role_label' => $m->role->label(),
-                'permissions' => array_values(array_map(fn (Permission $p) => $p->value, $m->role->permissions())),
+                'permissions' => array_map(fn (Permission $p) => $p->value, $m->role->permissions()),
             ])->values()->all();
     }
 }

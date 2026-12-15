@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Identity\Providers;
 
-use App\Modules\Identity\Models\PersonalAccessToken;
-use Laravel\Sanctum\Sanctum;
 use App\Modules\Identity\Listeners\RecordLogin;
+use App\Modules\Identity\Models\PersonalAccessToken;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -15,6 +14,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Laravel\Sanctum\Sanctum;
 
 final class IdentityServiceProvider extends ServiceProvider
 {

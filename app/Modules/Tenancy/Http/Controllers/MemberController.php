@@ -6,11 +6,11 @@ namespace App\Modules\Tenancy\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Billing\Services\PlanLimits;
 use App\Modules\Core\Authorization\Role;
 use App\Modules\Core\Tenancy\CurrentCompany;
 use App\Modules\Tenancy\Actions\ManageMembers;
 use App\Modules\Tenancy\Http\Requests\AddMemberRequest;
-use App\Modules\Billing\Services\PlanLimits;
 use App\Modules\Tenancy\Models\Invitation;
 use App\Modules\Tenancy\Models\Membership;
 use Illuminate\Http\RedirectResponse;

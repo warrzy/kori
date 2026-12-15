@@ -68,7 +68,7 @@ class UserDevice extends Model
             'name' => $this->name,
             'platform' => $this->platform,
             'app_version' => $this->app_version,
-            'last_used_at' => ($this->token?->last_used_at ?? $this->last_used_at)?->toIso8601String(),
+            'last_used_at' => ($this->token !== null ? $this->token->last_used_at : $this->last_used_at)?->toIso8601String(),
             'created_at' => $this->created_at->toIso8601String(),
             'revoked' => $this->revoked_at !== null,
             'current' => $currentTokenId !== null && $this->token_id === $currentTokenId,

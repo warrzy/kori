@@ -21,6 +21,9 @@ final class Idempotency
 {
     public const string HEADER = 'Idempotency-Key';
 
+    /**
+     * @param  Closure(Request): Response  $next
+     */
     public function handle(Request $request, Closure $next): Response
     {
         $key = $request->header(self::HEADER);

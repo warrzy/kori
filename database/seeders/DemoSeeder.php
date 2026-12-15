@@ -4,11 +4,10 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
+use App\Models\User;
 use App\Modules\Billing\Models\Plan;
 use App\Modules\Billing\Services\PlanLimits;
 use App\Modules\Billing\Services\SubscriptionManager;
-use Illuminate\Support\Facades\Artisan;
-use App\Models\User;
 use App\Modules\Cash\Actions\SaveCashRegister;
 use App\Modules\Core\Authorization\Role;
 use App\Modules\Core\Enums\OhadaCountry;
@@ -16,6 +15,7 @@ use App\Modules\Core\Tenancy\CurrentCompany;
 use App\Modules\Tenancy\Models\Company;
 use App\Modules\Tenancy\Models\Membership;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Artisan;
 
 /**
  * Données de démonstration et de tests de bout en bout.

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 use App\Models\User;
 use App\Modules\Core\Authorization\Role;
+use App\Modules\Messaging\Notifications\ResetPasswordNotification;
 use App\Modules\Tenancy\Models\Company;
 use Database\Factories\CompanyFactory;
-use App\Modules\Messaging\Notifications\ResetPasswordNotification;
 use Illuminate\Support\Facades\Notification;
 
 it('[SC-01-03] réinitialise le mot de passe via le lien reçu', function () {

@@ -15,7 +15,8 @@ Développement (LOOP 1/2/3) → push branche lot-NN → CI GitHub verte
 
 | Lot | Thème | Statut |
 |---|---|---|
-| 01 | Socle technique, caisses et sessions | Validation technique en cours (CI + recette VPS) |
+| 01 | Socle technique, caisses et sessions | CI verte ; VPS à exécuter |
+| 01.2 | Plateforme SaaS, API, SMTP, PWA, POS, intégrations | En cours |
 | 02 | Mouvements de caisse et brouillard | En attente de la validation du LOT 01 |
 | 03 | Référentiels commerciaux | — |
 | 04 | Ventes, facturation, encaissements | — |

@@ -6,12 +6,12 @@ namespace App\Modules\Cash\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Modules\Billing\Services\PlanLimits;
 use App\Modules\Cash\Actions\SaveCashRegister;
 use App\Modules\Cash\Http\Presenters\CashPresenter;
 use App\Modules\Cash\Http\Requests\CashRegisterRequest;
 use App\Modules\Cash\Models\CashRegister;
 use App\Modules\Cash\Queries\CashQueries;
-use App\Modules\Billing\Services\PlanLimits;
 use App\Modules\Core\Authorization\Permission;
 use App\Modules\Core\Tenancy\CurrentCompany;
 use Illuminate\Http\RedirectResponse;

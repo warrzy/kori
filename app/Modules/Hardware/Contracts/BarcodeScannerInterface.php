@@ -10,7 +10,11 @@ namespace App\Modules\Hardware\Contracts;
  */
 interface BarcodeScannerInterface
 {
-    /** Symbologies prises en charge (EAN-8, EAN-13, UPC-A, CODE128, QR…). */
+    /**
+     * Symbologies prises en charge (EAN-8, EAN-13, UPC-A, CODE128, QR…).
+     *
+     * @return list<string>
+     */
     public function symbologies(): array;
 
     /** Normalise et valide un code lu ; null si invalide. */

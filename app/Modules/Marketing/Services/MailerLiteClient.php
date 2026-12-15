@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Modules\Marketing\Services;
 
+use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
 
 /**
@@ -46,7 +47,7 @@ final class MailerLiteClient
         return $this->request()->post(self::BASE_URL.'/subscribers', ['email' => $email, 'status' => 'unsubscribed'])->successful();
     }
 
-    private function request(): \Illuminate\Http\Client\PendingRequest
+    private function request(): PendingRequest
     {
         return Http::withToken((string) config('kori.marketing.mailerlite_api_key'))
             ->acceptJson()

@@ -37,13 +37,13 @@ final class CashSessionExport
             $amount($s->opening_amount),
             $amount($s->opening_difference),
             $date($s->closed_at),
-            $s->closer?->name ?? '',
+            $s->closer !== null ? $s->closer->name : '',
             $amount($s->closing_expected_amount),
             $amount($s->closing_counted_amount),
             $amount($s->closing_difference),
             self::neutralize((string) $s->closing_note),
             $date($s->validated_at),
-            $s->validator?->name ?? '',
+            $s->validator !== null ? $s->validator->name : '',
         ];
     }
 

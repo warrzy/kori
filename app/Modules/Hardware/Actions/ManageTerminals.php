@@ -17,7 +17,6 @@ use App\Modules\Hardware\Models\PosTerminal;
 use App\Modules\Hardware\Models\PosTerminalEvent;
 use App\Modules\Tenancy\Models\Company;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 /**
  * Cycle de vie des terminaux (R-POS-01 à R-POS-03).

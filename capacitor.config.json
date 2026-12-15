@@ -1,0 +1,8 @@
+{
+  "appId": "ci.kori.app",
+  "appName": "KORI",
+  "webDir": "public/build",
+  "server": {
+    "androidScheme": "https"
+  }
+}

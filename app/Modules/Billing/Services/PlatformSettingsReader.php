@@ -20,6 +20,6 @@ final class PlatformSettingsReader
             return $default;
         }
 
-        return $setting?->value ?? $default;
+        return $setting !== null ? $setting->value : $default;
     }
 }

@@ -18,12 +18,12 @@ final class InvitationNotification extends KoriNotification
         return 'Invitation à rejoindre '.$this->companyName.' sur KORI';
     }
 
-    public function companyId(): ?int
+    public function companyId(): int
     {
         return $this->companyIdValue;
     }
 
-    protected function dedupBase(): ?string
+    protected function dedupBase(): string
     {
         return 'invitation:'.$this->invitationUuid;
     }
