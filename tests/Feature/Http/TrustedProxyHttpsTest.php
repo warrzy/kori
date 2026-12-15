@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\URL;
+
 /**
  * Préprod : Nginx hôte termine le TLS et envoie X-Forwarded-*.
  * Laravel doit exposer https / Host correct (Ziggy, redirections, cookies sécurisés).
@@ -19,7 +21,6 @@ it('détecte HTTPS et le Host derrière un proxy de confiance', function () {
     ])->get('/connexion');
 
     $response->assertOk();
-    expect($response->headers->get('X-Inertia') !== null || $response->status() === 200)->toBeTrue();
 
     $request = request();
     expect($request->getScheme())->toBe('https')
@@ -28,8 +29,9 @@ it('détecte HTTPS et le Host derrière un proxy de confiance', function () {
 });
 
 it('génère des URL https lorsque APP_URL est en https', function () {
-    config(['app.url' => 'https://preprod.koricaisse.com']);
-    \Illuminate\Support\Facades\URL::forceScheme('https');
+    // Simule le boot préprod : root URL + forceScheme (AppServiceProvider).
+    URL::forceRootUrl('https://preprod.koricaisse.com');
+    URL::forceScheme('https');
 
-    expect(url('/connexion'))->toStartWith('https://preprod.koricaisse.com/connexion');
+    expect(url('/connexion'))->toBe('https://preprod.koricaisse.com/connexion');
 });
