@@ -48,6 +48,10 @@
 Sur VPS, `deploy/verify-server.sh` couvre la validation technique complète après déploiement.
 La bascule HTTPS ajoute les smokes documentés dans `deploy/setup-preprod-https.sh`.
 
+Playwright sur le VPS **ne passe pas** par `preprod.koricaisse.com` ni Basic Auth : conteneur
+`kori-playwright` → `E2E_BASE_URL=http://kori-e2e-server:8000` (réseau `kori-net`, base `kori_e2e`).
+Le `.env` préprod (`SESSION_SECURE_COOKIE=true`) est surchargé dans Compose pour ce service.
+
 ## Données de test
 
 - Pest : fabriques (`database/factories`) et helpers `actingAsMember()`, `inCompany()` (`tests/Pest.php`).
