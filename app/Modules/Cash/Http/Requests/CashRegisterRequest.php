@@ -8,13 +8,19 @@ use App\Modules\Cash\Models\CashRegister;
 use App\Modules\Core\Tenancy\CurrentCompany;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
 final class CashRegisterRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true; // contrôlé par la policy dans le contrôleur
+        /** @var CashRegister|null $register */
+        $register = $this->route('register');
+
+        return $register instanceof CashRegister
+            ? Gate::allows('update', $register)
+            : Gate::allows('create', CashRegister::class);
     }
 
     protected function prepareForValidation(): void

@@ -22,6 +22,9 @@ return [
         // 'cash_movements' => LOT 02, 'sales' => LOT 04, 'mobile_money' => LOT 07, 'accounting' => LOT 09, 'sync' => LOT 11
     ],
 
+    // Mot de passe des comptes de démonstration (généré aléatoirement en recette).
+    'demo_password' => env('KORI_DEMO_PASSWORD'),
+
     // Fuseau d'affichage par défaut (R-GEN-04).
     'default_timezone' => 'Africa/Abidjan',
 ];

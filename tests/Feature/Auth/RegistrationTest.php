@@ -46,7 +46,7 @@ it('déduit la devise XAF pour le Cameroun (R-ENT-03)', function () {
         'company_name' => 'Mbarga SARL', 'country' => 'CM', 'terms' => true,
     ])->assertRedirect();
 
-    expect(Company::query()->where('name', 'Mbarga SARL')->value('currency'))->toBe('XAF');
+    expect(Company::query()->where('name', 'Mbarga SARL')->value('currency'))->toBe(Currency::XAF);
 });
 
 it('valide l\'inscription avec des messages en français (R-GEN-01)', function () {

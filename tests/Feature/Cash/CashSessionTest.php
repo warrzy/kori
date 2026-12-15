@@ -125,7 +125,7 @@ it('[SC-01-11] exige la justification d\'un écart d\'ouverture (R-SES-03)', fun
 
     $session = sessionOf($register);
     expect($session->sequence)->toBe(2)
-        ->and($session->opening_referenceAmount)->toBe(36_500)
+        ->and($session->opening_reference_amount)->toBe(36_500)
         ->and($session->opening_difference)->toBe(3_500)
         ->and($session->opening_note)->toBe('Apport de monnaie par le gérant');
 

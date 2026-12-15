@@ -54,8 +54,11 @@ final readonly class AuditLogger
 
     private function labelFor(Model $subject): ?string
     {
+        // Lecture directe des attributs chargés : getAttribute() lève une exception
+        // en mode strict pour un attribut inexistant (Model::shouldBeStrict).
+        $attributes = $subject->getAttributes();
         foreach (['label', 'name', 'code', 'email'] as $attribute) {
-            $value = $subject->getAttribute($attribute);
+            $value = $attributes[$attribute] ?? null;
             if (is_string($value) && $value !== '') {
                 return mb_substr($value, 0, 255);
             }

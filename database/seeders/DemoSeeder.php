@@ -53,7 +53,7 @@ class DemoSeeder extends Seeder
 
     public static function password(): string
     {
-        $configured = env('KORI_DEMO_PASSWORD');
+        $configured = config('kori.demo_password');
 
         return is_string($configured) && $configured !== '' ? $configured : self::PASSWORD;
     }

@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace App\Modules\Cash\Http\Requests;
 
+use App\Modules\Cash\Models\CashRegister;
+use App\Modules\Cash\Models\CashSession;
 use App\Modules\Cash\Services\CashCount;
 use App\Modules\Core\Support\Money;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Gate;
 
 /**
  * Comptage d'ouverture ou de clôture (R-SES-02, R-SES-11).
@@ -16,7 +19,16 @@ final class CashCountRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true; // contrôlé par la policy dans le contrôleur
+        $session = $this->route('session');
+        if ($session instanceof CashSession) {
+            $session->loadMissing('register');
+
+            return Gate::allows('close', $session);
+        }
+
+        $register = $this->route('register');
+
+        return $register instanceof CashRegister && Gate::allows('openSession', $register);
     }
 
     /**
