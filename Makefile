@@ -7,6 +7,7 @@ NPM ?= npm
 TEST_DB ?= kori_test
 
 .PHONY: deploy-staging verify-server logs backup rollback status server-audit server-bootstrap
+.PHONY: setup-preprod-https smoke-preprod-https
 .PHONY: help setup doctor dev verify-fast verify-feature verify verify-ui test test-backend test-frontend test-e2e \
         lint format build db-test migrations-check scenarios docker-up docker-down
 
@@ -116,6 +117,12 @@ deploy-staging: check-target ## Déploie REF (branche ou SHA) en recette avec sa
 
 verify-server: check-target ## Validation complète sur le VPS (Pint, PHPStan, Pest, Playwright)
 	$(REMOTE) "$(AS_KORI) bash deploy/verify-server.sh"
+
+setup-preprod-https: check-target ## Bascule HTTPS préprod (root sur le VPS, idempotent)
+	$(REMOTE) "cd $(KORI_REMOTE_DIR) && sudo -E bash deploy/setup-preprod-https.sh"
+
+smoke-preprod-https: ## Smokes HTTPS publics (Bearer/redirect) ; Basic Auth si KORI_PREPROD_BASIC_PASS
+	bash deploy/smoke-preprod-https.sh
 
 logs: check-target ## Logs de la recette (SERVICE=kori-app pour filtrer, ERRORS=1 pour les erreurs)
 	$(REMOTE) -t "$(AS_KORI) bash deploy/logs.sh $(SERVICE) $(if $(ERRORS),--errors,)"

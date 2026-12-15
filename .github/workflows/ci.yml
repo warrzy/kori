@@ -12,7 +12,8 @@ concurrency:
 jobs:
   quality:
     name: Qualité (LOOP 1)
-    runs-on: ubuntu-latest
+    # ubuntu-24.04 : ubuntu-latest (26.04) casse Playwright --with-deps (apt Microsoft 403).
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
@@ -59,7 +60,7 @@ jobs:
 
   backend:
     name: Tests backend + migrations (LOOP 3)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     services:
       postgres:
         image: postgres:16-alpine
@@ -103,7 +104,7 @@ jobs:
 
   e2e:
     name: Playwright desktop + tablette + mobile (LOOP 2)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     services:
       postgres:
@@ -149,17 +150,24 @@ jobs:
 
   recette:
     name: Recette Docker (déploiement + verify-server, comme sur le VPS)
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: [quality, backend]
     timeout-minutes: 45
     env:
       KORI_DIR: ${{ github.workspace }}
     steps:
       - uses: actions/checkout@v4
+      - name: Non-régression secrets bootstrap (pas de Broken pipe)
+        run: bash deploy/test-bootstrap-rnd.sh
       - name: .env de recette (secrets aléatoires éphémères, comme bootstrap.sh)
         run: |
-          rnd() { tr -dc 'A-Za-z0-9' < /dev/urandom | head -c "$1"; }
-          sed -e "s#^APP_KEY=.*#APP_KEY=base64:$(head -c 32 /dev/urandom | base64)#" \
+          rnd() {
+            local n="$1" hex
+            hex="$(openssl rand -hex "$(( (n + 1) / 2 ))")"
+            printf '%s' "${hex:0:$n}"
+          }
+          app_key="$(openssl rand -base64 32 | tr -d '\n')"
+          sed -e "s#^APP_KEY=.*#APP_KEY=base64:${app_key}#" \
               -e "s#^DB_PASSWORD=.*#DB_PASSWORD=$(rnd 32)#" \
               -e "s#^REDIS_PASSWORD=.*#REDIS_PASSWORD=$(rnd 32)#" \
               -e "s#^KORI_DEMO_PASSWORD=.*#KORI_DEMO_PASSWORD=$(rnd 18)#" \

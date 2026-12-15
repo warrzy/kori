@@ -1,16 +1,17 @@
 # État d'avancement KORI
 
-_Mis à jour le 15/12/2026 (finalisation LOT 01.3 — UI/UX)._
+_Mis à jour le 15/12/2026 (préprod HTTPS `preprod.koricaisse.com`)._
 
 | Élément | Valeur |
 |---|---|
-| Lot en cours | **LOT 01.3 — Refonte UI/UX (professionnalisation)** |
-| LOT 01.2 | Validé en CI : PR #1 + PR #2 (`65fa679`) — SaaS, API, SMTP/Mailpit, PWA, POS, intégrations, script VPS |
-| LOT 01 (01.1) | Complet en CI ; recette **Docker CI** verte ; **VPS réel non déployé** (pas de clé SSH dans l’env agent) |
-| Branche / dépôt | `cursor/lot-01-3-ui-a354` (PR #3) → merge vers `lot-01.2` |
-| Lot suivant | LOT 02 — **interdit** tant que validation produit / technique 01–01.3 non obtenue |
-| Production / `main` | **Non** — pas de merge dans `main`, pas de déploiement prod |
+| Lot en cours | **LOT 01.3** (UI) sur socle **LOT 01.2** — finalisation préprod HTTPS |
+| LOT 01.2 | Validé en CI ; VPS installé (`bd5fe4c`) — stack `kori-*` up, `/up` local 200 |
+| LOT 01 (01.1) | Complet en CI ; recette Docker CI verte |
+| Branche préprod HTTPS | `cursor/preprod-https-15a6` → PR vers `lot-01.2` |
+| Lot suivant | LOT 02 — **interdit** sans validation produit |
+| Production / `main` | **Non** — pas de merge `main`, pas de prod |
 | Marque UI | **KORI CAISSE** · design émeraude conservé |
+| URL préprod | `https://preprod.koricaisse.com` — **HTTPS live** (401 Basic, redirect 301, Bearer `/up` 200) |
 
 ## Distinction des boucles (ne pas confondre)
 
@@ -19,7 +20,7 @@ _Mis à jour le 15/12/2026 (finalisation LOT 01.3 — UI/UX)._
 | **3 boucles Makefile / CI** | LOOP 1 Qualité · LOOP 2 Playwright · LOOP 3 Pest+migrations | Jobs GitHub Actions « CI » |
 | **8 loops produit + LOOP 9 UI** | Qualité, E2E, non-régression, mobile, API, SaaS, mail, interop, UI/UX | Tableau ci-dessous |
 | **Recette Docker CI** | Job « Recette Docker » = `deploy.sh` + `verify-server.sh` **dans GitHub Actions** | ≠ VPS `147.79.118.212` |
-| **VPS réel** | `make deploy-staging` / `install-kori-vps.ps1` vers le serveur | **Non exécuté** (SSH : TCP 22 ouvert, `Permission denied` sans clé) |
+| **VPS réel** | Stack `kori-*` déjà up (`bd5fe4c`) ; HTTPS préprod = script root idempotent | Agent cloud : SSH `Permission denied` → script à lancer sur le VPS |
 
 ## LOT 01.2 — état réel
 
@@ -75,11 +76,23 @@ Réf. LOT 01.3 PR #3 (avant polish final) : [run 49628428539](https://github.com
 | 8 | Interop | WebhookSigner + IntegrationTest (sans HTTP externe) |
 | 9 | UI/UX visuelle | `make verify-ui` + captures avant/après / final |
 
+## Préprod HTTPS (15/12/2026)
+
+| Élément | État |
+|---|---|
+| DNS A `preprod` → `147.79.118.212` | OK |
+| HTTPS live | **Oui** — HSTS, `X-Robots-Tag: noindex`, HTTP→HTTPS 301, Basic Auth 401, Bearer `/up` 200 |
+| Script `deploy/setup-preprod-https.sh` | Livré + durci (Basic Auth **non rotatif** par défaut) ; `smoke-preprod-https.sh` |
+| Trusted proxies + `URL::forceScheme` | Code PR #5 |
+| Fix Broken pipe `bootstrap.sh` | + `deploy/test-bootstrap-rnd.sh` |
+| Playwright VPS | Autre agent / PR — hors périmètre HTTPS |
+| Secrets GitHub `STAGING_*` | À configurer pour automatiser deploy + smoke |
+
 ## Blocages
 
-1. **Déploiement VPS** : SSH `root@147.79.118.212` joignable (TCP 22) mais **aucune clé** dans l’environnement agent → `Permission denied (publickey,password)`. Utiliser `.\scripts\install-kori-vps.ps1` depuis le poste Windows, ou configurer les secrets GitHub `STAGING_*`.
-2. URL `https://recette.koricaisse.com` : non vérifiée tant que le reverse proxy / DNS n’est pas en place ; accès prévu via tunnel `localhost:8080`.
-3. Pas de secrets `STAGING_*` détectés côté Actions (job deploy souvent *skipped*).
+1. **SSH agent cloud** : toujours `Permission denied` — pas d’accès root pour lire `/root/.kori-preprod-basic-auth` ni relancer le script depuis l’agent.
+2. Mot de passe Basic Auth live ≠ proposition store initiale (généré sur le VPS) — source de vérité : `/root/.kori-preprod-basic-auth`.
+3. Secrets `STAGING_*` absents → deploy Actions no-op. PR #5 **non mergée** sans ordre propriétaire.
 
 ## Dette / vigilance
 

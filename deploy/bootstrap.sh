@@ -43,11 +43,18 @@ fi
 [ -n "$port" ] || fail "aucun port libre parmi 8080 8081 8090 8180 18080 : définir KORI_HTTP_PORT"
 
 # 4. .env avec secrets aléatoires (créé une seule fois, jamais écrasé).
+# rnd() : openssl sans pipe vers head — évite SIGPIPE/Broken pipe sous `set -o pipefail`
+# (l'ancien `tr </dev/urandom | head -c` sortait en 141).
 if [ ! -f "$DIR/.env" ]; then
     log "Génération de .env (secrets aléatoires)"
-    rnd() { tr -dc 'A-Za-z0-9' < /dev/urandom | head -c "$1"; }
+    rnd() {
+        local n="$1" hex
+        hex="$(openssl rand -hex "$(( (n + 1) / 2 ))")"
+        printf '%s' "${hex:0:$n}"
+    }
     demo_password="$(rnd 6)-$(rnd 6)-$(rnd 6)"
-    sed -e "s#^APP_KEY=.*#APP_KEY=base64:$(head -c 32 /dev/urandom | base64)#" \
+    app_key="$(openssl rand -base64 32 | tr -d '\n')"
+    sed -e "s#^APP_KEY=.*#APP_KEY=base64:${app_key}#" \
         -e "s#^DB_PASSWORD=.*#DB_PASSWORD=$(rnd 32)#" \
         -e "s#^REDIS_PASSWORD=.*#REDIS_PASSWORD=$(rnd 32)#" \
         -e "s#^KORI_DEMO_PASSWORD=.*#KORI_DEMO_PASSWORD=$demo_password#" \
