@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Models\User;
 use App\Modules\Core\Authorization\Role;
 use App\Modules\Core\Tenancy\CurrentCompany;
+use App\Modules\Platform\Http\Middleware\RequirePlatformSecondFactor;
 use App\Modules\Tenancy\Models\Company;
 use Database\Factories\CompanyFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -60,8 +61,8 @@ function actingAsPlatformAdmin(?User $user = null): User
 
     test()->actingAs($user);
     test()->withSession([
-        \App\Modules\Platform\Http\Middleware\RequirePlatformSecondFactor::SESSION_2FA => time(),
-        \App\Modules\Platform\Http\Middleware\RequirePlatformSecondFactor::SESSION_CONFIRMED => time(),
+        RequirePlatformSecondFactor::SESSION_2FA => time(),
+        RequirePlatformSecondFactor::SESSION_CONFIRMED => time(),
     ]);
 
     return $user;

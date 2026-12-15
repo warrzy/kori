@@ -69,7 +69,13 @@ function unpublish(): void {
             </PageHeader>
 
             <form class="mt-6 space-y-4 rounded-xl bg-white p-5 ring-1 ring-slate-200" @submit.prevent="save">
-                <TextField id="home_title" v-model="form.title" label="Titre interne" required :error="form.errors.title" />
+                <TextField
+                    id="home_title"
+                    v-model="form.title"
+                    label="Titre interne"
+                    required
+                    :error="form.errors.title"
+                />
                 <TextField
                     id="hero_title"
                     v-model="form.body.hero_title"
