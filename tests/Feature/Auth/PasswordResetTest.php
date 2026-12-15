@@ -54,3 +54,25 @@ it('refuse un jeton invalide', function () {
         'password' => 'NouveauMdp2026', 'password_confirmation' => 'NouveauMdp2026',
     ])->assertSessionHasErrors(['email' => 'Ce lien de réinitialisation est invalide ou a expiré.']);
 });
+
+it('ne bloque pas « mot de passe oublié » après des inscriptions depuis la même adresse', function () {
+    Notification::fake();
+    $company = Company::factory()->create();
+    $user = CompanyFactory::addMember($company, Role::Owner);
+
+    foreach (range(1, 8) as $i) {
+        $this->post('/inscription', ['name' => '', 'email' => "x{$i}@kori.ci"]); // erreurs de validation, mais comptées
+    }
+
+    $this->post('/mot-de-passe-oublie', ['email' => $user->email])->assertSessionHas('status');
+});
+
+it('limite les demandes de réinitialisation répétées pour une même adresse', function () {
+    Notification::fake();
+
+    foreach (range(1, 3) as $_) {
+        $this->post('/mot-de-passe-oublie', ['email' => 'cible@kori.ci'])->assertRedirect();
+    }
+    $this->post('/mot-de-passe-oublie', ['email' => 'cible@kori.ci'])->assertStatus(429);
+    $this->post('/mot-de-passe-oublie', ['email' => 'autre@kori.ci'])->assertRedirect();
+});

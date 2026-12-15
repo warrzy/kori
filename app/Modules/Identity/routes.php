@@ -12,13 +12,13 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/inscription', [RegistrationController::class, 'create'])->name('register');
-    Route::post('/inscription', [RegistrationController::class, 'store'])->middleware('throttle:10,1')->name('register.store');
+    Route::post('/inscription', [RegistrationController::class, 'store'])->middleware('throttle:registration')->name('register.store');
 
     Route::get('/connexion', [AuthenticatedSessionController::class, 'create'])->name('login');
     Route::post('/connexion', [AuthenticatedSessionController::class, 'store'])->name('login.store');
 
     Route::get('/mot-de-passe-oublie', [PasswordResetController::class, 'request'])->name('password.request');
-    Route::post('/mot-de-passe-oublie', [PasswordResetController::class, 'email'])->middleware('throttle:6,1')->name('password.email');
+    Route::post('/mot-de-passe-oublie', [PasswordResetController::class, 'email'])->middleware('throttle:password-reset')->name('password.email');
     Route::get('/reinitialisation/{token}', [PasswordResetController::class, 'edit'])->name('password.reset');
     Route::post('/reinitialisation', [PasswordResetController::class, 'update'])->name('password.store');
 });
