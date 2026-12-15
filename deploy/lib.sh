@@ -47,25 +47,37 @@ wait_e2e_healthy() {
 
 
 # Refuse de lancer Playwright si l'e2e hérite encore des cookies Secure / mauvaise base / mauvaise URL.
-# Artisan tinker (pas php -r) : config() exige le bootstrap Laravel.
+# 1) printenv Compose (cause racine post-HTTPS) — fiable sans PsySH.
+# 2) config Laravel via bootstrap (pas tinker : sortie non JSON en CI/non-TTY).
 assert_e2e_session_isolation() {
-    local raw
-    raw="$(kc --profile e2e exec -T kori-e2e-server php artisan tinker --execute='echo json_encode([
-        "db" => (string) config("database.connections.".config("database.default").".database"),
-        "url" => (string) config("app.url"),
-        "secure" => (bool) config("session.secure"),
-        "domain" => config("session.domain"),
-        "driver" => (string) config("session.driver"),
-    ], JSON_UNESCAPED_SLASHES);' 2>/dev/null | tr -d '\r' | grep -E '^\{' | tail -n1)" || true
+    local db url secure raw secure_lc
+    db="$(kc --profile e2e exec -T kori-e2e-server printenv DB_DATABASE 2>/dev/null | tr -d '\r' || true)"
+    url="$(kc --profile e2e exec -T kori-e2e-server printenv APP_URL 2>/dev/null | tr -d '\r' || true)"
+    secure="$(kc --profile e2e exec -T kori-e2e-server printenv SESSION_SECURE_COOKIE 2>/dev/null | tr -d '\r' || true)"
+    log "Préflight e2e env : DB_DATABASE=${db:-?} APP_URL=${url:-?} SESSION_SECURE_COOKIE=${secure:-?}"
+
+    [ "$db" = "kori_e2e" ] || { log "base e2e attendue kori_e2e (obtenu: ${db:-vide})"; return 1; }
+    [ "$url" = "http://kori-e2e-server:8000" ] || { log "APP_URL e2e incorrect (obtenu: ${url:-vide})"; return 1; }
+    secure_lc="$(printf '%s' "$secure" | tr '[:upper:]' '[:lower:]')"
+    case "$secure_lc" in
+        false|0|no|off|'') ;;
+        *)
+            log "SESSION_SECURE_COOKIE=${secure} sur HTTP e2e : cookies Secure non envoyés → login reste sur /connexion"
+            return 1
+            ;;
+    esac
+
+    raw="$(kc --profile e2e exec -T kori-e2e-server php /var/www/kori/deploy/e2e-session-preflight.php 2>/dev/null | tr -d '\r' | grep -oE '\{[^[:space:]]+\}' | tail -n1 || true)"
     if [ -z "$raw" ]; then
-        log "Préflight e2e : impossible de lire la config (artisan tinker)"
-        return 1
+        # Image sans script (release ancienne) : l'env Compose suffit pour le garde-fou cookies.
+        log "Préflight e2e : config Laravel non lue (env Docker OK)"
+        return 0
     fi
-    log "Préflight e2e : $raw"
-    echo "$raw" | grep -q '"db":"kori_e2e"' || { log "base e2e attendue kori_e2e"; return 1; }
-    echo "$raw" | grep -q '"url":"http://kori-e2e-server:8000"' || { log "APP_URL e2e incorrect"; return 1; }
+    log "Préflight e2e config : $raw"
+    echo "$raw" | grep -q '"db":"kori_e2e"' || { log "config DB ≠ kori_e2e"; return 1; }
+    echo "$raw" | grep -q '"url":"http://kori-e2e-server:8000"' || { log "config APP_URL incorrect"; return 1; }
     echo "$raw" | grep -q '"secure":false' || {
-        log "session.secure=true sur HTTP e2e : cookies Secure non envoyés → login reste sur /connexion"
+        log "config session.secure=true sur HTTP e2e"
         return 1
     }
     return 0
