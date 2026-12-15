@@ -89,9 +89,12 @@ Route de connexion réelle : **`/connexion`** (pas `/login`).
 DNS A `preprod` → IP du VPS déjà en place. Script **idempotent** (root, Ubuntu 24.04) :
 
 ```bash
-# Sur le VPS, après git pull de la release contenant le script :
+# Sur le VPS, après déploiement du SHA contenant le script :
 cd /var/www/kori
 sudo bash deploy/setup-preprod-https.sh
+# Depuis le poste (si KORI_SSH défini) :
+#   make setup-preprod-https
+#   .\scripts\kori.ps1 setup-preprod-https
 ```
 
 Effets : backup Nginx → vhost dédié (ne touche pas tme-machinery / wendyam-finance) →
@@ -100,7 +103,18 @@ proxy `127.0.0.1:8080` → Certbot Let's Encrypt + dry-run renew → HTTP Basic 
 `SESSION_SECURE_COOKIE=true`, `APP_DEBUG=false`, Mailpit) **sans** régénérer `APP_KEY` →
 recreate des services `kori-*` **sans** wipe des volumes.
 
-Identifiants Basic Auth : `/root/.kori-preprod-basic-auth` (chmod 600, hors git).
+Identifiants Basic Auth : `/root/.kori-preprod-basic-auth` (chmod 600, hors git).  
+**Idempotence** : un second run **ne régénère pas** le mot de passe (sauf `KORI_PREPROD_BASIC_PASS=…`
+ou `KORI_PREPROD_ROTATE_BASIC=1`).
+
+Smokes publics (sans SSH) :
+
+```bash
+make smoke-preprod-https
+# avec Basic Auth :
+KORI_PREPROD_BASIC_PASS="$(sudo grep ^PASSWORD= /root/.kori-preprod-basic-auth | cut -d= -f2-)" \
+  make smoke-preprod-https
+```
 
 Super Admin absent :  
 `sudo -u kori docker compose -p kori -f docker-compose.staging.yml exec -it kori-app php artisan kori:platform-admin`
