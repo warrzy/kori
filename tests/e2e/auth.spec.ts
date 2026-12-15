@@ -16,7 +16,7 @@ test.describe('Authentification', () => {
 
         await expect(page).toHaveURL(/\/tableau-de-bord$/);
         await expect(page.getByTestId('flash-success')).toContainText('Bienvenue sur KORI');
-        await expect(page.getByText('Créez votre première caisse')).toBeVisible();
+        await expect(page.getByText('Créez votre première caisse', { exact: true })).toBeVisible();
     });
 
     test('[SC-01-01] validation du formulaire d’inscription en français', async ({ page }) => {
@@ -41,6 +41,9 @@ test.describe('Authentification', () => {
     test('[SC-01-03] demande de réinitialisation du mot de passe', async ({ page }) => {
         await page.goto('/connexion');
         await page.getByRole('link', { name: 'Mot de passe oublié ?' }).click();
+        // Attendre la nouvelle page : la connexion a aussi un champ « Adresse e-mail ».
+        await expect(page).toHaveURL(/\/mot-de-passe-oublie$/);
+        await expect(page.getByRole('heading', { name: 'Mot de passe oublié' })).toBeVisible();
         await page.getByLabel('Adresse e-mail').fill(USERS.cashier2);
         await page.getByRole('button', { name: 'Envoyer le lien' }).click();
         await expect(page.getByRole('status')).toContainText('lien de réinitialisation');

@@ -38,7 +38,8 @@ test.describe('Administration', () => {
         await expect(page.getByTestId('stat-month_differences')).toBeVisible();
         await navigate(page, "Journal d'audit");
         await expect(page.getByRole('heading', { name: "Journal d'audit" })).toBeVisible();
-        await expect(page.getByText('Connexion').first()).toBeVisible();
+        // Une entrée du journal (et non l'option « Connexion » du filtre).
+        await expect(page.getByRole('listitem').filter({ hasText: 'Connexion' }).first()).toBeVisible();
     });
 
     test('[SC-01-18] navigation responsive sans erreur console', async ({ page }) => {

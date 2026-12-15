@@ -1,0 +1,39 @@
+# Stratégie de tests KORI
+
+## Pyramide
+
+| Niveau | Outil | Emplacement | Base |
+|---|---|---|---|
+| Unitaires PHP | Pest | `tests/Unit` | aucune |
+| Fonctionnels PHP (HTTP, permissions, base) | Pest + Inertia testing | `tests/Feature` | `kori_test` (transaction annulée à chaque test) |
+| Isolation entre entreprises | Pest | `tests/Feature/Isolation` | `kori_test` |
+| Architecture | Pest arch + introspection | `tests/Feature/Architecture` | `kori_test` |
+| Unitaires frontend | Vitest | `resources/js/**/*.test.ts` | aucune |
+| Bout en bout | Playwright (desktop 1280×800, tablette iPad Mini, mobile Pixel 7) | `tests/e2e` | `kori_e2e` (réinitialisée avant la campagne) |
+| Statique | Pint, PHPStan/Larastan niv. 6, ESLint, Prettier, vue-tsc | — | — |
+
+## Règles
+
+- Chaque scénario de `contracts/scenarios.json` est référencé par `[SC-LL-nn]` dans au moins
+  un test ; contrôle : `node scripts/check-scenarios.mjs` (LOOP 3 et CI).
+- Chaque règle `R-xxx-nn` modifiée ou ajoutée est couverte par un test.
+- Toute nouvelle entité métier ajoute un cas au test d'isolation (404 sur la ressource d'une autre entreprise).
+- La fixture Playwright `consoleGuard` fait échouer un test en cas d'erreur JavaScript,
+  d'erreur console ou de réponse HTTP 5xx.
+- **Aucun test désactivé, ignoré ou relancé automatiquement** (`retries: 0`) : un test instable se corrige.
+- Seules `kori_test` et `kori_e2e` sont réinitialisées automatiquement ; `kori:e2e-reset` refuse toute base
+  dont le nom ne se termine pas par `_e2e` et tout environnement de production.
+
+## Où les tests s'exécutent
+
+| Contexte | Commande | Contenu |
+|---|---|---|
+| Poste de dev | `make verify-fast` / `verify-feature` / `verify` | LOOP 1 / 2 / 3 |
+| GitHub Actions (chaque push) | `.github/workflows/ci.yml` | Qualité, Pest + migrations, Playwright |
+| VPS de recette | `make verify-server` | Pint, PHPStan, migrations sur `kori_test`, Pest, Playwright conteneurisé sur `kori_e2e`, logs |
+
+## Données de test
+
+- Pest : fabriques (`database/factories`) et helpers `actingAsMember()`, `inCompany()` (`tests/Pest.php`).
+- Playwright : `DemoSeeder` (deux entreprises, cinq rôles, trois caisses), mot de passe `Kori2026!`
+  **uniquement** dans les bases de test ; la recette utilise un mot de passe aléatoire.

@@ -21,6 +21,9 @@ Documents de référence, à lire avant toute modification importante :
 | `docs/ETAT.md` | État d'avancement réel, blocages, dette technique |
 | `contracts/scenarios.json` | Scénarios fonctionnels testables (`SC-LL-nn`) |
 | `PROMPT-01.md` | Brief d'exécution du LOT 01 |
+| `docs/DEPLOIEMENT.md` | Recette VPS : architecture serveur, déploiement, sauvegardes, retour arrière |
+| `docs/TESTS.md` | Stratégie de tests et lieux d'exécution |
+| `docs/ROADMAP.md` | Processus de livraison et calendrier des lots |
 
 ## 2. Règles de travail [BLOQUANT]
 
@@ -44,7 +47,16 @@ Documents de référence, à lire avant toute modification importante :
    un identifiant, puis référencée dans le code (commentaire `R-xxx-nn`) et
    couverte par un test.
 8. **Mettre à jour `docs/ETAT.md`** à la fin de chaque session de travail.
-9. Ne jamais committer de secret (`.env`, clés, jetons).
+9. Ne jamais committer de secret (`.env`, clés, jetons, IP/identifiants SSH, mots de passe de recette).
+10. **Recette VPS obligatoire.** Tout lot est déployé sur l'environnement de recette VPS
+    (`make deploy-staging`) et `make verify-server` doit y être vert **avant** sa validation
+    technique. Une fonctionnalité n'est jamais déclarée validée sans preuve d'exécution
+    (log CI ou sortie de `verify-server`).
+11. **Protection du serveur.** Le VPS héberge d'autres applications : n'agir que via le
+    projet Docker `kori` (`docker compose -p kori`), ne jamais supprimer/redémarrer d'autres
+    conteneurs, ne jamais réinitialiser la base `kori` de recette (seules `kori_test` et
+    `kori_e2e` le sont), sauvegarder avant toute migration (fait par `deploy.sh`).
+12. **Git.** Pas de force push. `lot-NN` pour le développement, `main` pour les versions validées.
 
 ## 3. Langues et conventions
 
@@ -127,6 +139,10 @@ fichier PHP/TS/Vue modifié.
 | `make test` | Tests backend + e2e |
 | `make lint` | Pint + PHPStan + ESLint + vue-tsc |
 | `make build` | Build de production |
+| `make deploy-staging REF=…` | Déploiement en recette VPS (sauvegarde + retour arrière auto) |
+| `make verify-server` | Validation complète sur le VPS |
+| `make status` / `make logs` | État et logs de la recette |
+| `make backup` / `make rollback` | Sauvegarde / retour à la release précédente |
 
 Équivalents Windows : `.\scripts\kori.ps1 <commande>`.
 
@@ -136,5 +152,6 @@ fichier PHP/TS/Vue modifié.
 - Scénario(s) dans `contracts/scenarios.json`, référencé(s) dans les tests par `[SC-LL-nn]`
 - Tests Pest (unitaires + feature + isolation) et Playwright verts
 - Interface en français, responsive (≥ 360 px), accessible (labels, focus)
-- `make verify` vert
+- `make verify` vert **et CI GitHub verte**
+- Déployé en recette VPS, `make verify-server` vert
 - `docs/ETAT.md` à jour

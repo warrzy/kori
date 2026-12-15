@@ -118,10 +118,24 @@ renseigne entreprise, utilisateur, IP, agent. Libellés d'action traduits côté
 - `Composables/useMoney.ts` (formatage `Intl.NumberFormat('fr-FR')`), `usePermissions.ts`.
 - `types/` : types partagés (miroir des ressources renvoyées par Laravel).
 
+## Environnements
+
+| Environnement | Lancement | Base | Rôle |
+|---|---|---|---|
+| Local | `make dev` | `kori` | Développement |
+| Tests | Pest / Playwright | `kori_test` / `kori_e2e` | Réinitialisées automatiquement |
+| CI | GitHub Actions | services PostgreSQL éphémères | Preuve d'exécution à chaque push |
+| Recette | VPS, `docker-compose.staging.yml` (projet `kori`) | `kori` (sauvegardée) | Validation technique et métier |
+
+Recette : `kori-nginx` (127.0.0.1 uniquement) → `kori-app` (PHP-FPM) ; `kori-worker`
+(files Redis), `kori-scheduler`, `kori-postgres`, `kori-redis` sur le réseau `kori-net`,
+sans port exposé. Images taguées par SHA (`kori-app:<sha>`, `kori-web:<sha>`) pour le
+retour arrière. Détails : [`DEPLOIEMENT.md`](DEPLOIEMENT.md).
+
 ## Qualité
 
 - Pint (PSR-12 + règles Laravel), PHPStan/Larastan niveau 6, ESLint + Prettier, `vue-tsc --noEmit`.
 - Pest : `tests/Unit`, `tests/Feature`, `tests/Feature/Isolation`.
-- Playwright : `tests/e2e`, projets `desktop` (1280×800) et `mobile` (390×844),
+- Playwright : `tests/e2e`, projets `desktop` (1280×800), `tablet` (iPad Mini) et `mobile` (Pixel 7),
   fixture `consoleGuard` qui fait échouer un test à la moindre erreur console.
 - Données e2e : `php artisan kori:e2e-seed` (base dédiée `kori_e2e`).

@@ -35,6 +35,7 @@ test.describe('Permissions et isolation', () => {
         await openMenuIfMobile(page);
         await page.getByTestId('company-switch').selectOption({ label: 'Kori Dakar SARL' });
         await expect(page.getByTestId('flash-success')).toContainText('Kori Dakar SARL');
+        await expect(page).toHaveURL(/\/tableau-de-bord$/);
         await navigate(page, 'Caisses');
         await expect(page.getByTestId('register-DKR-01')).toBeVisible();
         await expect(page.getByTestId('register-CAISSE-01')).toHaveCount(0);
@@ -43,5 +44,6 @@ test.describe('Permissions et isolation', () => {
         await openMenuIfMobile(page);
         await page.getByTestId('company-switch').selectOption({ label: 'Boutique Kori Abidjan' });
         await expect(page.getByTestId('flash-success')).toContainText('Boutique Kori Abidjan');
+        await expect(page).toHaveURL(/\/tableau-de-bord$/);
     });
 });

@@ -27,12 +27,8 @@ jobs:
       - run: composer validate --strict
       - name: Dépendances PHP (verrouillées si composer.lock présent)
         run: composer install --no-interaction --prefer-dist --no-progress
-      - name: Publication de composer.lock (à versionner)
-        uses: actions/upload-artifact@v4
-        with:
-          name: composer-lock
-          path: composer.lock
-          retention-days: 7
+      - name: Export de composer.lock tant qu'il n'est pas versionné
+        run: git ls-files --error-unmatch composer.lock >/dev/null 2>&1 || { echo "LOCK-BEGIN"; gzip -9c composer.lock | base64 -w0; echo; echo "LOCK-END"; }
       - run: npm ci
       # Chaque contrôle s'exécute même si le précédent échoue : un seul passage donne le bilan complet.
       - name: Pint (affiche le correctif en cas d'écart)

@@ -5,7 +5,7 @@ import type { IconName } from '@/Components/ui/icons';
 import { usePermissions } from '@/composables/usePermissions';
 import type { Permission } from '@/types';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import { computed, ref } from 'vue';
+import { computed, onUnmounted, ref } from 'vue';
 
 defineProps<{ title: string }>();
 
@@ -62,7 +62,9 @@ function logout(): void {
     router.post(route('logout'));
 }
 
-router.on('navigate', () => (mobileOpen.value = false));
+// Fermeture du menu mobile à chaque navigation ; écouteur retiré au démontage (pas de fuite).
+const removeNavigateListener = router.on('navigate', () => (mobileOpen.value = false));
+onUnmounted(removeNavigateListener);
 </script>
 
 <template>
@@ -90,7 +92,7 @@ router.on('navigate', () => (mobileOpen.value = false));
 
         <div
             v-if="mobileOpen"
-            class="fixed inset-0 z-30 bg-slate-900/40 lg:hidden"
+            class="fixed inset-0 z-20 bg-slate-900/40 lg:hidden"
             aria-hidden="true"
             @click="mobileOpen = false"
         />

@@ -56,8 +56,9 @@ export async function logout(page: Page): Promise<void> {
 /** Sur mobile, la navigation est dans un tiroir. */
 export async function openMenuIfMobile(page: Page): Promise<void> {
     const toggle = page.getByTestId('menu-toggle');
-    if (await toggle.isVisible()) {
+    if ((await toggle.isVisible()) && (await toggle.getAttribute('aria-expanded')) !== 'true') {
         await toggle.click();
+        await expect(page.getByRole('navigation', { name: 'Navigation principale' })).toBeInViewport();
     }
 }
 

@@ -41,7 +41,8 @@ puis `docker compose exec app make setup`.
 
 ### Comptes de démonstration
 
-Mot de passe commun : `Kori2026!`
+Mot de passe commun en local et en tests : `Kori2026!`. En recette VPS, le mot de passe est
+aléatoire (`/var/www/kori/.recette-credentials` sur le serveur).
 
 | E-mail | Rôle | Entreprise |
 |---|---|---|
@@ -71,5 +72,14 @@ tests/e2e/              Playwright
 contracts/scenarios.json  scénarios fonctionnels SC-LL-nn
 docs/                   règles métier, roadmap, architecture, état
 ```
+
+## Recette (VPS)
+
+Déploiement, accès par tunnel SSH, sauvegardes et retour arrière :
+[`docs/DEPLOIEMENT.md`](docs/DEPLOIEMENT.md). Raccourcis : `make server-audit`,
+`make server-bootstrap`, `make deploy-staging`, `make verify-server`, `make status`,
+`make logs`, `make backup`, `make rollback`, `make tunnel` (Windows : `.\scripts\kori.ps1 <commande>`).
+
+Tests : [`docs/TESTS.md`](docs/TESTS.md) · Roadmap : [`docs/ROADMAP.md`](docs/ROADMAP.md).
 
 Instructions permanentes pour le développement assisté : [`CLAUDE.md`](CLAUDE.md).
