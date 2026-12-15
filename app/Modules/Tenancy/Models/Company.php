@@ -68,7 +68,7 @@ class Company extends Model
     }
 
     /**
-     * @return BelongsToMany<User, $this>
+     * @return BelongsToMany<User, $this, Membership>
      */
     public function users(): BelongsToMany
     {

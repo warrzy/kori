@@ -3,7 +3,13 @@
     "name": "warrzy/kori",
     "type": "project",
     "description": "KORI — SaaS de gestion de caisse pour les entreprises de l'espace OHADA (SYSCOHADA).",
-    "keywords": ["caisse", "ohada", "syscohada", "saas", "laravel"],
+    "keywords": [
+        "caisse",
+        "ohada",
+        "syscohada",
+        "saas",
+        "laravel"
+    ],
     "license": "proprietary",
     "require": {
         "php": "^8.3",
@@ -74,6 +80,9 @@
         "allow-plugins": {
             "pestphp/pest-plugin": true,
             "php-http/discovery": true
+        },
+        "platform": {
+            "php": "8.3.0"
         }
     },
     "minimum-stability": "stable",

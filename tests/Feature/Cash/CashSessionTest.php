@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Models\User;
 use App\Modules\Cash\Actions\OpenCashSession;
+use App\Modules\Cash\Actions\ValidateCashSession;
 use App\Modules\Cash\Enums\CashSessionStatus;
 use App\Modules\Cash\Events\CashSessionClosed;
 use App\Modules\Cash\Events\CashSessionOpened;
@@ -14,9 +15,11 @@ use App\Modules\Cash\Providers\CashServiceProvider;
 use App\Modules\Core\Audit\AuditLog;
 use App\Modules\Core\Authorization\Role;
 use App\Modules\Core\Contracts\CashBalanceProvider;
+use App\Modules\Core\Exceptions\BusinessRuleViolation;
 use App\Modules\Core\Support\Money;
 use App\Modules\Tenancy\Models\Company;
 use Database\Factories\CompanyFactory;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -81,7 +84,7 @@ it('garantit l\'unicité de la session ouverte au niveau de la base (R-SES-01)',
     CashSession::factory()->forRegister($register, $cashier)->create(['sequence' => 1]);
 
     expect(fn () => CashSession::factory()->forRegister($register, $cashier)->create(['sequence' => 2]))
-        ->toThrow(Illuminate\Database\UniqueConstraintViolationException::class);
+        ->toThrow(UniqueConstraintViolationException::class);
 });
 
 it('[SC-01-10] est idempotente avec une référence client (R-SES-10)', function () {
@@ -277,8 +280,8 @@ it('[SC-01-13] refuse la validation à un caissier et d\'une session ouverte (R-
 
     $this->actingAs(CompanyFactory::addMember($company, Role::Accountant));
     $this->post("/sessions/{$open->uuid}/validation")->assertForbidden();
-    expect(fn () => inCompany($company, fn () => app(App\Modules\Cash\Actions\ValidateCashSession::class)->handle($open, auth()->user())))
-        ->toThrow(App\Modules\Core\Exceptions\BusinessRuleViolation::class);
+    expect(fn () => inCompany($company, fn () => app(ValidateCashSession::class)->handle($open, auth()->user())))
+        ->toThrow(BusinessRuleViolation::class);
 });
 
 it('liste les sessions visibles avec filtres', function () {

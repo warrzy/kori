@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Modules\Core\Http\Middleware\EnsureCurrentCompany;
 use App\Modules\Core\Http\Middleware\HandleInertiaRequests;
 use Illuminate\Foundation\Application;

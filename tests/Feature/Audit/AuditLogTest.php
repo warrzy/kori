@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Core\Audit\AuditLog;
+use App\Modules\Core\Audit\AuditLogger;
 use App\Modules\Core\Authorization\Role;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -10,7 +11,7 @@ it('[SC-01-16] liste les actions avec auteur et date', function (Role $role) {
     [$user, $company] = actingAsMember($role);
     $this->post('/caisses', ['code' => 'C-1', 'name' => 'Caisse']); // refusé au comptable, sans effet
 
-    inCompany($company, fn () => app(App\Modules\Core\Audit\AuditLogger::class)->log('company.updated', $company, [], $company, $user));
+    inCompany($company, fn () => app(AuditLogger::class)->log('company.updated', $company, [], $company, $user));
 
     $this->get('/journal-audit')->assertOk()->assertInertia(fn (Assert $page) => $page
         ->component('Audit/Index')
@@ -28,7 +29,7 @@ it('[SC-01-16] interdit le journal aux caissiers et gestionnaires', function (Ro
 
 it('rend le journal immuable (R-AUD-02)', function () {
     [$user, $company] = actingAsMember(Role::Owner);
-    $log = inCompany($company, fn () => app(App\Modules\Core\Audit\AuditLogger::class)->log('test', null, [], $company, $user));
+    $log = inCompany($company, fn () => app(AuditLogger::class)->log('test', null, [], $company, $user));
 
     expect(fn () => $log->update(['action' => 'falsifié']))->toThrow(LogicException::class)
         ->and(fn () => $log->delete())->toThrow(LogicException::class);

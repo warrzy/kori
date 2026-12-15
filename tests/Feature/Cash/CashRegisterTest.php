@@ -6,6 +6,7 @@ use App\Modules\Cash\Models\CashRegister;
 use App\Modules\Cash\Models\CashSession;
 use App\Modules\Core\Audit\AuditLog;
 use App\Modules\Core\Authorization\Role;
+use App\Modules\Tenancy\Models\Company;
 use Database\Factories\CompanyFactory;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -93,7 +94,7 @@ it('[SC-01-08] affecte un caissier qui ne voit que ses caisses (R-CAI-05)', func
 it('[SC-01-08] refuse d\'affecter une personne extérieure ou désactivée (R-CAI-05)', function () {
     [, $company] = actingAsMember(Role::Manager);
     $register = CashRegister::factory()->forCompany($company)->create();
-    $outsider = CompanyFactory::addMember(\App\Modules\Tenancy\Models\Company::factory()->create(), Role::Cashier);
+    $outsider = CompanyFactory::addMember(Company::factory()->create(), Role::Cashier);
     $inactive = CompanyFactory::addMember($company, Role::Cashier, active: false);
 
     foreach ([$outsider, $inactive] as $user) {

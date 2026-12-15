@@ -25,7 +25,14 @@ jobs:
           node-version: 22
           cache: npm
       - run: composer validate --strict
-      - run: composer install --no-interaction --prefer-dist --no-progress
+      - name: Dépendances PHP (verrouillées si composer.lock présent)
+        run: composer install --no-interaction --prefer-dist --no-progress
+      - name: Publication de composer.lock (à versionner)
+        uses: actions/upload-artifact@v4
+        with:
+          name: composer-lock
+          path: composer.lock
+          retention-days: 7
       - run: npm ci
       # Chaque contrôle s'exécute même si le précédent échoue : un seul passage donne le bilan complet.
       - name: Pint (affiche le correctif en cas d'écart)
@@ -86,11 +93,19 @@ jobs:
           php artisan migrate:rollback --force
           php artisan migrate --force --seed
       - name: Pest (Unit, Feature, isolation)
-        run: php artisan test --compact
+        run: php artisan test --compact --log-junit=pest-junit.xml
+      - name: Bilan Pest
+        if: success() || failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pest-junit
+          path: pest-junit.xml
+          retention-days: 7
 
   e2e:
-    name: Playwright desktop + mobile (LOOP 2)
+    name: Playwright desktop + tablette + mobile (LOOP 2)
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     services:
       postgres:
         image: postgres:16-alpine
@@ -118,6 +133,9 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      - name: Logs Laravel (en cas d'échec)
+        if: failure()
+        run: tail -n 200 storage/logs/*.log || true
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

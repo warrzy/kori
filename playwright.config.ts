@@ -7,17 +7,19 @@ import { defineConfig, devices } from '@playwright/test';
  */
 const port = Number(process.env.E2E_PORT ?? 8010);
 const channel = process.env.PW_CHANNEL || undefined;
+// Sur le VPS, l'application e2e tourne dans son propre conteneur (base kori_e2e déjà réinitialisée).
+const externalBaseUrl = process.env.E2E_BASE_URL;
 
 export default defineConfig({
     testDir: 'tests/e2e',
-    globalSetup: './tests/e2e/global-setup.ts',
+    globalSetup: externalBaseUrl ? undefined : './tests/e2e/global-setup.ts',
     fullyParallel: false,
     workers: 1,
     forbidOnly: !!process.env.CI,
     retries: process.env.CI ? 1 : 0,
     reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : [['list'], ['html', { open: 'never' }]],
     use: {
-        baseURL: `http://127.0.0.1:${port}`,
+        baseURL: externalBaseUrl ?? `http://127.0.0.1:${port}`,
         locale: 'fr-FR',
         timezoneId: 'Africa/Abidjan',
         trace: 'retain-on-failure',
@@ -25,12 +27,17 @@ export default defineConfig({
     },
     projects: [
         { name: 'desktop', use: { ...devices['Desktop Chrome'], channel, viewport: { width: 1280, height: 800 } } },
+        { name: 'tablet', use: { ...devices['iPad Mini'], browserName: 'chromium', channel } },
         { name: 'mobile', use: { ...devices['Pixel 7'], channel } },
     ],
-    webServer: {
-        command: `php artisan serve --env=e2e --host=127.0.0.1 --port=${port}`,
-        url: `http://127.0.0.1:${port}/up`,
-        reuseExistingServer: !process.env.CI,
-        timeout: 60_000,
-    },
+    webServer: externalBaseUrl
+        ? undefined
+        : {
+              command: `php artisan serve --env=e2e --host=127.0.0.1 --port=${port}`,
+              url: `http://127.0.0.1:${port}/up`,
+              reuseExistingServer: !process.env.CI,
+              // Le serveur enfant doit charger .env.e2e (et donc la base kori_e2e), jamais .env.
+              env: { APP_ENV: 'e2e' },
+              timeout: 60_000,
+          },
 });

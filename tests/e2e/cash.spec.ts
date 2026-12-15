@@ -41,6 +41,11 @@ test.describe('Caisses et sessions', () => {
         await expect(page.getByTestId('session-status')).toHaveText('Ouverte');
         await expect(page.getByTestId('opening-amount')).toHaveText(/37\s000\sFCFA/);
 
+        // Persistance après actualisation.
+        await page.reload();
+        await expect(page.getByTestId('session-status')).toHaveText('Ouverte');
+        await expect(page.getByTestId('opening-amount')).toHaveText(/37\s000\sFCFA/);
+
         await page.getByTestId('close-session').first().click();
         await page.getByTestId('mode-total').click();
         await page.getByTestId('count-total').fill('36500');

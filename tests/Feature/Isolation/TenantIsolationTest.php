@@ -5,11 +5,14 @@ declare(strict_types=1);
 use App\Modules\Cash\Models\CashRegister;
 use App\Modules\Cash\Models\CashSession;
 use App\Modules\Core\Audit\AuditLog;
+use App\Modules\Core\Audit\AuditLogger;
 use App\Modules\Core\Authorization\Role;
+use App\Modules\Core\Tenancy\CurrentCompany;
 use App\Modules\Core\Tenancy\MissingCompanyContext;
 use App\Modules\Tenancy\Models\Company;
 use App\Modules\Tenancy\Models\Membership;
 use Database\Factories\CompanyFactory;
+use Illuminate\Database\QueryException;
 use Inertia\Testing\AssertableInertia as Assert;
 
 /**
@@ -23,7 +26,7 @@ beforeEach(function () {
     $this->openB = CashSession::factory()->forRegister($this->registerB, $ownerB)->create();
     $registerB2 = CashRegister::factory()->forCompany($this->companyB)->create(['code' => 'SECRET-B2']);
     $this->closedB = CashSession::factory()->forRegister($registerB2, $ownerB)->closed($ownerB)->create();
-    inCompany($this->companyB, fn () => app(App\Modules\Core\Audit\AuditLogger::class)->log('test.secret', null, [], $this->companyB));
+    inCompany($this->companyB, fn () => app(AuditLogger::class)->log('test.secret', null, [], $this->companyB));
 
     [$this->userA, $this->companyA] = actingAsMember(Role::Owner);
 });
@@ -77,7 +80,7 @@ it('[SC-01-14] ne modifie aucune donnée de B après une tentative', function ()
 });
 
 it('échoue fermé sans entreprise active (R-ENT-01)', function () {
-    app(App\Modules\Core\Tenancy\CurrentCompany::class)->clear();
+    app(CurrentCompany::class)->clear();
 
     expect(CashRegister::query()->count())->toBe(0)
         ->and(CashSession::query()->count())->toBe(0)
@@ -94,5 +97,5 @@ it('empêche une ligne de changer d\'entreprise', function () {
 it('refuse en base une session rattachée à la caisse d\'une autre entreprise', function () {
     // Clé étrangère composite (company_id, cash_register_id).
     expect(fn () => CashSession::factory()->forRegister($this->registerB, $this->userA)->create(['company_id' => $this->companyA->id, 'sequence' => 9]))
-        ->toThrow(Illuminate\Database\QueryException::class);
+        ->toThrow(QueryException::class);
 });

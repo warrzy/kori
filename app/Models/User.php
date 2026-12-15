@@ -54,7 +54,7 @@ class User extends Authenticatable
     }
 
     /**
-     * @return BelongsToMany<Company, $this>
+     * @return BelongsToMany<Company, $this, Membership>
      */
     public function companies(): BelongsToMany
     {

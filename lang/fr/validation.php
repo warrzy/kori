@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'accepted' => 'Vous devez accepter le champ :attribute.',
     'active_url' => 'Le champ :attribute doit être une URL valide.',

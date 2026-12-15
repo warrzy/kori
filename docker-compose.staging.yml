@@ -1,0 +1,121 @@
+# Recette KORI sur VPS — projet Compose « kori », isolé des autres applications.
+# PostgreSQL et Redis ne sont PAS exposés ; Nginx n'écoute que sur 127.0.0.1
+# (accès par tunnel SSH, ou derrière le reverse proxy existant si un domaine est configuré).
+name: kori
+
+x-app: &app
+  image: kori-app:${KORI_RELEASE:-latest}
+  env_file: .env
+  restart: unless-stopped
+  networks: [kori-net]
+  volumes:
+    - kori-storage:/var/www/kori/storage/app
+    - kori-logs:/var/www/kori/storage/logs
+  depends_on:
+    kori-postgres: { condition: service_healthy }
+    kori-redis: { condition: service_healthy }
+
+services:
+  kori-app:
+    <<: *app
+    container_name: kori-app
+    build:
+      context: .
+      dockerfile: docker/staging/Dockerfile
+      target: app
+
+  kori-worker:
+    <<: *app
+    container_name: kori-worker
+    command: ["php", "artisan", "queue:work", "--sleep=3", "--tries=3", "--max-time=3600"]
+
+  kori-scheduler:
+    <<: *app
+    container_name: kori-scheduler
+    command: ["php", "artisan", "schedule:work"]
+
+  kori-nginx:
+    image: kori-web:${KORI_RELEASE:-latest}
+    build:
+      context: .
+      dockerfile: docker/staging/Dockerfile
+      target: web
+    container_name: kori-nginx
+    restart: unless-stopped
+    networks: [kori-net]
+    ports:
+      - "127.0.0.1:${KORI_HTTP_PORT:-8080}:80"
+    depends_on: [kori-app]
+
+  kori-postgres:
+    image: postgres:16-alpine
+    container_name: kori-postgres
+    restart: unless-stopped
+    networks: [kori-net]
+    environment:
+      POSTGRES_USER: kori
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD manquant dans .env}
+      POSTGRES_DB: kori
+    volumes:
+      - kori-pgdata:/var/lib/postgresql/data
+      - ./docker/staging/postgres-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kori -d kori"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  kori-redis:
+    image: redis:7-alpine
+    container_name: kori-redis
+    restart: unless-stopped
+    networks: [kori-net]
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?REDIS_PASSWORD manquant dans .env}", "--appendonly", "yes"]
+    volumes:
+      - kori-redisdata:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" --no-auth-warning ping | grep PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+
+  # Profil « e2e » : application dédiée à la base kori_e2e + Playwright, sans toucher la recette.
+  kori-e2e-server:
+    <<: *app
+    container_name: kori-e2e-server
+    profiles: ["e2e"]
+    environment:
+      DB_DATABASE: kori_e2e
+      APP_URL: http://kori-e2e-server:8000
+      SESSION_DRIVER: database
+      CACHE_STORE: database
+      QUEUE_CONNECTION: sync
+      MAIL_MAILER: log
+      KORI_DEMO_PASSWORD: Kori2026!
+    command: ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8000"]
+
+  kori-playwright:
+    image: mcr.microsoft.com/playwright:v1.66.0-noble
+    container_name: kori-playwright
+    profiles: ["e2e"]
+    networks: [kori-net]
+    working_dir: /work
+    volumes:
+      - ./:/work
+    environment:
+      E2E_BASE_URL: http://kori-e2e-server:8000
+      CI: "1"
+    command: ["bash", "-c", "npm ci --no-audit --no-fund && npx playwright test"]
+    depends_on: [kori-e2e-server]
+
+networks:
+  kori-net:
+    name: kori-net
+
+volumes:
+  kori-pgdata:
+  kori-redisdata:
+  kori-storage:
+  kori-logs:

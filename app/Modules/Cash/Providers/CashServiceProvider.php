@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace App\Modules\Cash\Providers;
 
+use App\Modules\Cash\Listeners\AlignRegistersCurrency;
 use App\Modules\Cash\Models\CashRegister;
 use App\Modules\Cash\Models\CashSession;
 use App\Modules\Cash\Policies\CashRegisterPolicy;
 use App\Modules\Cash\Policies\CashSessionPolicy;
-use App\Modules\Cash\Listeners\AlignRegistersCurrency;
 use App\Modules\Cash\Services\CashBalanceCalculator;
 use App\Modules\Cash\Services\CashCurrencyGuard;
 use App\Modules\Tenancy\Events\CompanyCurrencyChanged;
 use App\Modules\Tenancy\Providers\TenancyServiceProvider;
-use Illuminate\Support\Facades\Event;
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\ServiceProvider;

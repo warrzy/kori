@@ -1,6 +1,12 @@
 <?php
 
 declare(strict_types=1);
+use App\Modules\Audit\Providers\AuditServiceProvider;
+use App\Modules\Cash\Providers\CashServiceProvider;
+use App\Modules\Core\Providers\CoreServiceProvider;
+use App\Modules\Dashboard\Providers\DashboardServiceProvider;
+use App\Modules\Identity\Providers\IdentityServiceProvider;
+use App\Modules\Tenancy\Providers\TenancyServiceProvider;
 
 /*
 |--------------------------------------------------------------------------
@@ -13,12 +19,12 @@ declare(strict_types=1);
 
 return [
     'modules' => [
-        'core' => ['provider' => App\Modules\Core\Providers\CoreServiceProvider::class, 'lot' => '01', 'enabled' => true, 'routes' => false],
-        'identity' => ['provider' => App\Modules\Identity\Providers\IdentityServiceProvider::class, 'lot' => '01', 'enabled' => true, 'routes' => false],
-        'tenancy' => ['provider' => App\Modules\Tenancy\Providers\TenancyServiceProvider::class, 'lot' => '01', 'enabled' => true, 'routes' => true],
-        'cash' => ['provider' => App\Modules\Cash\Providers\CashServiceProvider::class, 'lot' => '01', 'enabled' => true, 'routes' => true],
-        'dashboard' => ['provider' => App\Modules\Dashboard\Providers\DashboardServiceProvider::class, 'lot' => '01', 'enabled' => true, 'routes' => true],
-        'audit' => ['provider' => App\Modules\Audit\Providers\AuditServiceProvider::class, 'lot' => '01', 'enabled' => true, 'routes' => true],
+        'core' => ['provider' => CoreServiceProvider::class, 'lot' => '01', 'enabled' => true, 'routes' => false],
+        'identity' => ['provider' => IdentityServiceProvider::class, 'lot' => '01', 'enabled' => true, 'routes' => false],
+        'tenancy' => ['provider' => TenancyServiceProvider::class, 'lot' => '01', 'enabled' => true, 'routes' => true],
+        'cash' => ['provider' => CashServiceProvider::class, 'lot' => '01', 'enabled' => true, 'routes' => true],
+        'dashboard' => ['provider' => DashboardServiceProvider::class, 'lot' => '01', 'enabled' => true, 'routes' => true],
+        'audit' => ['provider' => AuditServiceProvider::class, 'lot' => '01', 'enabled' => true, 'routes' => true],
         // 'cash_movements' => LOT 02, 'sales' => LOT 04, 'mobile_money' => LOT 07, 'accounting' => LOT 09, 'sync' => LOT 11
     ],
 

@@ -19,6 +19,9 @@ final readonly class EnsureCurrentCompany
 {
     public function __construct(private CurrentCompany $current) {}
 
+    /**
+     * @param  Closure(Request): Response  $next
+     */
     public function handle(Request $request, Closure $next): Response
     {
         /** @var User $user */

@@ -39,12 +39,12 @@ it('[SC-01-05] rattache un compte existant sans changer son mot de passe', funct
     $existing = User::factory()->create(['email' => 'deja@kori.ci']);
     $hash = $existing->password;
 
-    $this->post('/membres', ['name' => 'X', 'email' => 'deja@kori.ci', 'role' => 'accountant'])->assertSessionHasNoErrors();
+    $this->post('/membres', ['name' => 'Xavier Dupont', 'email' => 'deja@kori.ci', 'role' => 'accountant'])->assertSessionHasNoErrors();
 
     expect(membershipOf($existing, $company)->role)->toBe(Role::Accountant)
         ->and($existing->refresh()->password)->toBe($hash);
 
-    $this->post('/membres', ['name' => 'X', 'email' => 'deja@kori.ci', 'role' => 'cashier'])
+    $this->post('/membres', ['name' => 'Xavier Dupont', 'email' => 'deja@kori.ci', 'role' => 'cashier'])
         ->assertSessionHasErrors(['email' => 'Cette personne est déjà membre de l\'entreprise.']);
 });
 
@@ -66,7 +66,7 @@ it('[SC-01-05] réserve le rôle propriétaire aux propriétaires (R-ROL-03)', f
         ->assertSessionHasErrors(['role' => 'Seul un propriétaire peut attribuer le rôle propriétaire.']);
     $this->patch('/membres/'.membershipOf($owner, $company)->uuid.'/role', ['role' => 'cashier'])
         ->assertSessionHasErrors('role');
-    $this->post('/membres', ['name' => 'Y', 'email' => 'y@kori.ci', 'role' => 'owner', 'password' => 'Provisoire2026'])
+    $this->post('/membres', ['name' => 'Yves Koffi', 'email' => 'y@kori.ci', 'role' => 'owner', 'password' => 'Provisoire2026'])
         ->assertSessionHasErrors('role');
 });
 
@@ -114,7 +114,7 @@ it('réserve la gestion des membres aux propriétaires et administrateurs (R-ROL
     $cashier = CompanyFactory::addMember($company, Role::Cashier);
 
     $this->get('/membres')->assertOk();
-    $this->post('/membres', ['name' => 'Z', 'email' => 'z@kori.ci', 'role' => 'cashier', 'password' => 'Provisoire2026'])->assertForbidden();
+    $this->post('/membres', ['name' => 'Zoé Bamba', 'email' => 'z@kori.ci', 'role' => 'cashier', 'password' => 'Provisoire2026'])->assertForbidden();
     $this->patch('/membres/'.membershipOf($cashier, $company)->uuid.'/statut', ['active' => false])->assertForbidden();
 
     actingAsMember(Role::Cashier, $company);
