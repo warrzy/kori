@@ -47,6 +47,7 @@ wait_e2e_healthy() {
 
 
 # Refuse de lancer Playwright si l'e2e hérite encore des cookies Secure / mauvaise base / mauvaise URL.
+<<<<<<< HEAD
 # 1) printenv Compose (cause racine post-HTTPS) — fiable sans PsySH.
 # 2) config Laravel via bootstrap (pas tinker : sortie non JSON en CI/non-TTY).
 assert_e2e_session_isolation() {
@@ -72,6 +73,19 @@ assert_e2e_session_isolation() {
         # Image sans script (release ancienne) : l'env Compose suffit pour le garde-fou cookies.
         log "Préflight e2e : config Laravel non lue (env Docker OK)"
         return 0
+=======
+# kori:e2e-preflight (pas php -r / tinker) : bootstrap Laravel + JSON stable en CI Docker.
+assert_e2e_session_isolation() {
+    local raw
+    raw="$(kc --profile e2e exec -T kori-e2e-server php artisan kori:e2e-preflight 2>/dev/null \
+        | tr -d '\r' | grep -E '^\{' | tail -n1)" || true
+    if [ -z "$raw" ]; then
+        log "Préflight e2e : impossible de lire la config (kori:e2e-preflight)"
+        # Diagnostic sans secrets (stderr artisan) — utile si la commande est absente de l’image.
+        kc --profile e2e exec -T kori-e2e-server php artisan list --raw 2>&1 \
+            | grep -E 'kori:e2e' || true
+        return 1
+>>>>>>> 9823102 (fix(recette): kori:e2e-preflight remplace tinker pour l'isolation)
     fi
     log "Préflight e2e config : $raw"
     echo "$raw" | grep -q '"db":"kori_e2e"' || { log "config DB ≠ kori_e2e"; return 1; }
