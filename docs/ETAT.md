@@ -6,7 +6,7 @@ _Mis à jour le 15/12/2026._
 |---|---|
 | Lot en cours | **LOT 01 — Socle technique, caisses et sessions** |
 | Périmètre fonctionnel | Validé par le propriétaire du produit (15/12/2026) |
-| Validation technique | Verte en CI (LOOP 1/2/3) et en recette Docker rejouée en CI ; **déploiement sur le VPS à exécuter** (voir Blocages) |
+| Validation technique | Verte en CI (LOOP 1/2/3) et en recette Docker rejouée en CI (commit `31db350`) ; **déploiement sur le VPS à exécuter** (voir Blocages) |
 | Branche / dépôt | `lot-01` sur `github.com/warrzy/kori` (`main` réservée aux versions validées) |
 | Lot suivant | LOT 02 — ne pas démarrer avant validation technique sur VPS et validation métier |
 
@@ -17,7 +17,7 @@ _Mis à jour le 15/12/2026._
 | LOOP 1 | Qualité | composer validate, Pint, PHPStan/Larastan niv. 6, ESLint, Prettier, vue-tsc, Vitest (9), build Vite, couverture des 18 scénarios | ✅ |
 | LOOP 3 | Tests backend + migrations | `migrate:fresh` → `migrate:rollback` → `migrate --seed` (PostgreSQL 16), Pest | ✅ 140 tests, 824 assertions |
 | LOOP 2 | Playwright | desktop 1280×800, tablette iPad Mini, mobile Pixel 7 ; garde console / HTTP 5xx | ✅ 51 tests |
-| Recette | Recette Docker | mêmes scripts que le VPS : `deploy.sh` (build, migrations, santé), DemoSeeder, Nginx, `verify-server.sh` (Pint, PHPStan, migrations `kori_test`, Pest, Playwright conteneurisé sur `kori_e2e`, logs), sauvegarde | voir rapport |
+| Recette | Recette Docker | mêmes scripts que le VPS : `deploy.sh` (build, migrations, santé), DemoSeeder, Nginx, `verify-server.sh` (Pint, PHPStan, migrations `kori_test`, Pest, Playwright conteneurisé sur `kori_e2e`, logs), sauvegarde | ✅ 12/12 contrôles — Pest 140/140, Playwright 51/51, 6 conteneurs actifs |
 
 Versions verrouillées : Laravel 13.46.0, inertia-laravel 2.0.28, Ziggy 2.7.0, Pest 4.7.8,
 PHPUnit 12.5.33, Larastan 3.16.0, PHPStan 2.4.0, Pint 1.32.4 ; Vue 3.5, @inertiajs/vue3 2.3,
@@ -35,6 +35,8 @@ TypeScript 5.9, Vite 8.4, Tailwind 4.3, Vitest 5.1, Playwright 1.66. PHP 8.3, Po
 | 6 | Bouton du menu mobile masqué par le voile ; écouteur jamais retiré | z-index ; `router.on` sans nettoyage | Corrigés |
 | 7 | Secrets potentiellement copiés dans l'image Docker | `.env` absent de `.dockerignore` | Exclusion `.env*`, sauvegardes, identifiants |
 | 8 | Avertissements dotenv dans le conteneur | aucun `.env` (config par variables) | `.env` vide dans l'image |
+| 9 | Serveur e2e conteneurisé en 500 (`MissingAppKeyException`) | `artisan serve` retire les variables pour relire `.env` | `--no-reload` |
+| 10 | Tests Pest en 429 dans le conteneur | variables Docker dans `$_SERVER` prioritaires sur `phpunit.xml` → cache Redis partagé | `<env>`/`<server>` `force="true"` |
 | — | Tests corrigés (justifiés, sans affaiblir) | données invalides, sélecteurs ambigus, attente de navigation, `value()` qui applique les casts | — |
 | — | Qualité | 30 écarts Pint, 6 erreurs PHPStan (génériques Eloquent, Closure, Scope) | — |
 
