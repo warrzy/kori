@@ -6,7 +6,7 @@ du produit** avant le démarrage du suivant. Les scénarios détaillés sont dan
 
 | Lot | Titre | Dépend de | Statut |
 |---|---|---|---|
-| 01 | Socle technique, caisses et sessions | — | Code complet, vérification backend en attente |
+| 01 | Socle technique, caisses et sessions | — | Vert en CI ; recette VPS à exécuter |
 | 02 | Mouvements de caisse et brouillard | 01 | À faire |
 | 03 | Référentiels commerciaux (tiers, articles, taxes) | 01 | À faire |
 | 04 | Ventes, facturation et encaissements | 02, 03 | À faire |

@@ -1,80 +1,63 @@
 # État d'avancement KORI
 
-_Mis à jour le 14/12/2026._
+_Mis à jour le 15/12/2026._
 
 | Élément | Valeur |
 |---|---|
 | Lot en cours | **LOT 01 — Socle technique, caisses et sessions** |
-| Statut | Code complet, **vérification backend bloquée** (voir Blocages) |
-| Lot suivant | LOT 02 — en attente de la validation du LOT 01 (ne pas démarrer) |
+| Périmètre fonctionnel | Validé par le propriétaire du produit (15/12/2026) |
+| Validation technique | Verte en CI (LOOP 1/2/3) et en recette Docker rejouée en CI ; **déploiement sur le VPS à exécuter** (voir Blocages) |
+| Branche / dépôt | `lot-01` sur `github.com/warrzy/kori` (`main` réservée aux versions validées) |
+| Lot suivant | LOT 02 — ne pas démarrer avant validation technique sur VPS et validation métier |
 
-## LOT 01 — avancement
+## Preuves d'exécution (GitHub Actions, workflow « CI »)
 
-| Domaine | Code | Vérifié |
-|---|---|---|
-| Cadrage (CLAUDE.md, REGLES, LOTS ×13, ARCHITECTURE, scénarios) | ✅ | ✅ |
-| Architecture modulaire, registre `config/kori.php` | ✅ | ⏳ backend |
-| Multi-entreprises, scope global, FK composites, index partiel | ✅ | ⏳ backend |
-| Authentification, inscription, mot de passe, profil | ✅ | ⏳ backend |
-| Paramètres entreprise, verrou de devise (R-ENT-04) | ✅ | ⏳ backend |
-| Membres et rôles (R-ROL-01 à 06) | ✅ | ⏳ backend |
-| Caisses, affectations (R-CAI-01 à 05) | ✅ | ⏳ backend |
-| Sessions : ouverture, billetage, écarts, clôture, validation (R-SES-01 à 11) | ✅ | ⏳ backend |
-| Journal d'audit, tableau de bord | ✅ | ⏳ backend |
-| Frontend Vue 3 / TS (17 pages, composants, responsive) | ✅ | ✅ vue-tsc, ESLint, Prettier, build |
-| Tests unitaires frontend (Vitest) | ✅ | ✅ 7/7 |
-| Tests Pest (unitaires, feature, isolation, architecture) | ✅ 89 tests (plus avec les jeux de données) | ⏳ non exécutés |
-| Tests Playwright (desktop + mobile) | ✅ 34 cas | ⏳ non exécutés (pas de backend) |
-| Couverture des scénarios SC-01-01 à SC-01-18 | ✅ | ✅ `check-scenarios` |
-| Makefile, `scripts/kori.ps1`, hook Claude, CI GitHub, Docker | ✅ | ⚠ partiel (voir ci-dessous) |
+| Boucle | Job | Contenu | Résultat |
+|---|---|---|---|
+| LOOP 1 | Qualité | composer validate, Pint, PHPStan/Larastan niv. 6, ESLint, Prettier, vue-tsc, Vitest (9), build Vite, couverture des 18 scénarios | ✅ |
+| LOOP 3 | Tests backend + migrations | `migrate:fresh` → `migrate:rollback` → `migrate --seed` (PostgreSQL 16), Pest | ✅ 140 tests, 824 assertions |
+| LOOP 2 | Playwright | desktop 1280×800, tablette iPad Mini, mobile Pixel 7 ; garde console / HTTP 5xx | ✅ 51 tests |
+| Recette | Recette Docker | mêmes scripts que le VPS : `deploy.sh` (build, migrations, santé), DemoSeeder, Nginx, `verify-server.sh` (Pint, PHPStan, migrations `kori_test`, Pest, Playwright conteneurisé sur `kori_e2e`, logs), sauvegarde | voir rapport |
 
-## Résultats des vérifications exécutées
+Versions verrouillées : Laravel 13.46.0, inertia-laravel 2.0.28, Ziggy 2.7.0, Pest 4.7.8,
+PHPUnit 12.5.33, Larastan 3.16.0, PHPStan 2.4.0, Pint 1.32.4 ; Vue 3.5, @inertiajs/vue3 2.3,
+TypeScript 5.9, Vite 8.4, Tailwind 4.3, Vitest 5.1, Playwright 1.66. PHP 8.3, PostgreSQL 16, Redis 7.
 
-| Vérification | Résultat |
-|---|---|
-| `php -l` sur tous les fichiers PHP | ✅ 0 erreur |
-| `vue-tsc --noEmit` | ✅ |
-| ESLint (`resources/js`, `tests/e2e`) | ✅ 0 erreur |
-| Prettier | ✅ |
-| Vitest | ✅ 7 tests |
-| `vite build` (production) | ✅ |
-| `playwright test --list` | ✅ 34 tests résolus |
-| `node scripts/check-scenarios.mjs` | ✅ 18/18 scénarios référencés |
-| `tsc` (config e2e) | ✅ |
-| Pint, PHPStan, Pest, migrations, Playwright | ⏳ bloqués : pas de `vendor/` |
+## Bugs identifiés et corrigés lors de la première exécution réelle
+
+| # | Bug | Cause racine | Correction |
+|---|---|---|---|
+| 1 | HTTP 500 : connexion, paramètres, membres, clôture, validation | `AuditLogger` lisait l'attribut absent `label` ; en mode Eloquent strict → exception, transaction annulée | Lecture des seuls attributs chargés |
+| 2 | Règles de validation révélées à un non-autorisé (302 au lieu de 403) | Autorisation après validation du FormRequest | `authorize()` des FormRequest de caisse |
+| 3 | Toutes les pages en 500 en e2e | `APP_ENV=local` dans `.env.e2e` : le serveur enfant chargeait `.env` | `APP_ENV=e2e` + `env` du webServer |
+| 4 | Ouverture de session impossible en HTTP hors localhost (`TypeError`) | `crypto.randomUUID()` réservé aux contextes sécurisés | Repli `crypto.getRandomValues()` + tests |
+| 5 | « Mot de passe oublié » en 429 après des inscriptions | `throttle:N,1` partage un compteur par IP entre routes | Limiteurs nommés indépendants + tests |
+| 6 | Bouton du menu mobile masqué par le voile ; écouteur jamais retiré | z-index ; `router.on` sans nettoyage | Corrigés |
+| 7 | Secrets potentiellement copiés dans l'image Docker | `.env` absent de `.dockerignore` | Exclusion `.env*`, sauvegardes, identifiants |
+| 8 | Avertissements dotenv dans le conteneur | aucun `.env` (config par variables) | `.env` vide dans l'image |
+| — | Tests corrigés (justifiés, sans affaiblir) | données invalides, sélecteurs ambigus, attente de navigation, `value()` qui applique les casts | — |
+| — | Qualité | 30 écarts Pint, 6 erreurs PHPStan (génériques Eloquent, Closure, Scope) | — |
 
 ## Blocages
 
-1. **Packagist inaccessible depuis l'environnement de développement** (`repo.packagist.org`
-   refusé par le proxy réseau). `composer install` est impossible : Laravel, Inertia, Pest,
-   PHPStan ne sont pas installés, donc aucune exécution backend (Pest, PHPStan, Pint,
-   migrations, serveur pour Playwright). Le contournement par miroir GitHub a été refusé
-   et abandonné. **Action : autoriser `repo.packagist.org` et `packagist.org`, puis relancer `make verify`.**
-2. **Docker** : le démon n'est pas disponible dans l'environnement ; `Dockerfile` et
-   `docker-compose.yml` sont écrits mais non testés.
-3. **composer.lock absent** : il sera généré au premier `composer install`, à committer ensuite.
-4. **PowerShell** : `scripts/kori.ps1` écrit mais non exécuté (pas de `pwsh` disponible).
+1. **SSH vers le VPS impossible depuis l'environnement de Claude** (port 22 sortant refusé,
+   pas de client SSH) : déploiement sur `147.79.118.212` **non exécuté** par Claude, audit serveur non
+   réalisé. Procédure prête (`docs/DEPLOIEMENT.md`) : `.\scripts\kori.ps1 server-audit`
+   → `server-bootstrap` → `verify-server`, ou GitHub Actions après configuration des secrets `STAGING_*`.
+2. Packagist et artefacts GitHub inaccessibles depuis l'environnement de Claude : installation et tests
+   exécutés dans GitHub Actions, dont les logs servent de preuve.
+3. Pas d'URL de recette tant que le déploiement n'est pas fait ; accès prévu par tunnel SSH
+   (http://localhost:8080). Téléphone : Tailscale ou domaine + HTTPS (DEPLOIEMENT.md §4).
 
-## Points à surveiller à la première exécution backend
+## Points de vigilance
 
-- Compatibilité des versions avec Laravel 13 : `inertiajs/inertia-laravel ^2.0`,
-  `tightenco/ziggy ^2.5`, `larastan/larastan ^3.0`, `pestphp/pest ^4.0`. Ajuster les contraintes si Composer refuse.
-- PHPStan niveau 6 : premiers rapports probables sur des génériques Eloquent.
-- Mode strict Eloquent (`Model::shouldBeStrict`) actif hors production : toute
-  lecture paresseuse dans une boucle lèvera une exception (volontaire).
-- `@inertiajs/vue3` est en 2.x pour rester aligné avec `inertia-laravel` 2.x.
-
-## Bugs corrigés pendant le lot
-
-- Ordre des middlewares : la liaison des modèles de route s'exécutait avant la résolution
-  de l'entreprise active → 404 systématique. Corrigé par la priorité `EnsureCurrentCompany` avant `SubstituteBindings`.
-- Données partagées Inertia évaluées avant le middleware `company` → entreprise absente des props.
-  Corrigé par une évaluation paresseuse.
-- Test d'architecture qui chargeait les fichiers `routes.php` des modules (ré-enregistrement de routes) → limité aux dossiers `Models`.
-- Couplage Tenancy → Cash (verrou de devise) remplacé par le contrat `CurrencyChangeGuard` et l'événement `CompanyCurrencyChanged`.
+- `vm.overcommit_memory` non activé sur l'hôte : avertissement Redis sans impact en recette.
+- Le profil e2e du VPS installe `node_modules` dans `/var/www/kori` (ignoré par Git).
+- `main` n'existe pas encore : à créer par fusion de `lot-01` après validation.
 
 ## Dette technique / décisions
 
-- Pas de suppression de caisse au LOT 01 (désactivation uniquement, R-CAI-06 garanti par FK `restrict`).
-- E-mails envoyés via le mailer `log` en local ; le transport réel est prévu au LOT 13.
-- La table `company_user` (Membership) est la seule exception documentée au trait `BelongsToCompany`.
+- Pas de suppression de caisse au LOT 01 (désactivation uniquement, FK `restrict`).
+- E-mails via le mailer `log` en recette ; transport réel au LOT 13.
+- `company_user` (Membership) : seule exception documentée au trait `BelongsToCompany`.
+- Image de recette avec dépendances de développement (tests sur le VPS) ; image de production au LOT 13.
