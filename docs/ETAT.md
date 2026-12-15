@@ -6,16 +6,16 @@ _Mis à jour le 15/12/2026 (LOT 01.4 — site commercial)._
 |---|---|
 | Lot en cours | **LOT 01.4** — site commercial (landing, CMS, souscription) |
 | Socle | LOT 01.2 consolidé + UI LOT 01.3 émeraude |
-| Branche | `lot-01.4-landing-page` (base : HEAD avancé `41b3913` = `lot-01.2`@`19324e0` + PR #8 non mergée) |
+| Branche | `lot-01.4-landing-page` (restackée sur `lot-01.2`@`c7f9ac6` après merge PR #8) |
 | Lot suivant | LOT 02 — **interdit** sans validation produit |
 | Production / `main` | **Non** — pas de merge `main`, pas de prod |
 | Marque UI | **KORI CAISSE** · design émeraude conservé |
 
 ## Base de branche (note)
 
-- `origin/lot-01.2` au démarrage : `19324e0` (merge #6).
-- PR [#8](https://github.com/warrzy/kori/pull/8) **ouverte** (verify-e2e) @ `41b3913` — non mergée.
-- Branche 01.4 créée depuis **`41b3913`** (HEAD le plus avancé), comme demandé.
+- Branche 01.4 initialement créée depuis `41b3913` (PR #8 non mergée).
+- PR [#8](https://github.com/warrzy/kori/pull/8) **mergée** → tip `origin/lot-01.2` = `c7f9ac6`.
+- Restack : `lot-01.4-landing-page` rebasée sur `c7f9ac6` (lease-push) ; HEAD marketing `badb30b`.
 
 ## LOT 01.4 — périmètre livré (cette branche)
 
