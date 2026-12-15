@@ -32,39 +32,40 @@ class DemoSeeder extends Seeder
     public function run(): void
     {
         Artisan::call('kori:plans:install');
-        $abidjan = $this->company('Boutique Kori Abidjan', OhadaCountry::CI, 'CI-ABJ-2026-B-00001', 'Plateau, Abidjan');
-        $dakar = $this->company('Kori Dakar SARL', OhadaCountry::SN, 'SN-DKR-2026-B-00002', 'Plateau, Dakar');
+        // Données fictives Burkina Faso — 2 entreprises (SC-01-15 multi-entreprises).
+        $ouaga = $this->company('Boutique Kori Ouaga', OhadaCountry::BF, 'BF-OUA-2026-B-00001', 'Avenue Kwame Nkrumah, Ouagadougou');
+        $bobo = $this->company('Kori Bobo SARL', OhadaCountry::BF, 'BF-BOB-2026-B-00002', 'Avenue de la Révolution, Bobo-Dioulasso');
 
-        // Abonnements d'essai : offres provisoires (docs/ABONNEMENTS.md).
+        // Abonnements d'essai : offres provisoires (docs/SAAS.md).
         $subscriptions = app(SubscriptionManager::class);
-        foreach ([[$abidjan, 'professionnel'], [$dakar, 'decouverte']] as [$company, $code]) {
+        foreach ([[$ouaga, 'professionnel'], [$bobo, 'decouverte']] as [$company, $code]) {
             if (app(PlanLimits::class)->currentSubscription($company) === null) {
                 $subscriptions->startTrial($company, Plan::query()->where('code', $code)->first());
             }
         }
 
-        $owner = $this->member($abidjan, 'Awa Koné', 'proprietaire@kori.test', Role::Owner);
-        $this->member($abidjan, 'Moussa Traoré', 'gestionnaire@kori.test', Role::Manager);
-        $cashier = $this->member($abidjan, 'Fatou Diallo', 'caissier@kori.test', Role::Cashier);
-        $this->member($abidjan, 'Jean Kouassi', 'comptable@kori.test', Role::Accountant);
-        $this->member($abidjan, 'Ibrahim Sanogo', 'caissier2@kori.test', Role::Cashier);
+        $owner = $this->member($ouaga, 'Awa Ouédraogo', 'proprietaire@kori.test', Role::Owner);
+        $this->member($ouaga, 'Moussa Sawadogo', 'gestionnaire@kori.test', Role::Manager);
+        $cashier = $this->member($ouaga, 'Fatou Kaboré', 'caissier@kori.test', Role::Cashier);
+        $this->member($ouaga, 'Jean Zongo', 'comptable@kori.test', Role::Accountant);
+        $this->member($ouaga, 'Ibrahim Traoré', 'caissier2@kori.test', Role::Cashier);
 
-        // Le propriétaire d'Abidjan est aussi membre de Dakar (SC-01-15).
-        $this->member($dakar, 'Awa Koné', 'proprietaire@kori.test', Role::Owner);
-        $this->member($dakar, 'Ousmane Ndiaye', 'dakar@kori.test', Role::Owner);
+        // Le propriétaire d'Ouaga est aussi membre de Bobo (SC-01-15).
+        $this->member($bobo, 'Awa Ouédraogo', 'proprietaire@kori.test', Role::Owner);
+        $this->member($bobo, 'Ousmane Sanou', 'bobo@kori.test', Role::Owner);
 
         $current = app(CurrentCompany::class);
-        $current->runAs($abidjan, function () use ($cashier): void {
+        $current->runAs($ouaga, function () use ($cashier): void {
             $registers = app(SaveCashRegister::class);
             $principale = $registers->create(['code' => 'CAISSE-01', 'name' => 'Caisse principale', 'account_code' => '5711']);
             $registers->syncCashiers($principale, [$cashier->id]);
             $registers->create(['code' => 'CAISSE-02', 'name' => 'Caisse boutique', 'account_code' => '5712']);
         });
-        $current->runAs($dakar, function (): void {
-            app(SaveCashRegister::class)->create(['code' => 'DKR-01', 'name' => 'Caisse Dakar', 'account_code' => '571']);
+        $current->runAs($bobo, function (): void {
+            app(SaveCashRegister::class)->create(['code' => 'BOB-01', 'name' => 'Caisse Bobo', 'account_code' => '571']);
         });
 
-        $owner->forceFill(['current_company_id' => $abidjan->id])->save();
+        $owner->forceFill(['current_company_id' => $ouaga->id])->save();
 
         // Super Admin de démonstration : jamais en recette ni en production (comptes connus).
         if (app()->environment('local', 'e2e', 'testing')) {

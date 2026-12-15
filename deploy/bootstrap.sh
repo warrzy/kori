@@ -5,7 +5,7 @@
 # Usage : sudo bash deploy/bootstrap.sh   (ou via .\scripts\kori.ps1 server-bootstrap)
 set -euo pipefail
 REPO="${KORI_REPO:-https://github.com/warrzy/kori.git}"
-BRANCH="${KORI_BRANCH:-lot-01}"
+BRANCH="${KORI_BRANCH:-lot-01.2}"
 DIR="${KORI_DIR:-/var/www/kori}"
 USER_NAME="kori"
 log()  { printf '\033[36m[bootstrap]\033[0m %s\n' "$*"; }
@@ -73,12 +73,12 @@ creds="$DIR/.recette-credentials"
     echo "KORI — comptes de recette (fichier local, chmod 600, ne pas versionner)"
     echo "Accès : tunnel SSH  ssh -N -L $port:127.0.0.1:$port root@<IP_VPS>  puis http://localhost:$port"
     echo "Mot de passe commun : $(grep '^KORI_DEMO_PASSWORD=' "$DIR/.env" | cut -d= -f2-)"
-    echo "proprietaire@kori.test  Propriétaire (Abidjan + Dakar)"
+    echo "proprietaire@kori.test  Propriétaire (Ouaga + Bobo)"
     echo "gestionnaire@kori.test  Gestionnaire"
     echo "caissier@kori.test      Caissier (CAISSE-01)"
     echo "caissier2@kori.test     Caissier (sans caisse)"
     echo "comptable@kori.test     Comptable"
-    echo "dakar@kori.test         Propriétaire (Dakar)"
+    echo "bobo@kori.test          Propriétaire (Bobo-Dioulasso)"
 } > "$creds"
 chown "$USER_NAME:$USER_NAME" "$creds"; chmod 600 "$creds"
 

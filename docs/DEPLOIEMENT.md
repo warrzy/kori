@@ -29,8 +29,10 @@ Poste de Warren ──ssh -L 8080:127.0.0.1:8080──► VPS
                                                  kori-scheduler   schedule:work
                                                  kori-postgres    16 — bases kori, kori_test, kori_e2e
                                                  kori-redis       7 — sessions, cache, files (mot de passe)
+                                                 kori-mailpit     SMTP bac à sable (aucun port publié)
                                                  profil e2e : kori-e2e-server (base kori_e2e) + kori-playwright
 ```
+
 
 | Élément | Emplacement |
 |---|---|
@@ -46,22 +48,23 @@ Poste de Warren ──ssh -L 8080:127.0.0.1:8080──► VPS
 Depuis ton poste (Linux/macOS : `make` ; Windows : `.\scripts\kori.ps1`) :
 
 ```powershell
-# 0. Cible SSH (fichier local non versionné)
+# Option A — script idempotent (recommandé Windows) : audit → bootstrap → deploy → verify + rollback
+.\scripts\install-kori-vps.ps1 -Target root@147.79.118.212 -Ref lot-01.2
+
+# Option B — étapes manuelles
 "root@147.79.118.212" | Out-File -Encoding ascii -NoNewline deploy\target.local
-
-# 1. Audit en lecture seule (rien n'est modifié)
 .\scripts\kori.ps1 server-audit
-
-# 2. Installation (utilisateur kori, clone, .env aléatoire, build, migrations, comptes de recette)
-.\scripts\kori.ps1 server-bootstrap
-
-# 3. Validation technique complète sur le serveur
+.\scripts\kori.ps1 server-bootstrap -Ref lot-01.2
 .\scripts\kori.ps1 verify-server
 ```
 
 Prérequis serveur : Docker Engine + plugin `docker compose`, `git`, `curl`, accès sortant
 à GitHub, Packagist, npm et Docker Hub (vérifiés par l'audit). Si Docker est absent,
 `bootstrap.sh` s'arrête sans rien installer.
+
+**Isolation** : n’agir que via `docker compose -p kori`. Ne jamais redémarrer/supprimer les
+conteneurs d’autres apps (NABA TRANS / RESTO / WAGESSE, etc.). Pas de reboot serveur.
+Pas de `migrate:fresh` sur la base `kori` de recette.
 
 ## 4. Accès à la recette
 
@@ -77,10 +80,10 @@ Comptes : voir `/var/www/kori/.recette-credentials` sur le serveur
 **Depuis un téléphone**, deux options sans exposition publique des comptes :
 1. **Tailscale** (réseau privé, applications iOS/Android) : installer Tailscale sur le VPS et
    le téléphone, puis publier la recette dans le réseau privé (`tailscale serve 8080`).
-2. **Domaine + HTTPS** via le reverse proxy existant du serveur, avec Let's Encrypt et une
-   authentification HTTP en amont (ou Cloudflare Access). À mettre en place quand un domaine existe.
+2. **Domaine + HTTPS** (`https://recette.koricaisse.com` si configuré) via le reverse proxy
+   existant, Let's Encrypt et authentification HTTP en amont (ou Cloudflare Access).
 
-Ne jamais publier directement le port KORI sur Internet.
+Ne jamais publier directement le port KORI, Postgres, Redis ou Mailpit sur Internet.
 
 ## 5. Déploiements suivants
 
@@ -112,6 +115,13 @@ Il reste inactif tant que ces secrets (Settings → Secrets → Actions, environ
 | `STAGING_USER` | utilisateur SSH (idéalement un utilisateur de déploiement dédié, sudo limité à `sudo -u kori`) |
 | `STAGING_SSH_KEY` | clé privée **dédiée** (générée pour l'occasion, ajoutée à `authorized_keys` du serveur) |
 | `STAGING_KNOWN_HOSTS` | sortie de `ssh-keyscan -t ed25519 147.79.118.212` |
+
+Sans ces secrets, le workflow **ne déploie pas** (notice + succès no-op). Le déploiement
+**production** n’existe pas dans ce workflow : validation humaine obligatoire avant toute
+prod / merge `main` (LOT 13).
+
+Déploiement manuel Actions : *Actions → Déploiement recette → Run workflow* avec `ref=lot-01.2`
+et `verify=true` une fois les secrets en place.
 
 ## 7. Sauvegarde et restauration manuelles
 

@@ -33,17 +33,17 @@ test.describe('Permissions et isolation', () => {
     test('[SC-01-15] changement d’entreprise active', async ({ page }) => {
         await login(page, USERS.owner);
         await openMenuIfMobile(page);
-        await page.getByTestId('company-switch').selectOption({ label: 'Kori Dakar SARL' });
-        await expect(page.getByTestId('flash-success')).toContainText('Kori Dakar SARL');
+        await page.getByTestId('company-switch').selectOption({ label: 'Kori Bobo SARL' });
+        await expect(page.getByTestId('flash-success')).toContainText('Kori Bobo SARL');
         await expect(page).toHaveURL(/\/tableau-de-bord$/);
         await navigate(page, 'Caisses');
-        await expect(page.getByTestId('register-DKR-01')).toBeVisible();
+        await expect(page.getByTestId('register-BOB-01')).toBeVisible();
         await expect(page.getByTestId('register-CAISSE-01')).toHaveCount(0);
 
-        // Retour à Abidjan pour les autres tests.
+        // Retour à Ouaga pour les autres tests.
         await openMenuIfMobile(page);
-        await page.getByTestId('company-switch').selectOption({ label: 'Boutique Kori Abidjan' });
-        await expect(page.getByTestId('flash-success')).toContainText('Boutique Kori Abidjan');
+        await page.getByTestId('company-switch').selectOption({ label: 'Boutique Kori Ouaga' });
+        await expect(page.getByTestId('flash-success')).toContainText('Boutique Kori Ouaga');
         await expect(page).toHaveURL(/\/tableau-de-bord$/);
     });
 });

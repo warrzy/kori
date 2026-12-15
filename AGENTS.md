@@ -41,7 +41,8 @@ sous-agents). En cas de conflit, **CLAUDE.md** et les règles marquées **[BLOQU
 | LOOP 1 | `make verify-fast` |
 | LOOP 2 | `make verify-feature` |
 | LOOP 3 | `make verify` |
-| Recette | `make verify-server` (VPS) |
+| Recette VPS | `make verify-server` / `.\scripts\install-kori-vps.ps1` |
+| Recette Docker CI | Job GitHub « Recette Docker » — **≠** VPS réel |
 
 ### Huit loops produit (documenter l’état dans ETAT)
 
@@ -51,8 +52,8 @@ sous-agents). En cas de conflit, **CLAUDE.md** et les règles marquées **[BLOQU
 4. Mobile / responsive (+ prep Capacitor)
 5. API `/api/v1`
 6. SaaS / Super Admin
-7. Mail (sandbox, pas d’envoi réel en tests)
-8. Interop / webhooks signés
+7. Mail (Mailpit en recette VPS ; `array`/`log` en tests — pas d’envoi réel)
+8. Interop / webhooks signés (POS = simulateurs uniquement)
 
 ## Coordination multi-agents
 
