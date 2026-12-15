@@ -64,7 +64,14 @@ export async function openMenuIfMobile(page: Page): Promise<void> {
 
 export async function navigate(page: Page, label: string): Promise<void> {
     await openMenuIfMobile(page);
-    await page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: label }).click();
+    const nav = page.getByRole('navigation', { name: 'Navigation principale' });
+    await nav.getByRole('link', { name: label, exact: true }).click();
+    // Attendre la nouvelle page (lien actif dans le nouveau rendu) avant toute autre action.
+    await expect(nav.getByRole('link', { name: label, exact: true })).toHaveAttribute('aria-current', 'page');
+    const toggle = page.getByTestId('menu-toggle');
+    if (await toggle.isVisible()) {
+        await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    }
 }
 
 export function uniqueSuffix(): string {
