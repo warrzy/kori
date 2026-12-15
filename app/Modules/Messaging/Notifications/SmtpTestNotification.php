@@ -17,7 +17,7 @@ final class SmtpTestNotification extends KoriNotification
 
     protected function subject(): string
     {
-        return 'Test d\'envoi KORI';
+        return 'Test d\'envoi KORI CAISSE';
     }
 
     public function companyId(): ?int
@@ -34,7 +34,7 @@ final class SmtpTestNotification extends KoriNotification
     {
         return [
             'title' => 'Test d\'envoi réussi',
-            'intro' => ['Cet e-mail confirme que la messagerie transactionnelle de KORI fonctionne.', 'Mode : '.(app(MailSettings::class)->sandbox() ? 'bac à sable' : 'production').'.'],
+            'intro' => ['Cet e-mail confirme que la messagerie transactionnelle de KORI CAISSE fonctionne.', 'Mode : '.(app(MailSettings::class)->sandbox() ? 'bac à sable' : 'production').'.'],
         ];
     }
 }

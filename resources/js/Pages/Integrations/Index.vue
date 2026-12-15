@@ -7,7 +7,21 @@ import StatusBadge from '@/Components/ui/StatusBadge.vue';
 import TextField from '@/Components/ui/TextField.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { useFormat } from '@/composables/useFormat';
-import { ChevronDown, ChevronUp, Plug, Settings2 } from '@lucide/vue';
+import {
+    Calculator,
+    ChevronDown,
+    ChevronUp,
+    Contact,
+    Hotel,
+    Package,
+    Plug,
+    Settings2,
+    Truck,
+    Users,
+    UtensilsCrossed,
+    Wallet,
+    type LucideIcon,
+} from '@lucide/vue';
 import { router, useForm, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 
@@ -41,8 +55,11 @@ interface CatalogApp {
     name: string;
     tagline: string;
     category: string;
+    icon: LucideIcon;
     match?: RegExp;
     defaultStatus: CatalogStatus;
+    /** Si true, le statut reste toujours « Prochainement » (pas d’intégration produit affirmée). */
+    forceComingSoon?: boolean;
 }
 
 const catalog: CatalogApp[] = [
@@ -51,6 +68,7 @@ const catalog: CatalogApp[] = [
         name: 'NABA TRANS',
         tagline: 'Transport et billetterie',
         category: 'Métier',
+        icon: Truck,
         match: /naba.?trans|ecom.?trans/i,
         defaultStatus: 'coming_soon',
     },
@@ -59,22 +77,25 @@ const catalog: CatalogApp[] = [
         name: 'NABA RESTO',
         tagline: 'Restauration et commande',
         category: 'Métier',
+        icon: UtensilsCrossed,
         match: /naba.?resto|resto/i,
         defaultStatus: 'coming_soon',
     },
     {
         id: 'wagesse',
-        name: 'WAGESSE',
-        tagline: 'Paie et masse salariale',
+        name: 'WAGESSE (paie)',
+        tagline: 'Paie et masse salariale — à venir',
         category: 'RH',
-        match: /wagesse|paie/i,
+        icon: Wallet,
         defaultStatus: 'coming_soon',
+        forceComingSoon: true,
     },
     {
         id: 'stock',
         name: 'Stocks & inventaire',
         tagline: 'Articles, entrepôts, inventaires',
         category: 'Ops',
+        icon: Package,
         defaultStatus: 'coming_soon',
     },
     {
@@ -82,6 +103,7 @@ const catalog: CatalogApp[] = [
         name: 'Hôtellerie',
         tagline: 'Réception, chambres, facturation',
         category: 'Métier',
+        icon: Hotel,
         defaultStatus: 'coming_soon',
     },
     {
@@ -89,6 +111,7 @@ const catalog: CatalogApp[] = [
         name: 'Ressources humaines',
         tagline: 'Présences et collaborateurs',
         category: 'RH',
+        icon: Users,
         defaultStatus: 'coming_soon',
     },
     {
@@ -96,6 +119,7 @@ const catalog: CatalogApp[] = [
         name: 'Comptabilité',
         tagline: 'Écritures et exports comptables',
         category: 'Finance',
+        icon: Calculator,
         defaultStatus: 'coming_soon',
     },
     {
@@ -103,6 +127,7 @@ const catalog: CatalogApp[] = [
         name: 'CRM',
         tagline: 'Clients et opportunités',
         category: 'Ventes',
+        icon: Contact,
         defaultStatus: 'coming_soon',
     },
 ];
@@ -122,6 +147,9 @@ const flashSecret = computed(
 );
 
 function resolveStatus(app: CatalogApp): CatalogStatus {
+    if (app.forceComingSoon) {
+        return 'coming_soon';
+    }
     const linked = props.integrations.find((row) => app.match?.test(row.name));
     if (!linked) {
         return app.defaultStatus;
@@ -190,7 +218,7 @@ function toggleEvent(event: string): void {
     <AppLayout title="Intégrations">
         <PageHeader
             title="Intégrations"
-            subtitle="Connectez KORI à vos applications métier. Aucun détail technique n’est requis pour démarrer."
+            subtitle="Connectez KORI CAISSE à vos applications métier. Aucun détail technique n’est requis pour démarrer."
         >
             <template #actions>
                 <AppButton variant="secondary" @click="showAdvanced = !showAdvanced">
@@ -222,9 +250,9 @@ function toggleEvent(event: string): void {
             >
                 <div class="flex items-start justify-between gap-2">
                     <div
-                        class="grid size-10 place-items-center rounded-xl bg-brand-50 text-sm font-bold text-brand-800"
+                        class="grid size-10 place-items-center rounded-xl bg-brand-50 text-brand-800 ring-1 ring-brand-100"
                     >
-                        {{ app.name.slice(0, 2) }}
+                        <component :is="app.icon" class="size-5" aria-hidden="true" />
                     </div>
                     <StatusBadge
                         :tone="statusMeta(resolveStatus(app)).tone"

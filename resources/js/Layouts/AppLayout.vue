@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AppIcon from '@/Components/ui/AppIcon.vue';
+import BrandLogo from '@/Components/ui/BrandLogo.vue';
 import FlashMessages from '@/Components/ui/FlashMessages.vue';
 import type { IconName } from '@/Components/ui/icons';
 import { useNetwork } from '@/composables/useNetwork';
@@ -7,7 +8,7 @@ import { usePermissions } from '@/composables/usePermissions';
 import type { Permission } from '@/types';
 import { Bell, ChevronDown, ChevronsLeft, ChevronsRight, CircleHelp, Wifi, WifiOff } from '@lucide/vue';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import { computed, onUnmounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 
 defineProps<{ title: string }>();
 
@@ -18,6 +19,10 @@ const mobileOpen = ref(false);
 const collapsed = ref(false);
 const profileOpen = ref(false);
 const notifOpen = ref(false);
+const helpOpen = ref(false);
+const notifRoot = ref<HTMLElement | null>(null);
+const helpRoot = ref<HTMLElement | null>(null);
+const profileRoot = ref<HTMLElement | null>(null);
 
 interface NavItem {
     label: string;
@@ -152,6 +157,7 @@ const visibleGroups = computed(() =>
 const company = computed(() => page.props.auth.company);
 const user = computed(() => page.props.auth.user);
 const companies = computed(() => page.props.auth.companies);
+const canViewRegisters = computed(() => can('registers.view'));
 
 function switchCompany(event: Event): void {
     const uuid = (event.target as HTMLSelectElement).value;
@@ -166,12 +172,67 @@ function toggleGroup(id: string): void {
     openGroups.value[id] = !openGroups.value[id];
 }
 
+function closeFloatingPanels(): void {
+    notifOpen.value = false;
+    helpOpen.value = false;
+    profileOpen.value = false;
+}
+
+function toggleNotifications(): void {
+    helpOpen.value = false;
+    profileOpen.value = false;
+    notifOpen.value = !notifOpen.value;
+}
+
+function toggleHelp(): void {
+    notifOpen.value = false;
+    profileOpen.value = false;
+    helpOpen.value = !helpOpen.value;
+}
+
+function toggleProfile(): void {
+    notifOpen.value = false;
+    helpOpen.value = false;
+    profileOpen.value = !profileOpen.value;
+}
+
+function onDocumentClick(event: MouseEvent): void {
+    const target = event.target as Node | null;
+    if (!target) {
+        return;
+    }
+    if (notifOpen.value && notifRoot.value && !notifRoot.value.contains(target)) {
+        notifOpen.value = false;
+    }
+    if (helpOpen.value && helpRoot.value && !helpRoot.value.contains(target)) {
+        helpOpen.value = false;
+    }
+    if (profileOpen.value && profileRoot.value && !profileRoot.value.contains(target)) {
+        profileOpen.value = false;
+    }
+}
+
+function onDocumentKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape') {
+        closeFloatingPanels();
+    }
+}
+
 const removeNavigateListener = router.on('navigate', () => {
     mobileOpen.value = false;
-    profileOpen.value = false;
-    notifOpen.value = false;
+    closeFloatingPanels();
 });
-onUnmounted(removeNavigateListener);
+
+onMounted(() => {
+    document.addEventListener('click', onDocumentClick);
+    document.addEventListener('keydown', onDocumentKeydown);
+});
+
+onUnmounted(() => {
+    document.removeEventListener('click', onDocumentClick);
+    document.removeEventListener('keydown', onDocumentKeydown);
+    removeNavigateListener();
+});
 
 const sidebarWidth = computed(() => (collapsed.value ? 'lg:w-[4.5rem]' : 'lg:w-64'));
 const mainPad = computed(() => (collapsed.value ? 'lg:pl-[4.5rem]' : 'lg:pl-64'));
@@ -184,8 +245,8 @@ const mainPad = computed(() => (collapsed.value ? 'lg:pl-[4.5rem]' : 'lg:pl-64')
         <header
             class="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200/80 bg-white/95 px-4 py-2.5 backdrop-blur lg:hidden"
         >
-            <Link :href="route('dashboard')" class="flex items-center gap-2 font-bold text-brand-800">
-                <span class="grid size-8 place-items-center rounded-lg bg-brand-700 text-white">K</span> KORI
+            <Link :href="route('dashboard')" class="min-w-0">
+                <BrandLogo size="sm" />
             </Link>
             <button
                 type="button"
@@ -216,13 +277,11 @@ const mainPad = computed(() => (collapsed.value ? 'lg:pl-[4.5rem]' : 'lg:pl-64')
             <div class="flex h-14 items-center justify-between gap-2 border-b border-slate-100 px-3">
                 <Link
                     :href="route('dashboard')"
-                    class="flex min-w-0 items-center gap-2 font-bold text-brand-800"
+                    class="flex min-w-0 items-center"
                     :class="collapsed ? 'lg:w-full lg:justify-center' : ''"
                 >
-                    <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-700 text-sm text-white"
-                        >K</span
-                    >
-                    <span v-show="!collapsed" class="truncate lg:inline">KORI</span>
+                    <BrandLogo class="lg:hidden" size="sm" />
+                    <BrandLogo class="hidden lg:inline-flex" :variant="collapsed ? 'mark' : 'full'" size="sm" />
                 </Link>
                 <button
                     type="button"
@@ -343,39 +402,91 @@ const mainPad = computed(() => (collapsed.value ? 'lg:pl-[4.5rem]' : 'lg:pl-64')
                         {{ online ? 'En ligne' : 'Hors ligne' }}
                     </span>
 
-                    <div class="relative">
+                    <div ref="notifRoot" class="relative" @click.stop>
                         <button
                             type="button"
                             class="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-800"
                             aria-label="Notifications"
+                            :aria-expanded="notifOpen"
                             data-testid="notifications-stub"
-                            @click="notifOpen = !notifOpen"
+                            @click="toggleNotifications"
                         >
                             <Bell class="size-5" />
                         </button>
                         <div
                             v-if="notifOpen"
                             class="animate-scale-in absolute right-0 mt-2 w-72 rounded-xl bg-white p-4 text-sm shadow-lg ring-1 ring-slate-200"
+                            data-testid="notifications-panel"
+                            role="dialog"
+                            aria-label="Notifications"
                         >
                             <p class="font-semibold text-slate-900">Notifications</p>
                             <p class="mt-2 text-slate-500">Aucune notification pour le moment.</p>
+                            <p class="mt-1 text-xs text-slate-400">
+                                Les alertes apparaîtront ici lorsqu’elles seront configurées.
+                            </p>
                         </div>
                     </div>
 
-                    <a
-                        href="#aide"
-                        class="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-800"
-                        aria-label="Aide"
-                        @click.prevent
-                    >
-                        <CircleHelp class="size-5" />
-                    </a>
+                    <div ref="helpRoot" class="relative" @click.stop>
+                        <button
+                            type="button"
+                            class="rounded-lg p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+                            aria-label="Centre d'aide"
+                            :aria-expanded="helpOpen"
+                            data-testid="help-stub"
+                            @click="toggleHelp"
+                        >
+                            <CircleHelp class="size-5" />
+                        </button>
+                        <div
+                            v-if="helpOpen"
+                            class="animate-scale-in absolute right-0 mt-2 w-80 rounded-xl bg-white p-4 text-sm shadow-lg ring-1 ring-slate-200"
+                            data-testid="help-panel"
+                            role="dialog"
+                            aria-label="Centre d'aide"
+                        >
+                            <p class="font-semibold text-slate-900">Centre d'aide</p>
+                            <p class="mt-2 text-slate-500">
+                                Besoin d’un coup de main ? Accédez rapidement aux pages utiles ou contactez le support.
+                            </p>
+                            <ul class="mt-3 space-y-1">
+                                <li>
+                                    <Link
+                                        :href="route('dashboard')"
+                                        class="block rounded-lg px-2 py-1.5 text-brand-700 hover:bg-brand-50"
+                                        @click="helpOpen = false"
+                                    >
+                                        Tableau de bord
+                                    </Link>
+                                </li>
+                                <li v-if="canViewRegisters">
+                                    <Link
+                                        :href="route('cash.registers.index')"
+                                        class="block rounded-lg px-2 py-1.5 text-brand-700 hover:bg-brand-50"
+                                        @click="helpOpen = false"
+                                    >
+                                        Caisses
+                                    </Link>
+                                </li>
+                                <li>
+                                    <a
+                                        href="mailto:support@koricaisse.com"
+                                        class="block rounded-lg px-2 py-1.5 text-brand-700 hover:bg-brand-50"
+                                    >
+                                        Contacter le support
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
 
-                    <div class="relative ml-1">
+                    <div ref="profileRoot" class="relative ml-1" @click.stop>
                         <button
                             type="button"
                             class="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-slate-100"
-                            @click="profileOpen = !profileOpen"
+                            :aria-expanded="profileOpen"
+                            @click="toggleProfile"
                         >
                             <span
                                 class="grid size-7 place-items-center rounded-full bg-brand-100 text-xs font-bold text-brand-800"

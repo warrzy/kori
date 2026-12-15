@@ -10,9 +10,16 @@ import { formatMoney } from '@/composables/money';
 import { usePermissions } from '@/composables/usePermissions';
 import type { Money } from '@/types';
 import type { CashSession } from '@/types/cash';
-import { AlertTriangle, Landmark, LockOpen, Scale } from '@lucide/vue';
+import { AlertTriangle, CheckCircle2, Landmark, LockOpen, Plus, Scale, UserPlus, Wallet } from '@lucide/vue';
 import { usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
+
+interface RegisterBrief {
+    uuid: string;
+    code: string;
+    name: string;
+    open_session?: CashSession | null;
+}
 
 const props = defineProps<{
     stats: {
@@ -24,6 +31,10 @@ const props = defineProps<{
     };
     recentSessions: CashSession[];
     hasRegisters: boolean;
+    mySession?: CashSession | null;
+    myRegisters?: RegisterBrief[];
+    openSessions?: CashSession[];
+    pendingValidations?: CashSession[];
 }>();
 
 const page = usePage();
@@ -61,6 +72,34 @@ const cards = computed(() => [
         icon: AlertTriangle,
     },
 ]);
+
+const openSessionHref = computed(() => {
+    const reg = props.myRegisters?.find((r) => !r.open_session) ?? props.myRegisters?.[0];
+    return reg ? route('cash.sessions.create', reg.uuid) : route('cash.registers.index');
+});
+
+const closeSessionHref = computed(() => {
+    if (props.mySession) {
+        return route('cash.sessions.close-form', props.mySession.uuid);
+    }
+    const open = props.openSessions?.[0];
+    return open ? route('cash.sessions.close-form', open.uuid) : route('cash.sessions.index');
+});
+
+const validateHref = computed(() => {
+    const pending = props.pendingValidations?.[0];
+    return pending ? route('cash.sessions.show', pending.uuid) : route('cash.sessions.index');
+});
+
+const hasAnyQuickAction = computed(
+    () =>
+        (can('sessions.operate') && props.hasRegisters) ||
+        can('registers.view') ||
+        (can('sessions.operate') && (!!props.mySession || (props.openSessions?.length ?? 0) > 0)) ||
+        (can('sessions.validate') && props.stats.to_validate > 0) ||
+        can('members.manage') ||
+        (can('registers.manage') && !props.hasRegisters),
+);
 </script>
 
 <template>
@@ -85,7 +124,67 @@ const cards = computed(() => [
             />
         </div>
 
-        <AppCard title="Dernières sessions" class="mt-5">
+        <AppCard title="Actions rapides" class="mt-4">
+            <div class="flex flex-wrap gap-2" data-testid="quick-actions">
+                <AppButton
+                    v-if="can('sessions.operate') && hasRegisters"
+                    size="sm"
+                    :href="openSessionHref"
+                    data-testid="qa-open-session"
+                >
+                    <Wallet class="size-4" /> Ouvrir une session
+                </AppButton>
+                <AppButton
+                    v-if="can('registers.view')"
+                    size="sm"
+                    variant="secondary"
+                    :href="route('cash.registers.index')"
+                    data-testid="qa-registers"
+                >
+                    <Landmark class="size-4" /> Caisses
+                </AppButton>
+                <AppButton
+                    v-if="can('sessions.operate') && (mySession || (openSessions?.length ?? 0) > 0)"
+                    size="sm"
+                    variant="secondary"
+                    :href="closeSessionHref"
+                    data-testid="qa-close-session"
+                >
+                    <LockOpen class="size-4" /> Clôturer une session
+                </AppButton>
+                <AppButton
+                    v-if="can('sessions.validate') && stats.to_validate > 0"
+                    size="sm"
+                    variant="soft"
+                    :href="validateHref"
+                    data-testid="qa-validate"
+                >
+                    <CheckCircle2 class="size-4" /> Valider des sessions
+                </AppButton>
+                <AppButton
+                    v-if="can('members.manage')"
+                    size="sm"
+                    variant="secondary"
+                    :href="route('members.index')"
+                    data-testid="qa-add-member"
+                >
+                    <UserPlus class="size-4" /> Ajouter un collaborateur
+                </AppButton>
+                <AppButton
+                    v-if="can('registers.manage') && !hasRegisters"
+                    size="sm"
+                    :href="route('cash.registers.create')"
+                    data-testid="qa-create-register"
+                >
+                    <Plus class="size-4" /> Créer une caisse
+                </AppButton>
+                <p v-if="!hasAnyQuickAction" class="text-sm text-slate-500">
+                    Aucune action disponible pour votre rôle.
+                </p>
+            </div>
+        </AppCard>
+
+        <AppCard title="Dernières sessions" class="mt-4">
             <template #actions>
                 <AppButton v-if="recentSessions.length" variant="ghost" size="sm" :href="route('cash.sessions.index')"
                     >Toutes les sessions</AppButton
@@ -96,11 +195,42 @@ const cards = computed(() => [
                 v-else-if="!hasRegisters && can('registers.manage')"
                 icon="register"
                 title="Créez votre première caisse"
-                description="Une caisse représente un tiroir-caisse physique, rattaché à un compte de la classe 57."
+                description="Une caisse représente un tiroir-caisse physique. Commencez par en créer une pour ouvrir des sessions."
             >
                 <AppButton :href="route('cash.registers.create')">Créer une caisse</AppButton>
             </EmptyState>
+            <EmptyState
+                v-else-if="hasRegisters && can('sessions.operate')"
+                icon="session"
+                title="Aucune session pour le moment"
+                description="Ouvrez une session sur une caisse pour commencer le billetage et le suivi des écarts."
+            >
+                <AppButton :href="openSessionHref">Ouvrir une session</AppButton>
+            </EmptyState>
             <EmptyState v-else icon="session" title="Aucune session pour le moment" />
         </AppCard>
+
+        <div class="mt-4 grid gap-3 lg:grid-cols-2">
+            <div
+                class="rounded-xl border border-dashed border-slate-200 bg-slate-50/60 p-4"
+                data-testid="placeholder-indicators"
+            >
+                <p class="text-sm font-semibold text-slate-700">Indicateurs à venir</p>
+                <p class="mt-1 text-xs text-slate-500">
+                    Les graphiques et tendances s’afficheront ici dès que des mouvements de caisse seront disponibles
+                    (lots suivants). Aucune donnée fictive.
+                </p>
+            </div>
+            <div
+                class="rounded-xl border border-dashed border-slate-200 bg-slate-50/60 p-4"
+                data-testid="placeholder-alerts"
+            >
+                <p class="text-sm font-semibold text-slate-700">Alertes métier</p>
+                <p class="mt-1 text-xs text-slate-500">
+                    Les alertes (écarts récurrents, sessions non validées, etc.) apparaîtront ici lorsqu’elles seront
+                    calculées côté serveur.
+                </p>
+            </div>
+        </div>
     </AppLayout>
 </template>

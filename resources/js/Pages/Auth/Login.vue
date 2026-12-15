@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AppButton from '@/Components/ui/AppButton.vue';
+import BrandLogo from '@/Components/ui/BrandLogo.vue';
 import TextField from '@/Components/ui/TextField.vue';
 import GuestLayout from '@/Layouts/GuestLayout.vue';
 import { Building2, ShieldCheck, Wallet } from '@lucide/vue';
@@ -8,6 +9,7 @@ import { Link, useForm } from '@inertiajs/vue3';
 defineProps<{ status?: string | null }>();
 
 const form = useForm({ email: '', password: '', remember: false });
+const year = new Date().getFullYear();
 
 function submit(): void {
     form.post(route('login.store'), { onFinish: () => form.reset('password') });
@@ -22,13 +24,7 @@ function submit(): void {
                 class="kori-mesh relative hidden overflow-hidden text-white lg:flex lg:flex-col lg:justify-between lg:p-12 xl:p-16"
             >
                 <div class="relative z-10">
-                    <div class="flex items-center gap-3 text-2xl font-bold tracking-tight">
-                        <span class="grid size-11 place-items-center rounded-xl bg-white/15 text-lg backdrop-blur"
-                            >K</span
-                        >
-                        KORI
-                    </div>
-                    <p class="mt-2 text-sm font-medium text-brand-100/90">Gestion de caisse</p>
+                    <BrandLogo size="lg" tone="white" show-tagline />
                 </div>
 
                 <div class="animate-slide-up relative z-10 max-w-lg">
@@ -58,21 +54,14 @@ function submit(): void {
                     </ul>
                 </div>
 
-                <p class="relative z-10 text-xs text-brand-100/70">© {{ new Date().getFullYear() }} KORI</p>
+                <p class="relative z-10 text-xs text-brand-100/70">© {{ year }} KORI CAISSE</p>
             </aside>
 
             <!-- Form first on mobile -->
             <main class="flex flex-col justify-center bg-surface px-4 py-10 sm:px-8 lg:px-12 xl:px-20">
                 <div class="animate-fade-in mx-auto w-full max-w-md">
-                    <div class="mb-8 flex items-center gap-2.5 lg:hidden">
-                        <span
-                            class="grid size-10 place-items-center rounded-xl bg-brand-700 text-lg font-bold text-white"
-                            >K</span
-                        >
-                        <div>
-                            <p class="text-lg font-bold text-brand-800">KORI</p>
-                            <p class="text-xs text-slate-500">Gestion de caisse</p>
-                        </div>
+                    <div class="mb-8 lg:hidden">
+                        <BrandLogo size="md" tone="brand" show-tagline />
                     </div>
 
                     <h2 class="text-2xl font-bold tracking-tight text-slate-900">Connexion</h2>
@@ -145,6 +134,7 @@ function submit(): void {
                     <p class="mt-8 text-center text-xs text-slate-500 lg:hidden">
                         Une solution conçue pour les entreprises de l'espace OHADA.
                     </p>
+                    <p class="mt-2 text-center text-xs text-slate-400 lg:hidden">© {{ year }} KORI CAISSE</p>
                 </div>
             </main>
         </div>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import AppIcon from '@/Components/ui/AppIcon.vue';
+import BrandLogo from '@/Components/ui/BrandLogo.vue';
 import FlashMessages from '@/Components/ui/FlashMessages.vue';
 import type { IconName } from '@/Components/ui/icons';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
@@ -45,9 +46,9 @@ onUnmounted(removeNavigateListener);
         <header
             class="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 bg-white px-4 py-3 lg:hidden"
         >
-            <Link :href="route('platform.dashboard')" class="flex items-center gap-2 font-bold text-brand-800">
-                <span class="grid size-8 place-items-center rounded-lg bg-slate-800 text-white">P</span>
-                Plateforme
+            <Link :href="route('platform.dashboard')" class="flex min-w-0 items-center gap-2 font-bold text-brand-800">
+                <BrandLogo variant="mark" size="sm" />
+                <span class="truncate text-sm">KORI CAISSE · Plateforme</span>
             </Link>
             <button
                 type="button"
@@ -73,9 +74,9 @@ onUnmounted(removeNavigateListener);
             class="fixed inset-y-0 left-0 z-40 flex w-72 flex-col border-r border-slate-200 bg-white transition-transform lg:translate-x-0"
             :class="mobileOpen ? 'translate-x-0' : '-translate-x-full'"
         >
-            <div class="hidden items-center gap-2 px-6 py-5 text-lg font-bold text-slate-900 lg:flex">
-                <span class="grid size-9 place-items-center rounded-lg bg-slate-800 text-white">P</span>
-                KORI Plateforme
+            <div class="hidden items-center gap-2 px-6 py-5 lg:flex">
+                <BrandLogo variant="mark" size="sm" />
+                <span class="text-sm font-bold text-slate-900">KORI CAISSE · Plateforme</span>
             </div>
 
             <p

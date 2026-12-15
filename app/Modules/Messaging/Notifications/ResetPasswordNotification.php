@@ -20,7 +20,7 @@ final class ResetPasswordNotification extends KoriNotification
 
     protected function subject(): string
     {
-        return 'Réinitialisation de votre mot de passe KORI';
+        return 'Réinitialisation de votre mot de passe KORI CAISSE';
     }
 
     protected function content(object $notifiable): array

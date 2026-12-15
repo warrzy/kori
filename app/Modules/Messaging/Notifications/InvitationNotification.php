@@ -15,7 +15,7 @@ final class InvitationNotification extends KoriNotification
 
     protected function subject(): string
     {
-        return 'Invitation à rejoindre '.$this->companyName.' sur KORI';
+        return 'Invitation à rejoindre '.$this->companyName.' sur KORI CAISSE';
     }
 
     public function companyId(): int
@@ -31,7 +31,7 @@ final class InvitationNotification extends KoriNotification
     protected function content(object $notifiable): array
     {
         return [
-            'title' => 'Vous êtes invité(e) sur KORI',
+            'title' => 'Vous êtes invité(e) sur KORI CAISSE',
             'intro' => [$this->inviterName.' vous invite à rejoindre « '.$this->companyName.' » en tant que '.mb_strtolower($this->roleLabel).'.'],
             'action' => ['label' => 'Accepter l\'invitation', 'url' => route('invitations.show', $this->token)],
             'outro' => ['Ce lien est personnel et expire dans 7 jours.'],

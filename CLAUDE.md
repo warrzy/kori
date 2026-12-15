@@ -6,8 +6,11 @@ ponctuelle, demander confirmation avant d'enfreindre une règle marquée **[BLOQ
 
 ## 1. Le produit
 
-KORI est un SaaS de **gestion de caisse** pour les entreprises d'Afrique de
-l'Ouest et Centrale, conforme au référentiel **OHADA / SYSCOHADA révisé**.
+**KORI CAISSE** est un SaaS de **gestion de caisse** pour les entreprises d'Afrique de
+l'Ouest et Centrale, conçu pour l'espace **OHADA** (référentiel SYSCOHADA révisé
+visé aux lots comptables). Nom affiché : **KORI CAISSE**. Design system émeraude
+(`#0F766E` / `#115E59` / `#CCFBF1`, fond `#F8FAFC`, Plus Jakarta Sans, Lucide) —
+à conserver. Logo centralisé : `resources/js/Components/ui/BrandLogo.vue`.
 Il évoluera vers la gestion commerciale, la comptabilité SYSCOHADA, le Mobile
 Money, les stocks et le fonctionnement hors connexion (voir `docs/LOTS.md`).
 
@@ -118,6 +121,11 @@ fichier PHP/TS/Vue modifié.
 - Playwright complet
 - Contrôle de couverture des scénarios (`scripts/check-scenarios.mjs`)
 
+### LOOP 9 — UI/UX visuelle
+`make verify-ui` (Windows : `.\scripts\kori.ps1 verify-ui`)
+- Tokens design (émeraude, Plus Jakarta Sans), ESLint, Prettier, `vue-tsc`, Vitest
+- Playwright UI (dont captures LOT 01.3)
+
 ### En cas d'erreur
 1. Lire l'erreur complète, reproduire localement.
 2. Identifier la **cause racine** (pas le symptôme).
@@ -136,6 +144,7 @@ fichier PHP/TS/Vue modifié.
 | `make verify-fast` | LOOP 1 |
 | `make verify-feature` | LOOP 2 |
 | `make verify` | LOOP 3 |
+| `make verify-ui` | LOOP 9 — UI/UX (tokens, lint front, e2e) |
 | `make test` | Tests backend + e2e |
 | `make lint` | Pint + PHPStan + ESLint + vue-tsc |
 | `make build` | Build de production |

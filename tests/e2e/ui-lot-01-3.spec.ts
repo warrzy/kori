@@ -19,6 +19,7 @@ test.describe('UI LOT 01.3 @ui', () => {
         await expect(page.getByRole('heading', { name: 'Connexion' })).toBeVisible();
         await expect(page.getByText(/espace OHADA/i).first()).toBeVisible();
         await expect(page.getByText(/SYSCOHADA/i)).toHaveCount(0);
+        await expect(page.getByText('KORI CAISSE').first()).toBeVisible();
         await expect(page.getByTestId('toggle-password')).toBeVisible();
         await page.screenshot({ path: path.join(OUT, 'login-desktop.png'), fullPage: true });
 

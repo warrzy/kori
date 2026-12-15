@@ -1,6 +1,6 @@
 {
   "appId": "ci.kori.app",
-  "appName": "KORI",
+  "appName": "KORI CAISSE",
   "webDir": "public/build",
   "server": {
     "androidScheme": "https"
