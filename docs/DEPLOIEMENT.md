@@ -177,3 +177,22 @@ gunzip -c backups/<fichier>.sql.gz | docker compose -p kori -f docker-compose.st
 | Erreur 500 | `make logs ERRORS=1` (logs Laravel `storage/logs` + stderr) |
 | Migrations | `docker compose -p kori ... exec kori-app php artisan migrate:status` |
 | Port occupé | modifier `KORI_HTTP_PORT` dans `.env`, puis `make deploy-staging` |
+| Playwright VPS rouge | Relancer **uniquement** e2e (voir ci-dessous). Causes fréquentes : cookies HTTPS hérités (corrigé via `SESSION_SECURE_COOKIE=false` sur `kori-e2e-server`), `/dev/shm` trop petit (corrigé via `shm_size: 1gb`), serveur e2e pas prêt |
+
+### Relancer Playwright seul (VPS, bases `kori_e2e` uniquement)
+
+```bash
+cd /var/www/kori
+sudo -u kori -H bash -lc '
+  set -euo pipefail
+  source deploy/lib.sh
+  kc --profile e2e run --rm kori-e2e-server php artisan kori:e2e-reset
+  kc --profile e2e up -d kori-e2e-server
+  wait_e2e_healthy
+  kc --profile e2e run --rm kori-playwright
+  kc --profile e2e stop kori-e2e-server
+  kc --profile e2e rm -f kori-e2e-server
+'
+```
+
+Puis validation complète : `sudo -u kori -H bash deploy/verify-server.sh`

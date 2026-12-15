@@ -49,7 +49,8 @@ services:
     depends_on: [kori-app]
 
   kori-postgres:
-    image: postgres:16-alpine
+    # Miroir ECR public : évite les challenges Cloudflare Docker Hub en CI Recette.
+    image: public.ecr.aws/docker/library/postgres:16-alpine
     container_name: kori-postgres
     restart: unless-stopped
     networks: [kori-net]
@@ -97,6 +98,8 @@ services:
       - kori-mailpit:/data
 
   # Profil « e2e » : application dédiée à la base kori_e2e + Playwright, sans toucher la recette.
+  # Isole explicitement les cookies/URL du .env préprod HTTPS (SESSION_SECURE_COOKIE=true casse
+  # l’auth Playwright sur http://kori-e2e-server:8000).
   kori-e2e-server:
     <<: *app
     container_name: kori-e2e-server
@@ -104,11 +107,27 @@ services:
     environment:
       DB_DATABASE: kori_e2e
       APP_URL: http://kori-e2e-server:8000
+      APP_ENV: staging
       SESSION_DRIVER: database
+      SESSION_SECURE_COOKIE: "false"
+      SESSION_DOMAIN: ""
       CACHE_STORE: database
       QUEUE_CONNECTION: sync
       MAIL_MAILER: log
       KORI_DEMO_PASSWORD: Kori2026!
+    # Pas de curl dans l’image app : sonde PHP (allow_url_fopen actif par défaut).
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "php",
+          "-r",
+          "exit(@file_get_contents('http://127.0.0.1:8000/up')===false?1:0);",
+        ]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+      start_period: 5s
     command: ["php", "artisan", "serve", "--host=0.0.0.0", "--port=8000", "--no-reload"]
 
   kori-playwright:
@@ -117,13 +136,19 @@ services:
     profiles: ["e2e"]
     networks: [kori-net]
     working_dir: /work
+    # Chromium en Docker : /dev/shm par défaut (64 Mo) provoque des crashs sur VPS contraint.
+    shm_size: "1gb"
     volumes:
       - ./:/work
     environment:
       E2E_BASE_URL: http://kori-e2e-server:8000
       CI: "1"
-    command: ["bash", "-c", "npm ci --no-audit --no-fund && npx playwright test"]
-    depends_on: [kori-e2e-server]
+      # Navigateurs déjà fournis par l’image mcr.microsoft.com/playwright:v1.66.0-noble.
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+    command: ["bash", "-c", "npm ci --no-audit --no-fund && npx playwright test --reporter=list,html"]
+    depends_on:
+      kori-e2e-server:
+        condition: service_healthy
 
 networks:
   kori-net:

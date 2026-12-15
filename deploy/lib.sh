@@ -28,3 +28,19 @@ wait_healthy() {
     done
     return 1
 }
+
+# Attend que kori-e2e-server réponde sur /up (réseau Docker interne, HTTP).
+wait_e2e_healthy() {
+    local i
+    for i in $(seq 1 40); do
+        if kc --profile e2e exec -T kori-e2e-server \
+            php -r "exit(@file_get_contents('http://127.0.0.1:8000/up')===false?1:0);" \
+            >/dev/null 2>&1; then
+            return 0
+        fi
+        sleep 2
+    done
+    log "kori-e2e-server n'a pas répondu sur /up"
+    kc --profile e2e logs --tail=80 --no-color kori-e2e-server 2>/dev/null || true
+    return 1
+}

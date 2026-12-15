@@ -18,13 +18,22 @@ export default defineConfig({
     forbidOnly: !!process.env.CI,
     // Pas de relance automatique : un test instable doit être corrigé, pas masqué.
     retries: 0,
-    reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : [['list'], ['html', { open: 'never' }]],
+    // En conteneur VPS (E2E_BASE_URL), le reporter « github » n’apporte rien : list + html.
+    reporter: externalBaseUrl
+        ? [['list'], ['html', { open: 'never' }]]
+        : process.env.CI
+          ? [['github'], ['html', { open: 'never' }]]
+          : [['list'], ['html', { open: 'never' }]],
     use: {
         baseURL: externalBaseUrl ?? `http://127.0.0.1:${port}`,
         locale: 'fr-FR',
         timezoneId: 'Africa/Abidjan',
         trace: 'retain-on-failure',
         screenshot: 'only-on-failure',
+        // Conteneur Docker : secours si /dev/shm reste trop petit malgré shm_size.
+        ...(externalBaseUrl
+            ? { launchOptions: { args: ['--disable-dev-shm-usage'] } }
+            : {}),
     },
     projects: [
         { name: 'desktop', use: { ...devices['Desktop Chrome'], channel, viewport: { width: 1280, height: 800 } } },
