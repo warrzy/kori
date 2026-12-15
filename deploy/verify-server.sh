@@ -25,7 +25,17 @@ if [ "$quick" -eq 0 ]; then
     step "Pest complet (kori_test)" in_app_test php artisan test --compact --display-warnings
     step "Réinitialisation e2e (kori_e2e)" kc --profile e2e run --rm kori-e2e-server php artisan kori:e2e-reset
     kc --profile e2e up -d kori-e2e-server
-    step "Playwright desktop/tablette/mobile" kc --profile e2e run --rm kori-playwright
+    step "Serveur e2e prêt (/up)" wait_e2e_healthy
+    # step() masque le code de sortie (set -e) : on journalise les diagnostics ici.
+    log "▶ Playwright desktop/tablette/mobile"
+    if kc --profile e2e run --rm kori-playwright; then
+        results+=("✓ Playwright desktop/tablette/mobile")
+    else
+        results+=("✗ Playwright desktop/tablette/mobile")
+        log "Diagnostics Playwright (e2e) :"
+        kc --profile e2e logs --tail=120 --no-color kori-e2e-server 2>/dev/null || true
+        find test-results -name error-context.md -exec sh -c 'echo "== $1"; cat "$1"' _ {} \; 2>/dev/null || true
+    fi
     kc --profile e2e stop kori-e2e-server >/dev/null; kc --profile e2e rm -f kori-e2e-server >/dev/null
 fi
 step "Aucune erreur Laravel/Docker (24 h)" bash -c "! docker compose -p kori -f $COMPOSE_FILE logs --since 24h --no-color kori-app kori-worker kori-nginx 2>&1 | grep -Eq '\\.(ERROR|CRITICAL)|PHP Fatal'"
