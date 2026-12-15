@@ -32,6 +32,11 @@ class UserFactory extends Factory
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
+            // Attributs SaaS (LOT 01.2) : présents en mémoire sous Model::shouldBeStrict (actingAs ne recharge pas).
+            'is_platform_admin' => false,
+            'marketing_consent_at' => null,
+            'two_factor_secret' => null,
+            'two_factor_confirmed_at' => null,
         ];
     }
 

@@ -32,7 +32,9 @@ final class PlanLimits implements PlanGuard
 
     public function effectivePlan(Company $company): ?Plan
     {
-        return $this->currentSubscription($company)?->plan ?? self::defaultPlan();
+        $subscription = $this->currentSubscription($company);
+
+        return $subscription !== null ? $subscription->plan : self::defaultPlan();
     }
 
     public static function defaultPlan(): ?Plan

@@ -6,8 +6,9 @@ du produit** avant le démarrage du suivant. Les scénarios détaillés sont dan
 
 | Lot | Titre | Dépend de | Statut |
 |---|---|---|---|
-| 01 | Socle technique, caisses et sessions | — | Vert en CI ; recette VPS à exécuter |
-| 02 | Mouvements de caisse et brouillard | 01 | À faire |
+| 01 (01.1) | Socle technique, caisses et sessions | — | Vert en CI ; recette VPS à exécuter |
+| 01.2 | Plateforme SaaS, API, SMTP, PWA prep, POS, intégrations | 01 | En cours (`lot-01.2`) |
+| 02 | Mouvements de caisse et brouillard | 01 | À faire — **ne pas démarrer** avant validation 01 / 01.2 |
 | 03 | Référentiels commerciaux (tiers, articles, taxes) | 01 | À faire |
 | 04 | Ventes, facturation et encaissements | 02, 03 | À faire |
 | 05 | Achats, dépenses et décaissements | 02, 03 | À faire |
@@ -64,6 +65,27 @@ automatiquement, et livrer la gestion des caisses et des sessions de caisse.
   `client_reference` sur l'ouverture de session (LOT 11 hors connexion).
 - Compte comptable SYSCOHADA porté par chaque caisse (LOT 09).
 - Registre de modules activables par configuration (LOT 12 : par abonnement).
+
+---
+
+## LOT 01.2 — Plateforme SaaS, API, messagerie, mobile prep, POS, intégrations
+
+**Objectif.** Anticiper les fondations plateforme (souvent placées aux lots 11–13) **sans**
+démarrer le métier LOT 02 : Super Admin, abonnements/limites, API REST, SMTP architecture,
+PWA/Capacitor-ready, POS simulateurs, contrats d'intégration.
+
+**Périmètre**
+- Super Admin `/super-admin` + TOTP (module `Platform`).
+- Offres / abonnements / limites (module `Billing`) — pas de PSP réel.
+- API `/api/v1` Sanctum, idempotence, mêmes Actions que le web.
+- Messagerie transactionnelle + sandbox SMTP (module `Messaging`).
+- PWA minimale (manifest, SW statique, offline.html) + `capacitor.config.json`.
+- Fondations POS + simulateurs (module `Hardware`) — sans compatibilité hardware réelle.
+- Intégrations webhooks signés `/admin/integrations` (module `Integrations`) — sans modifier les autres dépôts.
+
+**Hors périmètre** : mouvements de caisse (02), sync hors ligne complète (11), multi-sites avancé (12), SMTP production / durcissement (13).
+
+**Docs** : `docs/API.md`, `SAAS.md`, `SMTP.md`, `POS_HARDWARE.md`, `MOBILE.md`, `INTEGRATIONS.md`, `AGENTS.md`.
 
 ---
 

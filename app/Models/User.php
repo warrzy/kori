@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-use App\Modules\Tenancy\Models\Company;
-use App\Modules\Tenancy\Models\Membership;
 use App\Modules\Identity\Models\UserDevice;
 use App\Modules\Messaging\Notifications\ResetPasswordNotification;
 use App\Modules\Messaging\Notifications\VerifyEmailNotification;
+use App\Modules\Tenancy\Models\Company;
+use App\Modules\Tenancy\Models\Membership;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -17,8 +17,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Laravel\Sanctum\HasApiTokens;
 use Illuminate\Support\Carbon;
+use Laravel\Sanctum\HasApiTokens;
 
 /**
  * Utilisateur global. Son rôle dépend de l'entreprise (Membership).

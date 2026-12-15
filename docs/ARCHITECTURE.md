@@ -23,6 +23,12 @@ permettront d'extraire un module si nécessaire.
 | `Cash` | Caisses, affectations, sessions, billetage | 01 |
 | `Dashboard` | Tableau de bord | 01 |
 | `Audit` | Consultation du journal d'audit | 01 |
+| `Billing` | Offres, abonnements, limites | 01.2 |
+| `Platform` | Super Admin `/super-admin` | 01.2 |
+| `Messaging` | E-mails transactionnels, SMTP | 01.2 |
+| `Hardware` | Fondations POS et simulateurs | 01.2 |
+| `Integrations` | Webhooks signés | 01.2 |
+| `Marketing` | Consentement / MailerLite | 01.2 |
 | `CashMovements` | Encaissements / décaissements | 02 |
 | `Sales`, `Purchases` | Gestion commerciale | 03–05 |
 | `Inventory` | Stocks | 06 |

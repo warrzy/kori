@@ -122,7 +122,7 @@ final class TenancyApiController extends Controller
         return ApiResponse::item(array_map(fn (Role $r) => [
             'value' => $r->value,
             'label' => $r->label(),
-            'permissions' => array_values(array_map(fn (Permission $p) => $p->value, $r->permissions())),
+            'permissions' => array_map(fn (Permission $p) => $p->value, $r->permissions()),
         ], Role::cases()), meta: ['permissions' => array_map(fn (Permission $p) => $p->value, Permission::cases())]);
     }
 

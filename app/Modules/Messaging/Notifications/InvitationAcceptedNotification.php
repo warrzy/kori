@@ -18,12 +18,12 @@ final class InvitationAcceptedNotification extends KoriNotification
         return $this->memberName.' a rejoint '.$this->companyName;
     }
 
-    public function companyId(): ?int
+    public function companyId(): int
     {
         return $this->companyIdValue;
     }
 
-    protected function dedupBase(): ?string
+    protected function dedupBase(): string
     {
         return 'accepted:'.$this->invitationUuid;
     }

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Messaging\Notifications;
 
+use App\Modules\Messaging\Services\MailSettings;
+
 final class SmtpTestNotification extends KoriNotification
 {
     public function __construct() {}
@@ -32,7 +34,7 @@ final class SmtpTestNotification extends KoriNotification
     {
         return [
             'title' => 'Test d\'envoi réussi',
-            'intro' => ['Cet e-mail confirme que la messagerie transactionnelle de KORI fonctionne.', 'Mode : '.(app(\App\Modules\Messaging\Services\MailSettings::class)->sandbox() ? 'bac à sable' : 'production').'.'],
+            'intro' => ['Cet e-mail confirme que la messagerie transactionnelle de KORI fonctionne.', 'Mode : '.(app(MailSettings::class)->sandbox() ? 'bac à sable' : 'production').'.'],
         ];
     }
 }

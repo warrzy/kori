@@ -1,0 +1,314 @@
+<script setup lang="ts">
+import AppButton from '@/Components/ui/AppButton.vue';
+import AppCard from '@/Components/ui/AppCard.vue';
+import AppPagination from '@/Components/ui/AppPagination.vue';
+import EmptyState from '@/Components/ui/EmptyState.vue';
+import PageHeader from '@/Components/ui/PageHeader.vue';
+import SelectField from '@/Components/ui/SelectField.vue';
+import StatusBadge from '@/Components/ui/StatusBadge.vue';
+import TextField from '@/Components/ui/TextField.vue';
+import PlatformLayout from '@/Layouts/PlatformLayout.vue';
+import { useFormat } from '@/composables/useFormat';
+import type { Paginated } from '@/types';
+import { router, useForm } from '@inertiajs/vue3';
+import { watch } from 'vue';
+
+interface MailSettings {
+    enabled: boolean;
+    sandbox: boolean;
+    provider: string;
+    host: string;
+    port: number;
+    encryption: string;
+    from_address: string;
+    from_name: string;
+    username: string;
+    password_set: boolean;
+    updated_at: string | null;
+}
+
+interface ProviderOption {
+    value: string;
+    label: string;
+    host: string;
+    port: number;
+    encryption: string;
+}
+
+interface MailLogRow {
+    uuid: string;
+    type: string;
+    type_label: string;
+    recipient: string;
+    subject: string;
+    status: string;
+    sandbox: boolean;
+    error: string | null;
+    attempts: number;
+    created_at: string;
+    sent_at: string | null;
+    failed_at: string | null;
+}
+
+interface NotifType {
+    type: string;
+    label: string;
+    status: string;
+    configurable: boolean;
+}
+
+const props = defineProps<{
+    settings: MailSettings;
+    providers: ProviderOption[];
+    allowedHosts: string[];
+    logs: Paginated<MailLogRow>;
+    stats: { sent_24h: number; failed_24h: number; queued: number };
+    failedJobs: number;
+    filters: { status: string | null };
+    types: NotifType[];
+}>();
+
+const { dateTime } = useFormat();
+
+const form = useForm({
+    enabled: props.settings.enabled,
+    sandbox: props.settings.sandbox,
+    provider: props.settings.provider,
+    host: props.settings.host,
+    port: String(props.settings.port),
+    encryption: props.settings.encryption,
+    from_address: props.settings.from_address,
+    from_name: props.settings.from_name,
+    username: props.settings.username,
+    password: '',
+});
+
+watch(
+    () => form.provider,
+    (value) => {
+        const provider = props.providers.find((p) => p.value === value);
+        if (!provider) return;
+        form.host = provider.host;
+        form.port = String(provider.port);
+        form.encryption = provider.encryption;
+    },
+);
+
+function save(): void {
+    form.transform((data) => ({
+        ...data,
+        port: Number(data.port),
+        password: data.password || null,
+    })).put(route('platform.emails.update'), {
+        preserveScroll: true,
+        onSuccess: () => form.reset('password'),
+    });
+}
+
+function filterStatus(event: Event): void {
+    const status = (event.target as HTMLSelectElement).value || undefined;
+    router.get(route('platform.emails'), { status }, { preserveState: true, replace: true });
+}
+
+function statusTone(status: string): 'success' | 'warning' | 'danger' | 'neutral' | 'info' {
+    if (status === 'sent') return 'success';
+    if (status === 'queued') return 'info';
+    if (status === 'failed') return 'danger';
+    if (status === 'skipped') return 'neutral';
+    return 'warning';
+}
+</script>
+
+<template>
+    <PlatformLayout title="Messagerie">
+        <PageHeader title="Messagerie" subtitle="SMTP transactionnel — le mot de passe n’est jamais réaffiché." />
+
+        <div class="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <div class="rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
+                <p class="text-xs text-slate-500">Envoyés (24 h)</p>
+                <p class="mt-1 text-xl font-bold tabular">{{ stats.sent_24h }}</p>
+            </div>
+            <div class="rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
+                <p class="text-xs text-slate-500">Échecs (24 h)</p>
+                <p class="mt-1 text-xl font-bold tabular">{{ stats.failed_24h }}</p>
+            </div>
+            <div class="rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
+                <p class="text-xs text-slate-500">En file</p>
+                <p class="mt-1 text-xl font-bold tabular">{{ stats.queued }}</p>
+            </div>
+            <div class="rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
+                <p class="text-xs text-slate-500">Jobs en échec</p>
+                <p class="mt-1 text-xl font-bold tabular">{{ failedJobs }}</p>
+            </div>
+        </div>
+
+        <div class="grid gap-6 lg:grid-cols-2">
+            <AppCard title="Réglages SMTP">
+                <form class="space-y-4" novalidate @submit.prevent="save">
+                    <div class="flex flex-wrap gap-4 text-sm">
+                        <label class="flex items-center gap-2 text-slate-700">
+                            <input
+                                v-model="form.enabled"
+                                type="checkbox"
+                                class="rounded border-slate-300 text-brand-700"
+                            />
+                            Envoi activé
+                        </label>
+                        <label class="flex items-center gap-2 text-slate-700">
+                            <input
+                                v-model="form.sandbox"
+                                type="checkbox"
+                                class="rounded border-slate-300 text-brand-700"
+                            />
+                            Bac à sable
+                        </label>
+                    </div>
+                    <SelectField
+                        id="provider"
+                        v-model="form.provider"
+                        label="Fournisseur"
+                        required
+                        :options="providers.map((p) => ({ value: p.value, label: p.label }))"
+                        :error="form.errors.provider"
+                    />
+                    <TextField
+                        id="host"
+                        v-model="form.host"
+                        label="Serveur"
+                        required
+                        :error="form.errors.host"
+                        :hint="`Hôtes autorisés : ${allowedHosts.join(', ')}`"
+                    />
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <SelectField
+                            id="port"
+                            v-model="form.port"
+                            label="Port"
+                            required
+                            :options="[
+                                { value: '25', label: '25' },
+                                { value: '465', label: '465' },
+                                { value: '587', label: '587' },
+                                { value: '1025', label: '1025' },
+                                { value: '2525', label: '2525' },
+                            ]"
+                            :error="form.errors.port"
+                        />
+                        <SelectField
+                            id="encryption"
+                            v-model="form.encryption"
+                            label="Chiffrement"
+                            required
+                            :options="[
+                                { value: 'smtps', label: 'SMTPS' },
+                                { value: 'tls', label: 'TLS' },
+                                { value: 'none', label: 'Aucun' },
+                            ]"
+                            :error="form.errors.encryption"
+                        />
+                    </div>
+                    <TextField
+                        id="from_address"
+                        v-model="form.from_address"
+                        label="Adresse d’expédition"
+                        type="email"
+                        required
+                        :error="form.errors.from_address"
+                    />
+                    <TextField
+                        id="from_name"
+                        v-model="form.from_name"
+                        label="Nom d’expédition"
+                        required
+                        :error="form.errors.from_name"
+                    />
+                    <TextField
+                        id="username"
+                        v-model="form.username"
+                        label="Identifiant"
+                        :error="form.errors.username"
+                    />
+                    <TextField
+                        id="password"
+                        v-model="form.password"
+                        label="Mot de passe"
+                        type="password"
+                        autocomplete="new-password"
+                        :hint="
+                            settings.password_set
+                                ? 'Laisser vide pour conserver le mot de passe actuel.'
+                                : 'Aucun mot de passe enregistré.'
+                        "
+                        :error="form.errors.password"
+                    />
+                    <div class="flex flex-wrap gap-2">
+                        <AppButton type="submit" :loading="form.processing">Enregistrer</AppButton>
+                        <AppButton
+                            variant="secondary"
+                            :disabled="form.processing"
+                            @click="router.post(route('platform.emails.test-connection'), {}, { preserveScroll: true })"
+                            >Tester la connexion</AppButton
+                        >
+                        <AppButton
+                            variant="secondary"
+                            :disabled="form.processing"
+                            @click="router.post(route('platform.emails.test-send'), {}, { preserveScroll: true })"
+                            >Envoyer un test</AppButton
+                        >
+                    </div>
+                </form>
+            </AppCard>
+
+            <AppCard title="Types de notification">
+                <ul class="divide-y divide-slate-100">
+                    <li v-for="t in types" :key="t.type" class="flex items-center justify-between gap-3 py-3">
+                        <div>
+                            <p class="text-sm font-medium text-slate-900">{{ t.label }}</p>
+                            <p class="text-xs text-slate-500">{{ t.type }}</p>
+                        </div>
+                        <StatusBadge tone="neutral" :label="t.status" />
+                    </li>
+                </ul>
+            </AppCard>
+        </div>
+
+        <AppCard title="Journal d’envoi" class="mt-6">
+            <template #actions>
+                <label for="mail-status" class="sr-only">Filtrer par statut</label>
+                <select
+                    id="mail-status"
+                    :value="filters.status ?? ''"
+                    class="rounded-lg border-slate-300 text-sm focus:border-brand-600 focus:ring-brand-600"
+                    @change="filterStatus"
+                >
+                    <option value="">Tous les statuts</option>
+                    <option value="queued">En file</option>
+                    <option value="sent">Envoyés</option>
+                    <option value="failed">Échecs</option>
+                    <option value="skipped">Ignorés</option>
+                </select>
+            </template>
+            <EmptyState v-if="!logs.data.length" icon="audit" title="Aucun e-mail journalisé" />
+            <ul v-else class="divide-y divide-slate-100">
+                <li
+                    v-for="log in logs.data"
+                    :key="log.uuid"
+                    class="flex flex-col gap-2 py-3 sm:flex-row sm:justify-between"
+                >
+                    <div class="min-w-0">
+                        <p class="text-sm font-medium text-slate-900">{{ log.subject }}</p>
+                        <p class="truncate text-sm text-slate-500">
+                            {{ log.type_label }} · {{ log.recipient }} · {{ dateTime(log.created_at) }}
+                        </p>
+                        <p v-if="log.error" class="mt-1 text-xs text-red-700">{{ log.error }}</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                        <StatusBadge :tone="statusTone(log.status)" :label="log.status" />
+                        <StatusBadge v-if="log.sandbox" tone="warning" label="Bac à sable" />
+                    </div>
+                </li>
+            </ul>
+            <AppPagination :links="logs.links" :from="logs.from" :to="logs.to" :total="logs.total" />
+        </AppCard>
+    </PlatformLayout>
+</template>

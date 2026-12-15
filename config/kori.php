@@ -8,6 +8,7 @@ use App\Modules\Core\Providers\CoreServiceProvider;
 use App\Modules\Dashboard\Providers\DashboardServiceProvider;
 use App\Modules\Hardware\Providers\HardwareServiceProvider;
 use App\Modules\Identity\Providers\IdentityServiceProvider;
+use App\Modules\Integrations\Providers\IntegrationsServiceProvider;
 use App\Modules\Marketing\Providers\MarketingServiceProvider;
 use App\Modules\Messaging\Providers\MessagingServiceProvider;
 use App\Modules\Platform\Providers\PlatformServiceProvider;
@@ -35,6 +36,7 @@ return [
         'messaging' => ['provider' => MessagingServiceProvider::class, 'lot' => '01.2', 'enabled' => true, 'routes' => false],
         'marketing' => ['provider' => MarketingServiceProvider::class, 'lot' => '01.2', 'enabled' => true, 'routes' => false],
         'hardware' => ['provider' => HardwareServiceProvider::class, 'lot' => '01.2', 'enabled' => true, 'routes' => true],
+        'integrations' => ['provider' => IntegrationsServiceProvider::class, 'lot' => '01.2', 'enabled' => true, 'routes' => true],
         // Super Admin : routes propres (/super-admin, hors groupe « company »), chargées par son provider.
         'platform' => ['provider' => PlatformServiceProvider::class, 'lot' => '01.2', 'enabled' => true, 'routes' => false],
         // 'cash_movements' => LOT 02, 'sales' => LOT 04, 'mobile_money' => LOT 07, 'accounting' => LOT 09, 'sync' => LOT 11

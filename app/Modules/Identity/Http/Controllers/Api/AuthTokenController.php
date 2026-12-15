@@ -101,10 +101,8 @@ final class AuthTokenController extends Controller
         /** @var User $user */
         $user = $request->user();
         $token = $user->currentAccessToken();
-        if ($token instanceof PersonalAccessToken) {
-            UserDevice::query()->where('token_id', $token->getKey())->update(['revoked_at' => now(), 'token_id' => null]);
-            $token->delete();
-        }
+        UserDevice::query()->where('token_id', $token->getKey())->update(['revoked_at' => now(), 'token_id' => null]);
+        $token->delete();
 
         return ApiResponse::message('Déconnexion effectuée.');
     }
@@ -113,8 +111,7 @@ final class AuthTokenController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
-        $current = $user->currentAccessToken();
-        $currentId = $current instanceof PersonalAccessToken ? (int) $current->getKey() : null;
+        $currentId = (int) $user->currentAccessToken()->getKey();
 
         return ApiResponse::item($user->devices()->with('token')->orderByDesc('updated_at')->get()
             ->map(fn (UserDevice $d) => $d->toPresentation($currentId))->values()->all());

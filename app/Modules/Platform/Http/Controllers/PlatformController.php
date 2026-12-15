@@ -14,6 +14,7 @@ use App\Modules\Billing\Models\SubscriptionPayment;
 use App\Modules\Billing\Services\PlanLimits;
 use App\Modules\Billing\Services\SubscriptionManager;
 use App\Modules\Cash\Models\CashRegister;
+use App\Modules\Core\Support\Money;
 use App\Modules\Hardware\Models\PosTerminal;
 use App\Modules\Platform\Models\PlatformAuditLog;
 use App\Modules\Platform\Models\PlatformSetting;
@@ -153,7 +154,7 @@ final class PlatformController extends Controller
         return Inertia::render('Platform/Payments', [
             'payments' => SubscriptionPayment::query()->withoutGlobalScopes()->latest('id')->paginate(25)->through(fn (SubscriptionPayment $p) => [
                 'uuid' => $p->uuid,
-                'amount' => \App\Modules\Core\Support\Money::of($p->amount, $p->currency),
+                'amount' => Money::of($p->amount, $p->currency),
                 'status' => $p->status,
                 'provider' => $p->provider,
                 'paid_at' => $p->paid_at?->toIso8601String(),

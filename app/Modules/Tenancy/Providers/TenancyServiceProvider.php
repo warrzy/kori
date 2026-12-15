@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Modules\Tenancy\Providers;
 
-use App\Modules\Core\Tenancy\CurrentCompany;
 use App\Modules\Billing\Providers\BillingServiceProvider;
+use App\Modules\Core\Tenancy\CurrentCompany;
 use App\Modules\Tenancy\Models\Invitation;
 use App\Modules\Tenancy\Models\Membership;
 use App\Modules\Tenancy\Services\UsersUsageCounter;

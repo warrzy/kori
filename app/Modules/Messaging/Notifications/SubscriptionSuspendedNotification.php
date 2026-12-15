@@ -18,12 +18,12 @@ final class SubscriptionSuspendedNotification extends KoriNotification
         return 'Votre accès KORI est suspendu';
     }
 
-    public function companyId(): ?int
+    public function companyId(): int
     {
         return $this->companyIdValue;
     }
 
-    protected function dedupBase(): ?string
+    protected function dedupBase(): string
     {
         return 'suspended:'.now()->format('Y-m-d');
     }

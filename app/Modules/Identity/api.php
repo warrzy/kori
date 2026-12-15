@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
+use App\Modules\Core\Http\Api\OpenApiController;
 use App\Modules\Identity\Http\Controllers\Api\AuthTokenController;
 use App\Modules\Identity\Http\Controllers\Api\ProfileApiController;
-use App\Modules\Core\Http\Api\OpenApiController;
 use Illuminate\Support\Facades\Route;
 
 // /api/v1 — chargé par IdentityServiceProvider (middleware « api »).

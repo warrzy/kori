@@ -1,10 +1,14 @@
 <?php
 
+declare(strict_types=1);
+
 use App\Modules\Billing\Http\Middleware\EnsurePlanFeature;
 use App\Modules\Core\Http\Api\ApiExceptionRenderer;
 use App\Modules\Core\Http\Middleware\EnsureCurrentCompany;
+use App\Modules\Core\Http\Middleware\EnsureUserToken;
 use App\Modules\Core\Http\Middleware\HandleInertiaRequests;
 use App\Modules\Core\Http\Middleware\Idempotency;
+use App\Modules\Hardware\Http\Middleware\AuthenticateTerminal;
 use App\Modules\Platform\Http\Middleware\EnsurePlatformAdmin;
 use App\Modules\Platform\Http\Middleware\RequirePlatformSecondFactor;
 use Illuminate\Foundation\Application;
@@ -28,8 +32,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->throttleApi('api');
         $middleware->alias([
             'company' => EnsureCurrentCompany::class,
-            'user.token' => \App\Modules\Core\Http\Middleware\EnsureUserToken::class,
-            'terminal' => \App\Modules\Hardware\Http\Middleware\AuthenticateTerminal::class,
+            'user.token' => EnsureUserToken::class,
+            'terminal' => AuthenticateTerminal::class,
             'idempotent' => Idempotency::class,
             'plan.feature' => EnsurePlanFeature::class,
             'platform.admin' => EnsurePlatformAdmin::class,

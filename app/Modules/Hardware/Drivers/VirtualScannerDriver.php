@@ -9,6 +9,9 @@ use App\Modules\Hardware\Services\BarcodeValidator;
 
 final class VirtualScannerDriver implements BarcodeScannerInterface
 {
+    /**
+     * @return list<string>
+     */
     public function symbologies(): array
     {
         return ['EAN-8', 'EAN-13', 'UPC-A', 'CODE128', 'QR'];

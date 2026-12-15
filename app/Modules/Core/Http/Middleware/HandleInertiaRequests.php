@@ -38,6 +38,8 @@ final class HandleInertiaRequests extends Middleware
                 'success' => fn () => $request->session()->get('success'),
                 'warning' => fn () => $request->session()->get('warning'),
                 'error' => fn () => $request->session()->get('error'),
+                'integration_secret' => fn () => $request->session()->get('integration_secret'),
+                'integration_uuid' => fn () => $request->session()->get('integration_uuid'),
             ],
             'ziggy' => fn () => [
                 ...(new Ziggy)->toArray(),

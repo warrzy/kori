@@ -18,12 +18,12 @@ final class WelcomeNotification extends KoriNotification
         return 'Bienvenue sur KORI';
     }
 
-    public function companyId(): ?int
+    public function companyId(): int
     {
         return $this->companyIdValue;
     }
 
-    protected function dedupBase(): ?string
+    protected function dedupBase(): string
     {
         return 'welcome';
     }

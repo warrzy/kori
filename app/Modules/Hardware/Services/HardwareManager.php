@@ -40,11 +40,16 @@ final readonly class HardwareManager implements HardwareManagerInterface
     public function printer(?PosTerminal $terminal = null): PrinterInterface
     {
         $p = $this->peripheral($terminal, PeripheralType::Printer);
+        $driver = $p !== null ? $p->driver : 'virtual';
 
-        return match ($p?->driver ?? 'virtual') {
-            'escpos_network' => new EscPosNetworkPrinterDriver($this->renderer, (string) ($p?->config['host'] ?? ''), (int) ($p?->config['port'] ?? 9100)),
+        return match ($driver) {
+            'escpos_network' => new EscPosNetworkPrinterDriver(
+                $this->renderer,
+                (string) (($p !== null ? $p->config['host'] : null) ?? ''),
+                (int) (($p !== null ? $p->config['port'] : null) ?? 9100),
+            ),
             'virtual' => new VirtualPrinterDriver($this->simulator, $this->renderer),
-            default => throw new LogicException('Pilote exécuté côté client : '.$p?->driver),
+            default => throw new LogicException('Pilote exécuté côté client : '.$driver),
         };
     }
 

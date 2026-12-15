@@ -10,6 +10,7 @@ use App\Modules\Cash\Models\CashSession;
 use App\Modules\Core\Authorization\Permission;
 use App\Modules\Core\Tenancy\CurrentCompany;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 
 /**
  * Requêtes de lecture partagées par le web, l'API et les tableaux de bord (R-API-01, R-CAI-05).
@@ -52,7 +53,7 @@ final readonly class CashQueries
             $query->where('opened_at', '>=', $filters['from']);
         }
         if (! empty($filters['to'])) {
-            $query->where('opened_at', '<', \Illuminate\Support\Carbon::parse($filters['to'])->addDay());
+            $query->where('opened_at', '<', Carbon::parse($filters['to'])->addDay());
         }
 
         return $query;

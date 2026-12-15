@@ -164,3 +164,12 @@ supprime pas : elle se marque **abrogée** avec la date et le lot.
 - **R-POS-08** — Rapport X : état intermédiaire d'une session ouverte, sans effet. Rapport Z : état de
   clôture d'une session clôturée ou validée. Les deux sont imprimables (58/80 mm) et réimprimables en
   DUPLICATA avec la permission `ticket.reprint`.
+
+## Intégrations (INT) — LOT 01.2
+
+- **R-INT-01** — Une intégration appartient à une seule entreprise ; seuls les propriétaires et
+  administrateurs la gèrent (`company.manage`). Le secret est chiffré et affiché une seule fois.
+- **R-INT-02** — Chaque livraison est signée HMAC-SHA256 (`X-Kori-Signature: t=<unix>,v1=<hex>`).
+- **R-INT-03** — Les livraisons sont journalisées (événement, statut, code HTTP, erreur nettoyée) ;
+  les tests automatisés n'effectuent pas d'appel HTTP externe.
+- **R-INT-04** — Les dépôts partenaires (Ecom-TRANS, restogest, etc.) ne sont jamais modifiés depuis KORI.
