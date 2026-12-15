@@ -24,16 +24,20 @@ _Mis à jour le 15/12/2026 (reprise LOT 01.2)._
 
 ## Boucles / 8 loops produit
 
-| # | Loop | État (agent cloud, 15/12/2026) |
+Réf. CI : [run 49620506260](https://github.com/warrzy/kori/actions/runs/49620506260) sur `7675efb` (PR #1) — **4/4 verts**.
+
+| # | Loop | État (15/12/2026) |
 |---|---|---|
-| 1 | Qualité | Pint + PHPStan corrigés localement ; à confirmer en CI |
-| 2 | E2E Playwright | Vert sur `lot-01.2` HEAD précédent (51) ; à rejouer après push |
-| 3 | Non-régression LOT 01 | Pest **140+** verts localement (attributs User factory corrigés) |
-| 4 | Mobile | Playwright mobile OK en CI antérieure ; Capacitor non packagé |
-| 5 | API | Tests Feature auth jeton ajoutés |
+| 1 | Qualité | **Vert CI** (Pint, PHPStan, ESLint, Prettier, vue-tsc, Vitest, build) |
+| 2 | E2E Playwright | **Vert CI** — **51 passed** |
+| 3 | Non-régression LOT 01 | **Vert CI** — Pest **144 passed** (855 assertions) |
+| 4 | Mobile | Inclus dans Playwright 51 ; Capacitor non packagé |
+| 5 | API | Auth jeton Feature + suite Pest 144 |
 | 6 | SaaS / Super Admin | Pages présentes ; tests Feature Super Admin encore partiels |
 | 7 | Mail | Architecture + sandbox ; pas d'envoi réel en tests |
 | 8 | Interop | WebhookSigner + IntegrationTest (sans HTTP externe) |
+
+Recette Docker CI (`verify-server`) : **12/12 verts**. VPS réel : **non déployé**.
 
 ## Blocages
 
