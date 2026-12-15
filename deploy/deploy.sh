@@ -27,7 +27,7 @@ log "Construction des images kori-app:$sha et kori-web:$sha"
 kc build --pull kori-app kori-nginx
 
 # 3. Services de données, migrations, puis application.
-kc up -d kori-postgres kori-redis
+kc up -d --wait kori-postgres kori-redis
 kc run --rm --no-deps kori-app php artisan migrate --force
 kc up -d --remove-orphans kori-app kori-worker kori-scheduler kori-nginx
 kc exec -T kori-app php artisan optimize >/dev/null

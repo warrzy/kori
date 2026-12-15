@@ -7,7 +7,7 @@ WORKDIR /app
 COPY composer.json composer.lock ./
 RUN composer install --no-interaction --no-scripts --no-autoloader --prefer-dist --ignore-platform-req=ext-*
 COPY . .
-RUN composer dump-autoload --optimize
+RUN composer dump-autoload --optimize --no-scripts
 
 # --- Assets frontend (Ziggy lit les routes via le paquet PHP : vendor requis)
 FROM node:22-bookworm-slim AS assets

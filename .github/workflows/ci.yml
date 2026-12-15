@@ -139,3 +139,42 @@ jobs:
           name: playwright-report
           path: playwright-report
           retention-days: 7
+
+  recette:
+    name: Recette Docker (déploiement + verify-server, comme sur le VPS)
+    runs-on: ubuntu-latest
+    needs: [quality, backend]
+    timeout-minutes: 45
+    env:
+      KORI_DIR: ${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: .env de recette (secrets aléatoires éphémères, comme bootstrap.sh)
+        run: |
+          rnd() { tr -dc 'A-Za-z0-9' < /dev/urandom | head -c "$1"; }
+          sed -e "s#^APP_KEY=.*#APP_KEY=base64:$(head -c 32 /dev/urandom | base64)#" \
+              -e "s#^DB_PASSWORD=.*#DB_PASSWORD=$(rnd 32)#" \
+              -e "s#^REDIS_PASSWORD=.*#REDIS_PASSWORD=$(rnd 32)#" \
+              -e "s#^KORI_DEMO_PASSWORD=.*#KORI_DEMO_PASSWORD=$(rnd 18)#" \
+              .env.staging.example > .env
+          chmod 600 .env
+      - name: Déploiement (deploy/deploy.sh)
+        run: bash deploy/deploy.sh "$GITHUB_SHA"
+      - name: Données de recette (DemoSeeder, base kori)
+        run: docker compose -p kori -f docker-compose.staging.yml exec -T kori-app php artisan db:seed --class=DemoSeeder --force
+      - name: Pages publiques via Nginx
+        run: |
+          curl -fsS -o /dev/null -w "/up %{http_code}\n" http://127.0.0.1:8080/up
+          curl -fsS http://127.0.0.1:8080/connexion | grep -q 'data-page' && echo "/connexion OK"
+      - name: Validation complète (deploy/verify-server.sh)
+        run: bash deploy/verify-server.sh
+      - name: Sauvegarde et retour arrière
+        run: |
+          bash deploy/backup.sh ci
+          ls -la backups
+          bash deploy/status.sh
+      - name: État et logs des conteneurs
+        if: always()
+        run: |
+          docker compose -p kori -f docker-compose.staging.yml ps
+          docker compose -p kori -f docker-compose.staging.yml logs --tail=80 --no-color
