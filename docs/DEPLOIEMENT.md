@@ -48,8 +48,18 @@ Poste de Warren ──ssh -L 8080:127.0.0.1:8080──► VPS
 Depuis ton poste (Linux/macOS : `make` ; Windows : `.\scripts\kori.ps1`) :
 
 ```powershell
-# Option A — script idempotent (recommandé Windows) : audit → bootstrap → deploy → verify + rollback
-.\scripts\install-kori-vps.ps1 -Target root@147.79.118.212 -Ref lot-01.2
+# 0. Code à jour (après merge PR #2)
+git fetch origin
+git checkout lot-01.2
+git pull origin lot-01.2
+
+# Option A — script idempotent (recommandé Windows)
+.\scripts\install-kori-vps.ps1 -Target root@147.79.118.212 -Ref lot-01.2 -WhatIf   # plan seul
+.\scripts\install-kori-vps.ps1 -Target root@147.79.118.212 -Ref lot-01.2           # audit → bootstrap si besoin → deploy → verify (+ rollback auto)
+
+# Accès UI + comptes
+.\scripts\kori.ps1 tunnel -Target root@147.79.118.212 -Port 8080   # http://localhost:8080
+ssh root@147.79.118.212 "sudo -u kori cat /var/www/kori/.recette-credentials"
 
 # Option B — étapes manuelles
 "root@147.79.118.212" | Out-File -Encoding ascii -NoNewline deploy\target.local

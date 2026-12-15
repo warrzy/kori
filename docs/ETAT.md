@@ -1,14 +1,14 @@
 # État d'avancement KORI
 
-_Mis à jour le 15/12/2026 (validation LOT 01.2)._
+_Mis à jour le 15/12/2026 (après merge PR #2)._
 
 | Élément | Valeur |
 |---|---|
 | Lot en cours | **LOT 01.2 — Plateforme SaaS, API, SMTP, PWA, POS, intégrations** |
 | LOT 01 (01.1) | Complet en CI ; recette **Docker CI** verte ; **VPS réel non déployé** (pas de clé SSH dans l’env agent) |
-| Branche / dépôt | `lot-01.2` ← PR #1 (`cursor/reprise-lot-01-2-36b0`) + corrections validation |
-| HEAD `lot-01.2` | Merge PR #1 → `26fca76` (HEAD PR #1 `98db6f6` ; tests verts `7675efb`) |
-| PR #2 | [PR #2](https://github.com/warrzy/kori/pull/2) branche `cursor/validation-lot-01-2-357d` — **ouverte, merge réservé au propriétaire** |
+| Branche / dépôt | `lot-01.2` sur `github.com/warrzy/kori` |
+| HEAD `lot-01.2` | **`65fa679`** — merge PR #2 (après PR #1 `26fca76`) |
+| PR #2 | [PR #2](https://github.com/warrzy/kori/pull/2) **mergée** — HEAD testé `e95b1e3` ; CI [49628472122](https://github.com/warrzy/kori/actions/runs/49628472122) **4/4 verts** |
 | Lot suivant | LOT 02 — **interdit** tant que validation produit / technique 01–01.2 non obtenue |
 | Production / `main` | **Non** — pas de merge dans `main`, pas de déploiement prod |
 
@@ -19,7 +19,7 @@ _Mis à jour le 15/12/2026 (validation LOT 01.2)._
 | **3 boucles Makefile / CI** | LOOP 1 Qualité · LOOP 2 Playwright · LOOP 3 Pest+migrations | Jobs GitHub Actions « CI » |
 | **8 loops produit** | Qualité, E2E, non-régression, mobile, API, SaaS, mail, interop | Tableau ci-dessous |
 | **Recette Docker CI** | Job « Recette Docker » = `deploy.sh` + `verify-server.sh` **dans GitHub Actions** | ≠ VPS `147.79.118.212` |
-| **VPS réel** | `make deploy-staging` / `install-kori-vps.ps1` vers le serveur | **Non exécuté** (SSH : TCP 22 ouvert, `Permission denied` sans clé) |
+| **VPS réel** | `.\scripts\install-kori-vps.ps1` / `make deploy-staging` | **Non exécuté** (SSH : TCP 22 ouvert, `Permission denied` sans clé) |
 
 ## LOT 01.2 — état réel
 
@@ -33,17 +33,18 @@ _Mis à jour le 15/12/2026 (validation LOT 01.2)._
 | Hardware POS | Interfaces + **simulateurs uniquement** ; aucune compatibilité hardware réelle |
 | Intégrations webhooks | Module `Integrations` + `/admin/integrations` + HMAC ; pas de modification des autres dépôts |
 | Données démo | 2 entreprises **Burkina Faso** (Ouaga + Bobo) via `DemoSeeder` |
+| Acceptation d’invitation | Page `Auth/AcceptInvitation.vue` |
+| Script VPS Windows | `scripts/install-kori-vps.ps1` (idempotent, `-WhatIf`, rollback) |
 | AGENTS.md + docs API/SAAS/SMTP/POS/MOBILE/INTEGRATIONS | Présents |
-| Acceptation d’invitation | Page `Auth/AcceptInvitation.vue` (corrige 500 sur `/invitation/{token}`) |
 
-## Preuves CI (PR #1 HEAD `98db6f6`)
+## Preuves CI (PR #2 HEAD `e95b1e3`)
 
-Réf. : [run 49622818042](https://github.com/warrzy/kori/actions/runs/49622818042) — **4/4 verts**.
+Réf. : [run 49628472122](https://github.com/warrzy/kori/actions/runs/49628472122) — **4/4 verts**.
 
 | Job CI | Résultat |
 |---|---|
 | Qualité (LOOP 1) | ✅ |
-| Tests backend + migrations (LOOP 3) | ✅ Pest **144 passed** (855 assertions) — *plus 140 du LOT 01 seul* |
+| Tests backend + migrations (LOOP 3) | ✅ Pest **144 passed** (855 assertions) |
 | Playwright (LOOP 2) | ✅ **51 passed** |
 | Recette Docker (≠ VPS) | ✅ **12/12** contrôles |
 
@@ -62,9 +63,15 @@ Réf. : [run 49622818042](https://github.com/warrzy/kori/actions/runs/4962281804
 
 ## Blocages
 
-1. **Déploiement VPS** : SSH `root@147.79.118.212` joignable (TCP 22) mais **aucune clé** dans l’environnement agent → `Permission denied (publickey,password)`. Utiliser `.\scripts\install-kori-vps.ps1` depuis le poste Windows, ou configurer les secrets GitHub `STAGING_*`.
-2. URL `https://recette.koricaisse.com` : non vérifiée tant que le reverse proxy / DNS n’est pas en place ; accès prévu via tunnel `localhost:8080`.
-3. Pas de secrets `STAGING_*` détectés côté Actions (job deploy souvent *skipped*).
+1. **Déploiement VPS** : SSH `root@147.79.118.212` joignable (TCP 22) mais **aucune clé** dans l’environnement agent → `Permission denied (publickey,password)`. Depuis Windows :
+   ```powershell
+   .\scripts\install-kori-vps.ps1 -Target root@147.79.118.212 -Ref lot-01.2 -WhatIf
+   .\scripts\install-kori-vps.ps1 -Target root@147.79.118.212 -Ref lot-01.2
+   .\scripts\kori.ps1 tunnel -Target root@147.79.118.212 -Port 8080
+   ```
+   Ou secrets GitHub `STAGING_*` (env `recette`) + workflow « Déploiement recette ».
+2. URL `https://recette.koricaisse.com` : non confirmée depuis l’agent ; accès prévu via tunnel `localhost:8080`.
+3. Pas de secrets `STAGING_*` côté Actions (deploy souvent *skipped*).
 
 ## Dette / vigilance
 
