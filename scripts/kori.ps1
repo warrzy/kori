@@ -8,8 +8,17 @@
 param(
     [Parameter(Position = 0)]
     [ValidateSet('help', 'setup', 'doctor', 'dev', 'verify-fast', 'verify-feature', 'verify', 'test', 'test-backend',
-        'test-frontend', 'test-e2e', 'lint', 'format', 'build', 'migrations-check', 'scenarios', 'docker-up', 'docker-down')]
-    [string]$Command = 'help'
+        'test-frontend', 'test-e2e', 'lint', 'format', 'build', 'migrations-check', 'scenarios', 'docker-up', 'docker-down',
+        'server-audit', 'server-bootstrap', 'deploy-staging', 'verify-server', 'logs', 'backup', 'rollback', 'status', 'tunnel')]
+    [string]$Command = 'help',
+    # Branche ou SHA à déployer (deploy-staging, server-bootstrap).
+    [string]$Ref = 'lot-01',
+    # Cible SSH ; sinon variable KORI_SSH ou fichier deploy/target.local.
+    [string]$Target = '',
+    [switch]$WithDb,
+    [switch]$Errors,
+    [string]$Service = '',
+    [int]$Port = 8080
 )
 
 $ErrorActionPreference = 'Stop'
@@ -52,6 +61,21 @@ function Test-Doctor {
     }
     Write-Host "`n$failures échec(s)."
     if ($failures -gt 0) { exit 1 }
+}
+
+function Get-KoriTarget {
+    if ($Target) { return $Target }
+    if ($env:KORI_SSH) { return $env:KORI_SSH }
+    if (Test-Path deploy/target.local) { return (Get-Content deploy/target.local -Raw).Trim() }
+    throw 'Cible SSH inconnue : -Target root@IP, variable KORI_SSH ou fichier deploy/target.local'
+}
+
+# Commande distante exécutée par l'utilisateur dédié « kori » dans /var/www/kori.
+function Invoke-Remote([string]$Script, [switch]$Tty) {
+    $t = Get-KoriTarget
+    $cmd = "cd /var/www/kori && sudo -u kori -H $Script"
+    if ($Tty) { ssh -t $t $cmd } else { ssh -o BatchMode=yes $t $cmd }
+    if ($LASTEXITCODE -ne 0) { throw "Échec distant : $Script (code $LASTEXITCODE)" }
 }
 
 function Invoke-Lint {
@@ -139,4 +163,21 @@ switch ($Command) {
     'scenarios' { Invoke-Step 'Scénarios' { node scripts/check-scenarios.mjs } }
     'docker-up' { Invoke-Step 'docker compose up' { docker compose up -d --build } }
     'docker-down' { Invoke-Step 'docker compose down' { docker compose down } }
+    'server-audit' {
+        # Lecture seule : le script est transmis sur l'entrée standard, rien n'est installé.
+        Get-Content deploy/server-audit.sh -Raw | ssh (Get-KoriTarget) 'bash -s'
+    }
+    'server-bootstrap' {
+        ssh -t (Get-KoriTarget) "test -d /var/www/kori/.git || git clone --branch $Ref https://github.com/warrzy/kori.git /var/www/kori; bash /var/www/kori/deploy/bootstrap.sh"
+    }
+    'deploy-staging' { Invoke-Remote "bash deploy/deploy.sh $Ref" }
+    'verify-server' { Invoke-Remote 'bash deploy/verify-server.sh' }
+    'logs' { Invoke-Remote ("bash deploy/logs.sh $Service " + $(if ($Errors) { '--errors' } else { '' })) -Tty }
+    'backup' { Invoke-Remote 'bash deploy/backup.sh manuel' }
+    'rollback' { Invoke-Remote ('bash deploy/rollback.sh ' + $(if ($WithDb) { '--with-db' } else { '' })) }
+    'status' { Invoke-Remote 'bash deploy/status.sh' }
+    'tunnel' {
+        Write-Host "Recette disponible sur http://localhost:$Port (Ctrl+C pour fermer)" -ForegroundColor Green
+        ssh -N -L "${Port}:127.0.0.1:${Port}" (Get-KoriTarget)
+    }
 }

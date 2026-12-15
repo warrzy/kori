@@ -9,7 +9,7 @@ test.describe('Authentification', () => {
         await expect(page.getByTestId('currency')).toContainText('XAF');
         await page.getByLabel('Nom complet').fill('Paul Mbarga');
         await page.getByLabel('Adresse e-mail').fill(`paul.${suffix}@kori.test`);
-        await page.getByLabel('Mot de passe', { exact: true }).fill('MotDePasse2026');
+        await page.locator('#password').fill('MotDePasse2026');
         await page.getByLabel('Confirmation').fill('MotDePasse2026');
         await page.getByLabel(/J'accepte les conditions/).check();
         await page.getByRole('button', { name: 'Créer mon compte' }).click();
@@ -29,7 +29,7 @@ test.describe('Authentification', () => {
     test('[SC-01-02] échec puis succès de connexion, puis déconnexion', async ({ page }) => {
         await page.goto('/connexion');
         await page.getByLabel('Adresse e-mail').fill(USERS.owner);
-        await page.getByLabel('Mot de passe', { exact: true }).fill('mauvais-mot-de-passe');
+        await page.locator('#password').fill('mauvais-mot-de-passe');
         await page.getByRole('button', { name: 'Se connecter' }).click();
         await expect(page.getByText('Ces identifiants ne correspondent à aucun compte.')).toBeVisible();
 

@@ -16,7 +16,8 @@ export default defineConfig({
     fullyParallel: false,
     workers: 1,
     forbidOnly: !!process.env.CI,
-    retries: process.env.CI ? 1 : 0,
+    // Pas de relance automatique : un test instable doit être corrigé, pas masqué.
+    retries: 0,
     reporter: process.env.CI ? [['github'], ['html', { open: 'never' }]] : [['list'], ['html', { open: 'never' }]],
     use: {
         baseURL: externalBaseUrl ?? `http://127.0.0.1:${port}`,

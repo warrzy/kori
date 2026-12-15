@@ -1,0 +1,64 @@
+name: Déploiement recette
+
+# Déploie automatiquement en recette (VPS) chaque commit d'une branche de lot dont la CI est verte,
+# ou manuellement (onglet Actions). Inactif tant que les secrets ne sont pas configurés :
+#   STAGING_HOST         IP ou nom du VPS
+#   STAGING_USER         utilisateur SSH (ex. root, ou un utilisateur de déploiement dédié)
+#   STAGING_SSH_KEY      clé privée SSH dédiée au déploiement (jamais dans le dépôt)
+#   STAGING_KNOWN_HOSTS  ligne(s) known_hosts du VPS (ssh-keyscan -t ed25519 IP)
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: ['lot-*']
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branche ou SHA à déployer
+        required: true
+        default: lot-01
+      verify:
+        description: Lancer la validation complète sur le serveur (Pest, PHPStan, Playwright)
+        type: boolean
+        default: false
+
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    environment: recette
+    timeout-minutes: 45
+    env:
+      HAS_SECRETS: ${{ secrets.STAGING_SSH_KEY != '' && secrets.STAGING_HOST != '' }}
+      REF: ${{ github.event.inputs.ref || github.event.workflow_run.head_sha }}
+      VERIFY_ARG: ${{ github.event.inputs.verify == 'true' && 'full' || '--quick' }}
+    steps:
+      - name: Accès non configuré
+        if: env.HAS_SECRETS != 'true'
+        run: echo '::notice::Secrets STAGING_* absents, déploiement ignoré (voir docs/DEPLOIEMENT.md).'
+
+      - name: Clé SSH
+        if: env.HAS_SECRETS == 'true'
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "${{ secrets.STAGING_SSH_KEY }}" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          printf '%s\n' "${{ secrets.STAGING_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
+
+      - name: Déploiement (sauvegarde, build, migrations, contrôle de santé)
+        if: env.HAS_SECRETS == 'true'
+        run: >
+          ssh -i ~/.ssh/id_deploy -o StrictHostKeyChecking=yes
+          "${{ secrets.STAGING_USER }}@${{ secrets.STAGING_HOST }}"
+          "cd /var/www/kori && sudo -u kori -H bash deploy/deploy.sh '$REF'"
+
+      - name: Contrôle après déploiement
+        if: env.HAS_SECRETS == 'true'
+        run: |
+          arg="$VERIFY_ARG"; [ "$arg" = full ] && arg=""
+          ssh -i ~/.ssh/id_deploy "${{ secrets.STAGING_USER }}@${{ secrets.STAGING_HOST }}" \
+            "cd /var/www/kori && sudo -u kori -H bash deploy/verify-server.sh $arg"

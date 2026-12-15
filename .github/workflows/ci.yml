@@ -133,9 +133,10 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
-      - name: Logs Laravel (en cas d'échec)
-        if: failure()
-        run: tail -n 200 storage/logs/*.log || true
+      - name: Logs Laravel
+        if: always()
+        run: tail -n 150 storage/logs/*.log 2>/dev/null || echo "Aucun log Laravel."
+
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

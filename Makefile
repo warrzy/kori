@@ -6,6 +6,7 @@ PHP ?= php
 NPM ?= npm
 TEST_DB ?= kori_test
 
+.PHONY: deploy-staging verify-server logs backup rollback status server-audit server-bootstrap
 .PHONY: help setup doctor dev verify-fast verify-feature verify test test-backend test-frontend test-e2e \
         lint format build db-test migrations-check scenarios docker-up docker-down
 
@@ -85,3 +86,45 @@ docker-up: ## Démarre l'environnement Docker (app + PostgreSQL)
 
 docker-down: ## Arrête l'environnement Docker
 	docker compose down
+
+# ---------------------------------------------------------------------------
+# Recette VPS — commandes exécutées à distance par SSH.
+# Cible SSH : variable KORI_SSH ou fichier local deploy/target.local (non versionné),
+# ex. : echo "root@147.79.118.212" > deploy/target.local
+# Les scripts distants n'agissent que sur le projet Docker « kori » (/var/www/kori).
+# ---------------------------------------------------------------------------
+KORI_SSH ?= $(shell cat deploy/target.local 2>/dev/null)
+KORI_REMOTE_DIR ?= /var/www/kori
+REF ?= lot-01
+REMOTE = ssh -o BatchMode=yes $(KORI_SSH)
+AS_KORI = cd $(KORI_REMOTE_DIR) && sudo -u kori -H
+
+check-target:
+	@[ -n "$(KORI_SSH)" ] || { echo "Définir KORI_SSH=utilisateur@hôte ou créer deploy/target.local"; exit 1; }
+
+server-audit: check-target ## Audit du VPS en lecture seule
+	$(REMOTE) 'bash -s' < deploy/server-audit.sh
+
+server-bootstrap: check-target ## Première installation de la recette (root, une fois)
+	$(REMOTE) "test -d $(KORI_REMOTE_DIR)/.git || git clone --branch $(REF) https://github.com/warrzy/kori.git $(KORI_REMOTE_DIR); bash $(KORI_REMOTE_DIR)/deploy/bootstrap.sh"
+
+deploy-staging: check-target ## Déploie REF (branche ou SHA) en recette avec sauvegarde préalable
+	$(REMOTE) "$(AS_KORI) bash deploy/deploy.sh $(REF)"
+
+verify-server: check-target ## Validation complète sur le VPS (Pint, PHPStan, Pest, Playwright)
+	$(REMOTE) "$(AS_KORI) bash deploy/verify-server.sh"
+
+logs: check-target ## Logs de la recette (SERVICE=kori-app pour filtrer, ERRORS=1 pour les erreurs)
+	$(REMOTE) -t "$(AS_KORI) bash deploy/logs.sh $(SERVICE) $(if $(ERRORS),--errors,)"
+
+backup: check-target ## Sauvegarde de la base de recette
+	$(REMOTE) "$(AS_KORI) bash deploy/backup.sh manuel"
+
+rollback: check-target ## Retour à la release précédente (WITH_DB=1 pour restaurer la base)
+	$(REMOTE) "$(AS_KORI) bash deploy/rollback.sh $(if $(WITH_DB),--with-db,)"
+
+status: check-target ## État des conteneurs, santé, ressources
+	$(REMOTE) "$(AS_KORI) bash deploy/status.sh"
+
+tunnel: check-target ## Ouvre un tunnel vers la recette : http://localhost:8080
+	ssh -N -L 8080:127.0.0.1:$${KORI_HTTP_PORT:-8080} $(KORI_SSH)

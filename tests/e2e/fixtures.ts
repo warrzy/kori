@@ -42,7 +42,7 @@ export { expect };
 export async function login(page: Page, email: string, password: string = PASSWORD): Promise<void> {
     await page.goto('/connexion');
     await page.getByLabel('Adresse e-mail').fill(email);
-    await page.getByLabel('Mot de passe', { exact: true }).fill(password);
+    await page.locator('#password').fill(password);
     await page.getByRole('button', { name: 'Se connecter' }).click();
     await expect(page).toHaveURL(/\/tableau-de-bord$/);
 }

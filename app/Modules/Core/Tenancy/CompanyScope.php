@@ -12,12 +12,15 @@ use Illuminate\Database\Eloquent\Scope;
  * Filtre toutes les requêtes sur l'entreprise active (R-ENT-01).
  * Échec fermé : sans entreprise active, aucune ligne n'est renvoyée.
  *
- * @implements Scope<Model>
+ * @template TModel of Model
+ *
+ * @implements Scope<TModel>
  */
 final class CompanyScope implements Scope
 {
     /**
-     * @param  Builder<Model>  $builder
+     * @param  Builder<TModel>  $builder
+     * @param  TModel  $model
      */
     public function apply(Builder $builder, Model $model): void
     {
