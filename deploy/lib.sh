@@ -44,3 +44,25 @@ wait_e2e_healthy() {
     kc --profile e2e logs --tail=80 --no-color kori-e2e-server 2>/dev/null || true
     return 1
 }
+
+# Refuse de lancer Playwright si l'e2e hérite encore des cookies Secure / mauvaise base / mauvaise URL.
+assert_e2e_session_isolation() {
+    local raw
+    raw="$(kc --profile e2e exec -T kori-e2e-server php -r '
+        echo json_encode([
+            "db" => (string) config("database.connections.".config("database.default").".database"),
+            "url" => (string) config("app.url"),
+            "secure" => (bool) config("session.secure"),
+            "domain" => config("session.domain"),
+            "driver" => (string) config("session.driver"),
+        ], JSON_UNESCAPED_SLASHES);
+    ' 2>/dev/null)" || return 1
+    log "Préflight e2e : $raw"
+    echo "$raw" | grep -q '"db":"kori_e2e"' || { log "base e2e attendue kori_e2e"; return 1; }
+    echo "$raw" | grep -q '"url":"http://kori-e2e-server:8000"' || { log "APP_URL e2e incorrect"; return 1; }
+    echo "$raw" | grep -q '"secure":false' || {
+        log "session.secure=true sur HTTP e2e : cookies Secure non envoyés → login reste sur /connexion"
+        return 1
+    }
+    return 0
+}

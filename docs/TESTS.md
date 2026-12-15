@@ -51,6 +51,8 @@ La bascule HTTPS ajoute les smokes documentés dans `deploy/setup-preprod-https.
 Playwright sur le VPS **ne passe pas** par `preprod.koricaisse.com` ni Basic Auth : conteneur
 `kori-playwright` → `E2E_BASE_URL=http://kori-e2e-server:8000` (réseau `kori-net`, base `kori_e2e`).
 Le `.env` préprod (`SESSION_SECURE_COOKIE=true`) est surchargé dans Compose pour ce service.
+Relance ciblée : `make verify-e2e-vps` / `bash deploy/verify-e2e.sh` (`--grep`, `--project`) ;
+préflight refuse `session.secure=true` sur l’HTTP e2e (symptôme : login reste sur `/connexion`).
 
 ## Données de test
 

@@ -168,17 +168,13 @@ gunzip -c backups/<fichier>.sql.gz | docker compose -p kori -f docker-compose.st
 ### Relancer Playwright seul (VPS, bases `kori_e2e` uniquement)
 
 ```bash
+# Suite complète (préflight session.secure=false + artefacts si échec)
 cd /var/www/kori
-sudo -u kori -H bash -lc '
-  set -euo pipefail
-  source deploy/lib.sh
-  kc --profile e2e run --rm kori-e2e-server php artisan kori:e2e-reset
-  kc --profile e2e up -d kori-e2e-server
-  wait_e2e_healthy
-  kc --profile e2e run --rm kori-playwright
-  kc --profile e2e stop kori-e2e-server
-  kc --profile e2e rm -f kori-e2e-server
-'
+sudo -u kori -H bash deploy/verify-e2e.sh
+
+# Un seul scénario / un projet
+sudo -u kori -H bash deploy/verify-e2e.sh --project desktop --grep 'SC-01-02'
+# Depuis le poste : make verify-e2e-vps GREP='SC-01-02' PROJECT=desktop
 ```
 
 Puis validation complète : `sudo -u kori -H bash deploy/verify-server.sh`

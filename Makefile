@@ -6,7 +6,7 @@ PHP ?= php
 NPM ?= npm
 TEST_DB ?= kori_test
 
-.PHONY: deploy-staging verify-server logs backup rollback status server-audit server-bootstrap
+.PHONY: deploy-staging verify-server verify-e2e-vps logs backup rollback status server-audit server-bootstrap
 .PHONY: help setup doctor dev verify-fast verify-feature verify verify-ui test test-backend test-frontend test-e2e \
         lint format build db-test migrations-check scenarios docker-up docker-down
 
@@ -116,6 +116,12 @@ deploy-staging: check-target ## Déploie REF (branche ou SHA) en recette avec sa
 
 verify-server: check-target ## Validation complète sur le VPS (Pint, PHPStan, Pest, Playwright)
 	$(REMOTE) "$(AS_KORI) bash deploy/verify-server.sh"
+
+# Playwright seul sur le VPS (kori_e2e). Ex. : make verify-e2e-vps GREP='SC-01-02' PROJECT=desktop
+GREP ?=
+PROJECT ?=
+verify-e2e-vps: check-target ## Playwright VPS seul (GREP=… PROJECT=desktop|tablet|mobile)
+	$(REMOTE) "$(AS_KORI) bash deploy/verify-e2e.sh $(if $(GREP),--grep $(GREP),) $(if $(PROJECT),--project $(PROJECT),)"
 
 logs: check-target ## Logs de la recette (SERVICE=kori-app pour filtrer, ERRORS=1 pour les erreurs)
 	$(REMOTE) -t "$(AS_KORI) bash deploy/logs.sh $(SERVICE) $(if $(ERRORS),--errors,)"

@@ -21,7 +21,7 @@ _Mis à jour le 15/12/2026 (préprod HTTPS `preprod.koricaisse.com`)._
 | **8 loops produit + LOOP 9 UI** | Qualité, E2E, non-régression, mobile, API, SaaS, mail, interop, UI/UX | Tableau ci-dessous |
 | **Recette Docker CI** | Job « Recette Docker » = `deploy.sh` + `verify-server.sh` **dans GitHub Actions** | ≠ VPS `147.79.118.212` |
 | **VPS réel** | Stack `kori-*` déjà up (`bd5fe4c`) ; HTTPS préprod = script root idempotent | Agent cloud : SSH `Permission denied` → script à lancer sur le VPS |
-| **Playwright VPS** | Échec isolé `verify-server` (autres contrôles verts) | Fix : isolation cookies e2e + `shm_size` + wait `/up` — branche `cursor/playwright-vps-fix-f703` (empilée sur PR #5) |
+| **Playwright VPS** | Vert possible sur `bd5fe4c` (59/4) ; rouge post-HTTPS = cookies Secure | Fix durable PR #6 + `deploy/verify-e2e.sh` / `make verify-e2e-vps` (préflight session) |
 
 ## LOT 01.2 — état réel
 
