@@ -47,17 +47,20 @@ wait_e2e_healthy() {
 
 
 # Refuse de lancer Playwright si l'e2e hérite encore des cookies Secure / mauvaise base / mauvaise URL.
+# Artisan tinker (pas php -r) : config() exige le bootstrap Laravel.
 assert_e2e_session_isolation() {
     local raw
-    raw="$(kc --profile e2e exec -T kori-e2e-server php -r '
-        echo json_encode([
-            "db" => (string) config("database.connections.".config("database.default").".database"),
-            "url" => (string) config("app.url"),
-            "secure" => (bool) config("session.secure"),
-            "domain" => config("session.domain"),
-            "driver" => (string) config("session.driver"),
-        ], JSON_UNESCAPED_SLASHES);
-    ' 2>/dev/null)" || return 1
+    raw="$(kc --profile e2e exec -T kori-e2e-server php artisan tinker --execute='echo json_encode([
+        "db" => (string) config("database.connections.".config("database.default").".database"),
+        "url" => (string) config("app.url"),
+        "secure" => (bool) config("session.secure"),
+        "domain" => config("session.domain"),
+        "driver" => (string) config("session.driver"),
+    ], JSON_UNESCAPED_SLASHES);' 2>/dev/null | tr -d '\r' | grep -E '^\{' | tail -n1)" || true
+    if [ -z "$raw" ]; then
+        log "Préflight e2e : impossible de lire la config (artisan tinker)"
+        return 1
+    fi
     log "Préflight e2e : $raw"
     echo "$raw" | grep -q '"db":"kori_e2e"' || { log "base e2e attendue kori_e2e"; return 1; }
     echo "$raw" | grep -q '"url":"http://kori-e2e-server:8000"' || { log "APP_URL e2e incorrect"; return 1; }
