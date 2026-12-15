@@ -8,7 +8,7 @@ _Mis à jour le 15/12/2026 (LOT 01.4 — CI 8/8 verte, attente digitouch)._
 | Socle | LOT 01.2 consolidé + UI LOT 01.3 émeraude |
 | Branche | `lot-01.4-landing-page` (restackée sur `lot-01.2`@`c7f9ac6` après merge PR #8) |
 | SHA CI 8/8 (PR #9) | **`eeb70dc`** — LOOP 1+2 + Recette Docker |
-| HEAD | `c08676d` (docs ETAT post-vert) |
+| HEAD | docs ETAT post-vert (après `eeb70dc`) |
 | Merge | **Non** — en attente du feu vert digitouch |
 | Lot suivant | LOT 02 — **interdit** sans validation produit |
 | Production / `main` | **Non** — pas de merge `main`, pas de prod |
