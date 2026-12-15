@@ -16,6 +16,27 @@ current_release() { cat "$RELEASE_FILE" 2>/dev/null || echo "latest"; }
 # docker compose limité au projet « kori » : n'agit jamais sur d'autres conteneurs.
 kc() { KORI_RELEASE="${KORI_RELEASE:-$(current_release)}" docker compose -p kori -f "$COMPOSE_FILE" "$@"; }
 
+# Pull / up avec backoff : rate-limit registres (Docker Hub / ECR public) en CI parallèle.
+# Usage : kc_retry <tentatives> <délai_initial_s> -- <args kc…>
+kc_retry() {
+    local max="$1" delay="$2" attempt=1 rc=0
+    shift 2
+    [ "${1:-}" = "--" ] && shift
+    while true; do
+        if kc "$@"; then
+            return 0
+        fi
+        rc=$?
+        if (( attempt >= max )); then
+            return "$rc"
+        fi
+        log "Échec registre Docker (tentative $attempt/$max, code $rc) — nouvel essai dans ${delay}s…"
+        sleep "$delay"
+        delay=$(( delay * 2 ))
+        attempt=$(( attempt + 1 ))
+    done
+}
+
 env_value() { grep -E "^$1=" .env | tail -1 | cut -d= -f2- | tr -d '"'; }
 
 http_port() { env_value KORI_HTTP_PORT || echo 8080; }

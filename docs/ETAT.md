@@ -1,6 +1,6 @@
 # État d'avancement KORI
 
-_Mis à jour le 15/12/2026 (LOT 01.4 — site commercial)._
+_Mis à jour le 15/12/2026 (LOT 01.4 — correctif rate-limit Recette Docker)._
 
 | Élément | Valeur |
 |---|---|
@@ -48,7 +48,13 @@ design émeraude, préprod HTTPS `preprod.koricaisse.com`.
 
 1. SSH agent cloud : Permission denied vers le VPS — pas de deploy depuis l'agent.
 2. PHP/Docker absents de l'environnement agent cloud de ce run — validation via CI GitHub.
-3. PR #8 encore ouverte : restack éventuel après son merge dans `lot-01.2`.
+
+## CI Recette Docker (PR #9 @ `8a56bed`)
+
+- Échec PR run `49671341464` : `toomanyrequests` au pull `kori-postgres`/`kori-redis`
+  (job push du même SHA vert — course push+PR).
+- Correctif : redis + bases Dockerfile → ECR public ; `kc_retry` dans `deploy.sh` ;
+  concurrency CI par SHA head (dédup push/PR).
 
 ## Dette / vigilance
 

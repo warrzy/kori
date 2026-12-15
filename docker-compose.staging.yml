@@ -68,7 +68,8 @@ services:
       retries: 20
 
   kori-redis:
-    image: redis:7-alpine
+    # Miroir ECR public : même motif que postgres (rate-limit / Cloudflare Docker Hub en CI).
+    image: public.ecr.aws/docker/library/redis:7-alpine
     container_name: kori-redis
     restart: unless-stopped
     networks: [kori-net]

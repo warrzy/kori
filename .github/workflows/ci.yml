@@ -5,8 +5,9 @@ on:
     branches: [main, 'lot-*']
   pull_request:
 
+# Même SHA (push branche + pull_request) : un seul run — évite double pull registre / rate-limit Recette.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event.pull_request.head.sha || github.sha }}
   cancel-in-progress: true
 
 jobs:
