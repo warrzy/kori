@@ -39,6 +39,10 @@ supprime pas : elle se marque **abrogée** avec la date et le lot.
 | Gérer les caisses | ✔ | ✔ | ✔ | | |
 | Ouvrir / clôturer une session | ✔ | ✔ | ✔ | ✔ (affectées) | |
 | Valider une session | ✔ | ✔ | ✔ | | ✔ |
+| Voir les mouvements | ✔ | ✔ | ✔ | ✔ (affectées) | ✔ |
+| Saisir un mouvement | ✔ | ✔ | ✔ | ✔ (affectées) | |
+| Gérer catégories / tiers | ✔ | ✔ | ✔ | | |
+| Contre-passer un mouvement | ✔ | ✔ | ✔ | ✔ (affectées) | |
 | Journal d'audit | ✔ | ✔ | | | ✔ |
 
 - **R-ROL-03** — Seul un propriétaire peut attribuer ou retirer le rôle propriétaire.
@@ -78,10 +82,32 @@ supprime pas : elle se marque **abrogée** avec la date et le lot.
   une seconde requête avec la même référence renvoie la session existante (idempotence, préparation hors connexion).
 - **R-SES-11** — Billetage : coupures autorisées selon la devise ; quantités entières de 0 à 100 000.
 
+## Mouvements de caisse (MOV) — LOT 02
+
+- **R-MOV-01** — Un mouvement en espèces n'est possible que sur une session de caisse **ouverte**.
+  Mobile Money et banque peuvent être journalisés hors solde de session.
+- **R-MOV-02** — Montant strictement positif, en unités mineures (`bigint`), devise de la caisse.
+  Libellé obligatoire (≥ 2 caractères).
+- **R-MOV-03** — Moyens : `espèces`, `mobile_money`, `banque`. Seules les **espèces** alimentent
+  le `CashBalanceProvider` du solde théorique de session (R-SES-04).
+- **R-MOV-04** — Le solde espèces théorique d'une session ne peut pas devenir négatif.
+- **R-MOV-05** — L'annulation d'un mouvement se fait exclusivement par **contre-passation**
+  (écriture inverse) ; aucune suppression.
+- **R-MOV-06** — Aucun mouvement ni contre-passation sur une session clôturée ou validée (R-SES-08).
+- **R-MOV-07** — Les catégories de mouvements appartiennent à l'entreprise ; code unique ;
+  sens `encaissement`, `décaissement` ou `les deux`.
+- **R-MOV-08** — Les tiers (client, fournisseur, autre) appartiennent à l'entreprise.
+- **R-MOV-09** — Une pièce justificative facultative (PDF/image, ≤ 5 Mo) peut être jointe au mouvement.
+- **R-MOV-10** — Une caisse peut porter un plafond espèces et un seuil d'alerte ; le plafond bloque
+  l'encaissement qui le dépasserait.
+- **R-MOV-11** — Un transfert d'espèces entre deux caisses de la même entreprise exige une session
+  ouverte sur chacune et crée un décaissement source + un encaissement destination liés.
+- **R-MOV-12** — Toute saisie, contre-passation et transfert est journalisée (audit).
+
 ## Audit (AUD)
 
 - **R-AUD-01** — Sont journalisés : connexion, inscription, modifications de l'entreprise,
-  des membres, des caisses, et toutes les transitions de session.
+  des membres, des caisses, toutes les transitions de session, et les mouvements de caisse (LOT 02).
 - **R-AUD-02** — Une entrée d'audit contient : entreprise, auteur, action, objet, valeurs
   avant/après utiles, adresse IP, date. Elle n'est jamais modifiée ni supprimée par l'application.
 

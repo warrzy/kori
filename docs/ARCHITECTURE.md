@@ -29,7 +29,7 @@ permettront d'extraire un module si nécessaire.
 | `Hardware` | Fondations POS et simulateurs | 01.2 |
 | `Integrations` | Webhooks signés | 01.2 |
 | `Marketing` | Site commercial public, CMS Super Admin, leads, souscription, consentement MailerLite | 01.4 |
-| `CashMovements` | Encaissements / décaissements | 02 |
+| `CashMovements` | Encaissements / décaissements, journal, catégories, tiers, bons PDF | 02 |
 | `Sales`, `Purchases` | Gestion commerciale | 03–05 |
 | `Inventory` | Stocks | 06 |
 | `MobileMoney` | Opérateurs Mobile Money | 07 |
@@ -100,7 +100,8 @@ le backend reste l'unique garant.
 - Index unique partiel PostgreSQL `cash_sessions(cash_register_id) WHERE status = 'open'` (R-SES-01).
 - Solde théorique : `CashBalanceCalculator` additionne les contributions des
   services taggés `kori.cash_balance_providers` (interface `CashBalanceProvider`).
-  Le LOT 02 ajoutera le provider des mouvements sans modifier le module Cash.
+  Le LOT 02 enregistre `MovementsCashBalanceProvider` (espèces uniquement ;
+  Mobile Money / banque exclus du solde de session).
 - Événements `CashSessionOpened|Closed|Validated` : la comptabilité (LOT 09)
   s'y abonnera pour générer les écritures (compte 57x de la caisse).
 

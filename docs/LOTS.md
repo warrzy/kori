@@ -10,7 +10,7 @@ du produit** avant le démarrage du suivant. Les scénarios détaillés sont dan
 | 01.2 | Plateforme SaaS, API, SMTP, PWA prep, POS, intégrations | 01 | Socle consolidé (`lot-01.2`) |
 | 01.3 | Refonte UI/UX émeraude · KORI CAISSE | 01.2 | Livré (design system) |
 | 01.4 | Site commercial (landing, CMS, souscription) | 01.2 / 01.3 | En cours (`lot-01.4-landing-page`) |
-| 02 | Mouvements de caisse et brouillard | 01 | À faire — **ne pas démarrer** avant validation produit |
+| 02 | Mouvements de caisse et brouillard | 01 | En cours (`lot-02-mouvements`) |
 | 03 | Référentiels commerciaux (tiers, articles, taxes) | 01 | À faire |
 | 04 | Ventes, facturation et encaissements | 02, 03 | À faire |
 | 05 | Achats, dépenses et décaissements | 02, 03 | À faire |

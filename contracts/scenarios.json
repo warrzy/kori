@@ -280,6 +280,73 @@
       "attendu": "Navigation utilisable (menu mobile), aucune erreur JavaScript en console."
     },
     {
+      "id": "SC-02-01",
+      "lot": "02",
+      "titre": "A — Encaissement espèces sur session ouverte",
+      "acteur": "Caissier",
+      "regles": [
+        "R-MOV-01",
+        "R-MOV-02",
+        "R-MOV-03",
+        "R-MOV-12",
+        "R-SES-04"
+      ],
+      "etapes": [
+        "Ouvrir une session de caisse",
+        "Saisir un encaissement espèces",
+        "Consulter le solde théorique"
+      ],
+      "attendu": "Le mouvement est enregistré, audité ; le solde théorique augmente du montant saisi."
+    },
+    {
+      "id": "SC-02-02",
+      "lot": "02",
+      "titre": "B — Décaissement et refus de solde négatif",
+      "acteur": "Caissier",
+      "regles": [
+        "R-MOV-04",
+        "R-MOV-01"
+      ],
+      "etapes": [
+        "Tenter un décaissement supérieur au solde théorique",
+        "Saisir un décaissement valide"
+      ],
+      "attendu": "Le décaissement excessif est refusé en français ; le décaissement valide diminue le solde."
+    },
+    {
+      "id": "SC-02-03",
+      "lot": "02",
+      "titre": "C — Mobile Money / banque hors solde espèces",
+      "acteur": "Caissier",
+      "regles": [
+        "R-MOV-03"
+      ],
+      "etapes": [
+        "Enregistrer un encaissement Mobile Money",
+        "Enregistrer un décaissement banque",
+        "Comparer le solde théorique de session"
+      ],
+      "attendu": "Les mouvements sont journalisés mais n'altèrent pas le solde espèces de la session."
+    },
+    {
+      "id": "SC-02-04",
+      "lot": "02",
+      "titre": "D — Contre-passation, journal et isolation",
+      "acteur": "Gestionnaire",
+      "regles": [
+        "R-MOV-05",
+        "R-MOV-06",
+        "R-ENT-01",
+        "R-ENT-02"
+      ],
+      "etapes": [
+        "Contre-passer un mouvement",
+        "Consulter le journal / brouillard",
+        "Tenter d'accéder au mouvement d'une autre entreprise"
+      ],
+      "attendu": "Écriture inverse créée ; journal à jour ; ressource étrangère en 404."
+    },
+    {
       "id": "SC-14-01",
       "lot": "01.4",
       "titre": "Pages marketing publiques accessibles",

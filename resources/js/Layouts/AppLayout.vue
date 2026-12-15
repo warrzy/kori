@@ -64,6 +64,20 @@ const groups: NavGroup[] = [
                 icon: 'session',
                 permission: 'registers.view',
             },
+            {
+                label: 'Mouvements',
+                route: 'cash.movements.index',
+                match: 'cash.movements.*',
+                icon: 'audit',
+                permission: 'movements.view',
+            },
+            {
+                label: 'Brouillard',
+                route: 'cash.movements.brouillard',
+                match: 'cash.movements.brouillard',
+                icon: 'session',
+                permission: 'movements.view',
+            },
         ],
     },
     {

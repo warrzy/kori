@@ -30,6 +30,8 @@ use Illuminate\Support\Carbon;
  * @property string $account_code
  * @property Currency $currency
  * @property bool $is_active
+ * @property int|null $cash_ceiling
+ * @property int|null $cash_alert_threshold
  * @property Carbon $created_at
  * @property Carbon $updated_at
  * @property-read CashSession|null $openSession
@@ -50,13 +52,24 @@ class CashRegister extends Model
 
     public const string CODE_PATTERN = '/^[A-Z0-9][A-Z0-9-]{1,19}$/';
 
-    protected $fillable = ['code', 'name', 'description', 'account_code', 'currency', 'is_active'];
+    protected $fillable = [
+        'code',
+        'name',
+        'description',
+        'account_code',
+        'currency',
+        'is_active',
+        'cash_ceiling',
+        'cash_alert_threshold',
+    ];
 
     protected function casts(): array
     {
         return [
             'currency' => Currency::class,
             'is_active' => 'boolean',
+            'cash_ceiling' => 'integer',
+            'cash_alert_threshold' => 'integer',
         ];
     }
 
