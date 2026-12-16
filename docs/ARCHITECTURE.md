@@ -31,7 +31,8 @@ permettront d'extraire un module si nécessaire.
 | `Marketing` | Site commercial public, CMS Super Admin, leads, souscription, consentement MailerLite | 01.4 |
 | `CashMovements` | Encaissements / décaissements, journal, catégories, tiers, bons PDF | 02 |
 | `Expenses` | Demandes de dépenses, workflow de validation, GED justificatifs | 04 |
-| `Sales`, `Purchases` | Gestion commerciale | 03–05 |
+| `Sales` | Ventes / tickets, numérotation, encaissement | 04 |
+| `Purchases` | Achats fournisseurs | 05 |
 | `Inventory` | Stocks | 06 |
 | `MobileMoney` | Opérateurs Mobile Money | 07 |
 | `Banking` | Banque, virements de fonds | 08 |

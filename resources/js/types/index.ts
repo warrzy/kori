@@ -27,7 +27,10 @@ export type Permission =
     | 'expenses.submit'
     | 'expenses.approve'
     | 'expenses.approve_senior'
-    | 'expenses.execute';
+    | 'expenses.execute'
+    | 'sales.view'
+    | 'sales.operate'
+    | 'sales.manage';
 
 export type RoleValue = 'owner' | 'admin' | 'manager' | 'cashier' | 'accountant';
 

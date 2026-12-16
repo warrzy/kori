@@ -272,3 +272,16 @@ supprime pas : elle se marque **abrogée** avec la date et le lot.
   `noindex`. En production : sitemap.xml + robots Allow (hors `/super-admin`).
 - **R-MKT-08** — L'élévation Super Admin reste exclusive à `php artisan kori:platform-admin` ;
   aucune route publique ne permet de s'auto-promouvoir.
+
+## Ventes et facturation (LOT 04)
+
+- **R-SAL-01** — Une vente comporte au moins une ligne avec libellé, quantité ≥ 1 et prix unitaire
+  positif en unités mineures (R-GEN-02). Le total est la somme des lignes (hors taxes LOT suivant).
+- **R-SAL-02** — Les ventes appartiennent à l'entreprise (`company_id`) ; aucune fuite inter-entreprises
+  (R-ENT-01, R-ENT-02).
+- **R-SAL-03** — À la finalisation, un numéro chronologique continu `VTE-AAAA-NNNNNN` est attribué
+  par entreprise et année civile ; il ne peut plus être réattribué.
+- **R-SAL-04** — Une vente finalisée est immuable (lignes, montant, numéro). Seul le brouillon est
+  modifiable.
+- **R-SAL-05** — Un encaissement espèces à la finalisation exige une caisse avec session ouverte et
+  crée un mouvement d'encaissement lié (R-MOV-01).

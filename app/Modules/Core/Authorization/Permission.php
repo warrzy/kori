@@ -31,4 +31,7 @@ enum Permission: string
     case ExpensesApprove = 'expenses.approve';
     case ExpensesApproveSenior = 'expenses.approve_senior';
     case ExpensesExecute = 'expenses.execute';
+    case SalesView = 'sales.view';
+    case SalesOperate = 'sales.operate';
+    case SalesManage = 'sales.manage';
 }
