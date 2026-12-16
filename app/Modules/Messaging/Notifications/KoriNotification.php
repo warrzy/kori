@@ -149,7 +149,7 @@ abstract class KoriNotification extends Notification implements ShouldQueue
             'subject' => mb_substr($this->subject(), 0, 255),
             'status' => $status,
             'dedup_key' => $dedup,
-            'sandbox' => $settings->sandbox(),
+            'sandbox' => $settings->isEffectivelySandbox(),
             'mailer' => (string) config('mail.default'),
             'attempts' => 1,
             'queued_at' => now(),

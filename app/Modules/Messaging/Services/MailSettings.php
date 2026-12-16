@@ -53,9 +53,23 @@ final class MailSettings
         return $this->all()['enabled'];
     }
 
+    /** Valeur enregistrée par le Super Admin (peut différer du runtime hors production). */
     public function sandbox(): bool
     {
         return $this->all()['sandbox'];
+    }
+
+    /**
+     * Mode réellement appliqué à l'envoi (R-MSG-03) : bac à sable forcé hors production
+     * sauf MAIL_ALLOW_REAL_SMTP=true — à utiliser pour historique, flash et corps des mails.
+     */
+    public function isEffectivelySandbox(): bool
+    {
+        if ($this->sandbox()) {
+            return true;
+        }
+
+        return ! app()->isProduction() && ! (bool) config('kori.mail.allow_real_smtp');
     }
 
     /**

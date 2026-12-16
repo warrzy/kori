@@ -34,7 +34,7 @@ final class SmtpTestNotification extends KoriNotification
     {
         return [
             'title' => 'Test d\'envoi réussi',
-            'intro' => ['Cet e-mail confirme que la messagerie transactionnelle de KORI CAISSE fonctionne.', 'Mode : '.(app(MailSettings::class)->sandbox() ? 'bac à sable' : 'production').'.'],
+            'intro' => ['Cet e-mail confirme que la messagerie transactionnelle de KORI CAISSE fonctionne.', 'Mode : '.(app(MailSettings::class)->isEffectivelySandbox() ? 'bac à sable' : 'production').'.'],
         ];
     }
 }

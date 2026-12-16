@@ -23,10 +23,7 @@ final readonly class MailConfigurator
         ]);
 
         // Hors production : bac à sable forcé sauf MAIL_ALLOW_REAL_SMTP=true (R-MSG-03).
-        $forceSandbox = $s['sandbox']
-            || (! app()->isProduction() && ! (bool) config('kori.mail.allow_real_smtp'));
-
-        if ($forceSandbox) {
+        if ($this->settings->isEffectivelySandbox()) {
             $this->applySandbox();
 
             return;

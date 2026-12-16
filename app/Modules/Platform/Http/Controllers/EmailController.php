@@ -102,6 +102,6 @@ final class EmailController extends Controller
         $user->notify(new SmtpTestNotification);
         $this->audit->log('platform.mail_test_sent', $user);
 
-        return back()->with('success', 'E-mail de test mis en file d\'attente vers '.$user->email.($this->settings->sandbox() ? ' (bac à sable : visible dans Mailpit ou le journal).' : '.'));
+        return back()->with('success', 'E-mail de test mis en file d\'attente vers '.$user->email.($this->settings->isEffectivelySandbox() ? ' (bac à sable : visible dans Mailpit ou le journal).' : '.'));
     }
 }

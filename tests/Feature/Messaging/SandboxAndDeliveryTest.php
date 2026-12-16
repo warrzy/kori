@@ -11,7 +11,7 @@ use App\Modules\Messaging\Services\SmtpTester;
 use Illuminate\Support\Facades\Notification;
 
 it('[SC-MSG-02] force le bac à sable hors production même si sandbox est désactivé', function () {
-    actingAsPlatformAdmin();
+    $admin = actingAsPlatformAdmin();
 
     app(MailSettings::class)->save([
         'enabled' => true,
@@ -27,9 +27,21 @@ it('[SC-MSG-02] force le bac à sable hors production même si sandbox est désa
 
     config(['kori.mail.allow_real_smtp' => false, 'mail.default' => 'smtp', 'kori.mail.sandbox_mailer' => null]);
 
-    app(MailConfigurator::class)->apply();
+    $settings = app(MailSettings::class);
+    expect($settings->sandbox())->toBeFalse()
+        ->and($settings->isEffectivelySandbox())->toBeTrue();
 
+    app(MailConfigurator::class)->apply();
     expect(config('mail.default'))->not->toBe('smtp');
+
+    Notification::sendNow($admin, new SmtpTestNotification);
+    $log = MailLog::query()->where('type', 'platform.smtp_test')->where('recipient', $admin->email)->latest('id')->first();
+    expect($log)->not->toBeNull()
+        ->and($log->sandbox)->toBeTrue();
+
+    $this->post('/super-admin/emails/test-envoi')
+        ->assertRedirect()
+        ->assertSessionHas('success', fn (string $m) => str_contains($m, 'bac à sable'));
 });
 
 it('[SC-MSG-03] met en file un e-mail de test Super Admin', function () {
