@@ -11,6 +11,10 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Numérotation chronologique continue par entreprise et année civile (R-SAL-03).
+ *
+ * Verrouille uniquement la ligne de séquence (pas companies) pour éviter un
+ * deadlock avec les mouvements de caisse qui touchent register/session puis
+ * une FK company_id dans la même transaction de finalisation.
  */
 final class SaleNumberGenerator
 {
@@ -19,8 +23,7 @@ final class SaleNumberGenerator
         $year = (int) now($company->timezone)->format('Y');
 
         return DB::transaction(function () use ($company, $year): string {
-            // Sérialise la 1re insertion de l'année (évite UniqueConstraintViolation).
-            Company::query()->whereKey($company->id)->lockForUpdate()->firstOrFail();
+            // Course 1re vente de l'année : UniqueConstraint + retry dans lockSequence.
             $seq = $this->lockSequence($company, $year);
 
             $seq->last_number++;
