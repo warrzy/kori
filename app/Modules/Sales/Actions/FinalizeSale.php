@@ -57,11 +57,11 @@ final readonly class FinalizeSale
             }
 
             $company = $this->currentCompany->getOrFail();
-            $number = $this->numbers->next($company);
-
             $movementId = null;
             $registerId = null;
+            $register = null;
 
+            // Verrouiller la caisse avant la séquence VTE (ordre stable : register → sequence).
             if ($method->postsToCashSession()) {
                 $registerUuid = (string) ($data['register_uuid'] ?? '');
                 if ($registerUuid === '') {
@@ -72,7 +72,7 @@ final readonly class FinalizeSale
                     );
                 }
 
-                $register = CashRegister::query()->where('uuid', $registerUuid)->firstOrFail();
+                $register = CashRegister::query()->where('uuid', $registerUuid)->lockForUpdate()->firstOrFail();
                 if ($register->company_id !== $locked->company_id) {
                     throw BusinessRuleViolation::of('R-ENT-02', 'register_uuid', 'Caisse introuvable.');
                 }
@@ -93,7 +93,11 @@ final readonly class FinalizeSale
                         'La devise de la caisse ne correspond pas à celle de la vente.',
                     );
                 }
+            }
 
+            $number = $this->numbers->next($company);
+
+            if ($register !== null) {
                 $movement = $this->recordMovement->handle($register, $user, [
                     'type' => MovementType::Inflow->value,
                     'payment_method' => PaymentMethod::Cash->value,
