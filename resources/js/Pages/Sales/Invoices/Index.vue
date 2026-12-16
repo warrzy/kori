@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import AppButton from '@/Components/ui/AppButton.vue';
 import AppCard from '@/Components/ui/AppCard.vue';
+import AppPagination from '@/Components/ui/AppPagination.vue';
 import PageHeader from '@/Components/ui/PageHeader.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { usePermissions } from '@/composables/usePermissions';
-import type { Money } from '@/types';
+import type { Money, Paginated } from '@/types';
 import { Link } from '@inertiajs/vue3';
 
 interface SaleSummary {
@@ -19,7 +20,7 @@ interface SaleSummary {
 }
 
 defineProps<{
-    sales: { data: SaleSummary[]; links: unknown[] };
+    sales: Paginated<SaleSummary>;
     abilities: { create: boolean };
 }>();
 
@@ -77,6 +78,7 @@ const { can } = usePermissions();
                     </tbody>
                 </table>
             </div>
+            <AppPagination :links="sales.links" :from="sales.from" :to="sales.to" :total="sales.total" />
         </AppCard>
     </AppLayout>
 </template>

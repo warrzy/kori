@@ -6,9 +6,9 @@ namespace App\Modules\Sales\Actions;
 
 use App\Models\User;
 use App\Modules\Core\Audit\AuditLogger;
-use App\Modules\Core\Enums\Currency;
 use App\Modules\Core\Exceptions\BusinessRuleViolation;
 use App\Modules\Core\Support\Money;
+use App\Modules\Core\Tenancy\CurrentCompany;
 use App\Modules\Sales\Enums\SaleStatus;
 use App\Modules\Sales\Models\Sale;
 use App\Modules\Sales\Models\SaleLine;
@@ -16,11 +16,13 @@ use Illuminate\Support\Facades\DB;
 
 final readonly class SaveSaleDraft
 {
-    public function __construct(private AuditLogger $audit) {}
+    public function __construct(
+        private AuditLogger $audit,
+        private CurrentCompany $currentCompany,
+    ) {}
 
     /**
      * @param  array{
-     *   currency?: string,
      *   customer_label?: string|null,
      *   note?: string|null,
      *   lines: list<array{label: string, quantity: int, unit_price: int}>
@@ -28,21 +30,23 @@ final readonly class SaveSaleDraft
      */
     public function handle(?Sale $sale, User $user, array $data): Sale
     {
-        if ($sale !== null && $sale->status->isImmutable()) {
-            throw BusinessRuleViolation::of('R-SAL-04', 'status', 'Une vente finalisée est immuable.');
-        }
-
-        if ($sale !== null && $sale->status !== SaleStatus::Draft) {
-            throw BusinessRuleViolation::of('R-SAL-04', 'status', 'Seule une vente brouillon peut être modifiée.');
-        }
-
         $lines = $data['lines'];
         if ($lines === []) {
             throw BusinessRuleViolation::of('R-SAL-01', 'lines', 'Au moins une ligne de vente est obligatoire.');
         }
 
         return DB::transaction(function () use ($sale, $user, $data, $lines): Sale {
-            $currency = Currency::from($data['currency'] ?? ($sale?->currency->value ?? 'XOF'));
+            if ($sale !== null) {
+                /** @var Sale $sale */
+                $sale = Sale::query()->whereKey($sale->id)->lockForUpdate()->firstOrFail();
+
+                if ($sale->status->isImmutable() || $sale->status !== SaleStatus::Draft) {
+                    throw BusinessRuleViolation::of('R-SAL-04', 'status', 'Une vente finalisée est immuable.');
+                }
+            }
+
+            $company = $this->currentCompany->getOrFail();
+            $currency = $sale?->currency ?? $company->currency;
             $subtotal = 0;
             $normalized = [];
 

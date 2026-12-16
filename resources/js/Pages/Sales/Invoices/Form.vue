@@ -6,7 +6,8 @@ import PageHeader from '@/Components/ui/PageHeader.vue';
 import TextField from '@/Components/ui/TextField.vue';
 import TextareaField from '@/Components/ui/TextareaField.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
-import { Link, useForm } from '@inertiajs/vue3';
+import { Link, useForm, usePage } from '@inertiajs/vue3';
+import { computed } from 'vue';
 
 const props = defineProps<{
     sale: {
@@ -17,6 +18,9 @@ const props = defineProps<{
     } | null;
     registers: Array<{ uuid: string; code: string; name: string }>;
 }>();
+
+const page = usePage();
+const currencySymbol = computed(() => page.props.auth.company?.currency_symbol ?? 'FCFA');
 
 const form = useForm({
     customer_label: props.sale?.customer_label ?? '',
@@ -52,7 +56,7 @@ function submit(): void {
     <AppLayout :title="sale ? 'Modifier la vente' : 'Nouvelle vente'">
         <PageHeader
             :title="sale ? 'Modifier le brouillon' : 'Nouvelle vente'"
-            subtitle="Montants en unités mineures (FCFA)."
+            :subtitle="`Montants en unités mineures (${currencySymbol}).`"
         >
             <template #actions>
                 <Link class="text-kori-primary text-sm hover:underline" :href="route('sales.invoices.index')">
@@ -61,7 +65,11 @@ function submit(): void {
             </template>
         </PageHeader>
 
-        <FormErrors class="mb-4 block" :errors="form.errors" :keys="['lines', 'customer_label']" />
+        <FormErrors
+            class="mb-4 block"
+            :errors="form.errors"
+            :keys="['lines', 'customer_label', 'total', 'unit_price', 'status']"
+        />
 
         <form class="mx-auto grid max-w-4xl gap-6" novalidate @submit.prevent="submit">
             <AppCard title="Client">
@@ -103,7 +111,7 @@ function submit(): void {
                     <TextField
                         :id="`line-price-${index}`"
                         v-model.number="line.unit_price"
-                        label="Prix unitaire (FCFA)"
+                        :label="`Prix unitaire (${currencySymbol})`"
                         type="number"
                         required
                         :error="form.errors[`lines.${index}.unit_price`]"

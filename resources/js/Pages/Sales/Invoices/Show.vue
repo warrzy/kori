@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import AppButton from '@/Components/ui/AppButton.vue';
 import AppCard from '@/Components/ui/AppCard.vue';
+import FormErrors from '@/Components/ui/FormErrors.vue';
 import PageHeader from '@/Components/ui/PageHeader.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import type { Money } from '@/types';
@@ -119,6 +120,11 @@ function finalize(): void {
                 </AppCard>
 
                 <AppCard v-if="abilities.finalize" title="Finaliser">
+                    <FormErrors
+                        class="mb-3 block"
+                        :errors="finalizeForm.errors"
+                        :keys="['payment_method', 'register_uuid', 'status', 'lines', 'session', 'amount']"
+                    />
                     <div class="space-y-3">
                         <label class="block text-sm">
                             <span class="text-kori-muted">Moyen de paiement</span>

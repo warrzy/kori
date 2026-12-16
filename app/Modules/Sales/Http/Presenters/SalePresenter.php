@@ -4,16 +4,21 @@ declare(strict_types=1);
 
 namespace App\Modules\Sales\Http\Presenters;
 
+use App\Modules\Core\Tenancy\CurrentCompany;
 use App\Modules\Sales\Models\Sale;
 use App\Modules\Sales\Models\SaleLine;
 
 final class SalePresenter
 {
+    public function __construct(private CurrentCompany $currentCompany) {}
+
     /**
      * @return array<string, mixed>
      */
     public function summary(Sale $sale): array
     {
+        $timezone = $this->currentCompany->get()?->timezone ?? 'Africa/Abidjan';
+
         return [
             'uuid' => $sale->uuid,
             'number' => $sale->number,
@@ -23,7 +28,7 @@ final class SalePresenter
             'total' => $sale->total()->jsonSerialize(),
             'payment_method' => $sale->payment_method?->value,
             'payment_method_label' => $sale->payment_method?->label(),
-            'finalized_at' => $sale->finalized_at?->timezone('Africa/Abidjan')->format('d/m/Y H:i'),
+            'finalized_at' => $sale->finalized_at?->timezone($timezone)->format('d/m/Y H:i'),
             'creator' => $sale->creator ? ['name' => $sale->creator->name] : null,
         ];
     }

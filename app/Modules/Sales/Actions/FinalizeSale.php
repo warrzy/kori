@@ -10,6 +10,7 @@ use App\Modules\CashMovements\Actions\RecordCashMovement;
 use App\Modules\CashMovements\Enums\MovementType;
 use App\Modules\CashMovements\Enums\PaymentMethod;
 use App\Modules\Core\Audit\AuditLogger;
+use App\Modules\Core\Authorization\Permission;
 use App\Modules\Core\Exceptions\BusinessRuleViolation;
 use App\Modules\Core\Tenancy\CurrentCompany;
 use App\Modules\Sales\Enums\SalePaymentMethod;
@@ -73,6 +74,26 @@ final readonly class FinalizeSale
                 $register = CashRegister::query()->where('uuid', $registerUuid)->firstOrFail();
                 if ($register->company_id !== $locked->company_id) {
                     throw BusinessRuleViolation::of('R-ENT-02', 'register_uuid', 'Caisse introuvable.');
+                }
+
+                if (
+                    ! $this->currentCompany->can(Permission::MovementsOperateAll)
+                    && ! $this->currentCompany->can(Permission::RegistersViewAll)
+                    && ! $register->isAssignedTo($user)
+                ) {
+                    throw BusinessRuleViolation::of(
+                        'R-SAL-05',
+                        'register_uuid',
+                        'Cette caisse ne vous est pas affectée.',
+                    );
+                }
+
+                if ($register->currency !== $locked->currency) {
+                    throw BusinessRuleViolation::of(
+                        'R-SAL-05',
+                        'register_uuid',
+                        'La devise de la caisse ne correspond pas à celle de la vente.',
+                    );
                 }
 
                 $movement = $this->recordMovement->handle($register, $user, [

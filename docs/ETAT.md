@@ -1,14 +1,14 @@
 # État d'avancement KORI
 
-_Mis à jour le 16/12/2026 (~10:25 UTC)._
+_Mis à jour le 16/12/2026 (~10:40 UTC)._
 
 | Élément | Valeur |
 |---|---|
-| Tip `lot-01.2` | **`6e39212`** (merge PR **#16** SMTP ; inclut #22 Expenses, #14 clôtures, #10 CMS) |
-| Lot métier livré dans tip | LOT 01–03 + Expenses (workflow/GED) + SMTP + CMS |
-| PR ouvertes | **#13** deploy auto · **#21** Bugbot LOT 02 |
-| Déploiement VPS tip | **Non** — secrets `STAGING_*` absents + SSH agent refusé |
-| Préprod HTTPS | `https://preprod.koricaisse.com` → **401 Basic Auth** |
+| Tip `lot-01.2` | **`6070c5e`** (merge PR **#13** deploy + **#23** ; tip précédent SMTP/Expenses/CMS) |
+| Lot métier livré dans tip | LOT 01–03 + Expenses + SMTP + CMS + deploy GHA |
+| PR ouvertes | **#21** Bugbot LOT 02 · **#24** ventes MVP · **#25** durcissement deploy |
+| Déploiement VPS tip | **Bloqué** — secrets `STAGING_*` absents (workflow no-op) |
+| Préprod HTTPS | `https://preprod.koricaisse.com` → **401 Basic Auth** (attendu sans credentials) |
 | Production / `main` | **Non** |
 | Marque UI | **KORI CAISSE** · émeraude |
 
@@ -18,9 +18,10 @@ Mémoire : `docs/HANDOVER.md` · tâches : `docs/AUTONOMOUS-TASKS.json`.
 
 | PR | État | Détail |
 |---|---|---|
-| [#9](https://github.com/warrzy/kori/pull/9)–[#12](https://github.com/warrzy/kori/pull/12), [#14](https://github.com/warrzy/kori/pull/14), [#16](https://github.com/warrzy/kori/pull/16), [#17](https://github.com/warrzy/kori/pull/17), [#20](https://github.com/warrzy/kori/pull/20), [#22](https://github.com/warrzy/kori/pull/22) | **Mergées** | Landing, smoke, LOT02, CMS, LOT03, SMTP, handover, rapport, Expenses |
-| [#13](https://github.com/warrzy/kori/pull/13) | **Ouverte** | `setup-github-deploy.sh` + workflow deploy (CI relancée `2507e0c`) |
-| [#21](https://github.com/warrzy/kori/pull/21) | **Ouverte** | Correctifs Bugbot High/Medium LOT 02 (PHPStan imports) |
+| [#9](https://github.com/warrzy/kori/pull/9)–[#14](https://github.com/warrzy/kori/pull/14), [#16](https://github.com/warrzy/kori/pull/16), [#17](https://github.com/warrzy/kori/pull/17), [#20](https://github.com/warrzy/kori/pull/20), [#22](https://github.com/warrzy/kori/pull/22), [#13](https://github.com/warrzy/kori/pull/13), [#23](https://github.com/warrzy/kori/pull/23) | **Mergées** | Landing → deploy auto inclus |
+| [#21](https://github.com/warrzy/kori/pull/21) | **Ouverte** | Bugbot LOT 02 — LOOP1–3 verts ; Recette en cours ; 2 findings Bugbot restants |
+| [#24](https://github.com/warrzy/kori/pull/24) | **Ouverte** | LOT 04 ventes MVP + correctifs Bugbot High/Medium (lock draft, affectation caisse, pagination, erreurs) |
+| [#25](https://github.com/warrzy/kori/pull/25) | **Ouverte** | Durcissement `setup-github-deploy` post-#13 |
 
 ## Modules présents dans tip
 
@@ -31,15 +32,17 @@ Mémoire : `docs/HANDOVER.md` · tâches : `docs/AUTONOMOUS-TASKS.json`.
 | Expenses | 04 (mission) / 05 (docs) | Workflow validation + GED |
 | Platform / Marketing / Billing | 01.4–01.5 | Landing, CMS, offres |
 | Messaging | 01.6 | SMTP sandbox + historique |
+| Sales (PR #24) | 04 | Brouillon → finalisation VTE (hors tip tant que non mergé) |
 
 ## Blocages
 
 1. Secrets GitHub env `recette` (`STAGING_*`) absents → deploy GHA no-op
 2. SSH agent cloud : Permission denied
-3. Basic Auth préprod : smokes authentifiés sans `STAGING_BASIC_*`
+3. Basic Auth préprod : smokes authentifiés sans `STAGING_BASIC_*` (401 sans auth = OK)
 
 **Intervention propriétaire** : `sudo bash deploy/setup-github-deploy.sh` sur VPS puis coller secrets `recette`.
 
 ## LOT 04 ventes (branche `cursor/lot-04-ventes-4891`)
 
 MVP module `Sales` : brouillon, finalisation, numérotation VTE, encaissement espèces → mouvement, isolation.
+Correctifs Bugbot : lock+devise entreprise, affectation caisse, séquence année TZ, pagination, FormErrors.
