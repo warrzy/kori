@@ -52,6 +52,20 @@ it('affiche Tarif à définir pour les offres sans prix [R-ABO-08]', function ()
         ->where('plans.0.monthly_label', 'Tarif à définir'));
 });
 
+it('expose les limites et options pour le comparateur d’offres', function () {
+    $this->get('/tarifs')->assertOk()->assertInertia(fn ($page) => $page
+        ->component('Marketing/Site/Pricing')
+        ->has('plans.0.limits')
+        ->has('plans.0.features')
+        ->where('canonicalPath', '/tarifs'));
+});
+
+it('expose un canonical / pour la landing', function () {
+    $this->get('/')->assertOk()->assertInertia(fn ($page) => $page
+        ->component('Marketing/Site/Home')
+        ->where('canonicalPath', '/'));
+});
+
 it('n’affiche que les FAQ publiées', function () {
     FaqItem::query()->create([
         'question' => 'Question publique test',

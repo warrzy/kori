@@ -20,7 +20,13 @@ defineProps<{ nav: NavLink[]; seo: Seo; faqs: FaqItem[] }>();
 </script>
 
 <template>
-    <MarketingLayout :title="seo.title" :description="seo.description" :noindex="seo.noindex" :nav="nav">
+    <MarketingLayout
+        :title="seo.title"
+        :description="seo.description"
+        :noindex="seo.noindex"
+        :nav="nav"
+        canonical="/faq"
+    >
         <section class="border-b border-slate-200 bg-white">
             <div class="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8">
                 <p class="text-sm font-semibold tracking-wide text-brand-700 uppercase">FAQ</p>

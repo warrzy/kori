@@ -28,7 +28,15 @@ const available = [
     },
     {
         title: 'API et terminaux',
-        text: 'Fondations API Sanctum et terminaux POS (simulateurs).',
+        text: 'Fondations API Sanctum et terminaux POS (simulateurs uniquement).',
+    },
+    {
+        title: 'Multi-entreprises',
+        text: 'Isolation stricte des données par entreprise (company_id).',
+    },
+    {
+        title: 'Messagerie transactionnelle',
+        text: 'Architecture SMTP prête ; sandbox / Mailpit hors production.',
     },
 ];
 const upcoming = [
@@ -37,11 +45,18 @@ const upcoming = [
     'Stocks',
     'Mobile Money',
     'Comptabilité SYSCOHADA',
+    'Sync hors ligne financière',
 ];
 </script>
 
 <template>
-    <MarketingLayout :title="seo.title" :description="seo.description" :noindex="seo.noindex" :nav="nav">
+    <MarketingLayout
+        :title="seo.title"
+        :description="seo.description"
+        :noindex="seo.noindex"
+        :nav="nav"
+        canonical="/fonctionnalites"
+    >
         <section class="border-b border-slate-200 bg-white">
             <div class="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8">
                 <p class="text-sm font-semibold tracking-wide text-brand-700 uppercase">Fonctionnalités</p>

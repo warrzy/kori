@@ -76,7 +76,13 @@ function go(nextStep: number): void {
 </script>
 
 <template>
-    <MarketingLayout :title="seo.title" :description="seo.description" :noindex="true" :nav="nav">
+    <MarketingLayout
+        :title="seo.title"
+        :description="seo.description"
+        :noindex="true"
+        :nav="nav"
+        canonical="/souscription"
+    >
         <section class="mx-auto max-w-3xl px-4 py-10 sm:px-6 lg:py-14">
             <p class="text-sm font-semibold tracking-wide text-brand-700 uppercase">Souscription</p>
             <h1 class="mt-2 text-3xl font-bold tracking-tight text-slate-900">Parcours en 9 étapes</h1>

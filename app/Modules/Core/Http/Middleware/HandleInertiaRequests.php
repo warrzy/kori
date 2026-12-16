@@ -33,6 +33,7 @@ final class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'app' => [
                 'name' => config('app.name'),
+                'url' => rtrim((string) config('app.url'), '/'),
                 // Affichage nav uniquement : le backend refuse toujours le simulateur en production.
                 'environment' => app()->environment(),
                 'simulator_available' => ! app()->isProduction(),
