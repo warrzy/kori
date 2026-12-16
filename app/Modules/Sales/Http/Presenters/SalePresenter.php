@@ -17,7 +17,8 @@ final class SalePresenter
      */
     public function summary(Sale $sale): array
     {
-        $timezone = $this->currentCompany->get()?->timezone ?? 'Africa/Abidjan';
+        $company = $this->currentCompany->get();
+        $timezone = $company !== null ? $company->timezone : 'Africa/Abidjan';
 
         return [
             'uuid' => $sale->uuid,

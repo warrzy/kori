@@ -7,7 +7,7 @@ namespace App\Modules\Sales\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Modules\Cash\Enums\CashSessionStatus;
 use App\Modules\Cash\Models\CashRegister;
-use App\Modules\Core\Tenancy\CurrentCompany;
+use App\Modules\CashMovements\Policies\CashMovementPolicy;
 use App\Modules\Sales\Actions\FinalizeSale;
 use App\Modules\Sales\Actions\SaveSaleDraft;
 use App\Modules\Sales\Http\Presenters\SalePresenter;
@@ -23,10 +23,7 @@ use Inertia\Response;
 
 final class SaleController extends Controller
 {
-    public function __construct(
-        private SalePresenter $presenter,
-        private CurrentCompany $currentCompany,
-    ) {}
+    public function __construct(private SalePresenter $presenter) {}
 
     public function index(Request $request): Response
     {
