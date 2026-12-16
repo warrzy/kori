@@ -66,6 +66,13 @@ final class TestMailCommand extends Command
                 return self::FAILURE;
             }
 
+            if (! $settings->testRecipientAllowed($to)) {
+                $this->error('Destinataire hors allowlist pour un envoi hors bac à sable : '.$to);
+                $this->line('Ajoutez-le via /super-admin/emails (test_allowlist) ou restez en sandbox Mailpit.');
+
+                return self::FAILURE;
+            }
+
             if (! $this->option('force') && ! $this->confirm('Envoyer un e-mail de test à '.$to.' ?', true)) {
                 $this->warn('Envoi annulé.');
 

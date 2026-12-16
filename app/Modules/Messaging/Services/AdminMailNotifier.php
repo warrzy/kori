@@ -4,33 +4,58 @@ declare(strict_types=1);
 
 namespace App\Modules\Messaging\Services;
 
-use App\Modules\Marketing\Models\SiteSetting;
 use App\Modules\Messaging\Notifications\KoriNotification;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 
 /**
- * Destinataire unique des alertes commerciales / plateforme (R-MSG-08).
- * Source : SiteSetting leads_notify_email (CMS SEO Super Admin).
+ * Destinataires des alertes commerciales / plateforme (R-MSG-08).
+ * Rôles admin / commercial / support + toggles par événement (PlatformSetting mail).
  */
 final class AdminMailNotifier
 {
-    public function recipient(): ?string
-    {
-        $notifyTo = SiteSetting::getValue('leads_notify_email');
+    public function __construct(private readonly MailSettings $settings) {}
 
-        return is_string($notifyTo) && filter_var($notifyTo, FILTER_VALIDATE_EMAIL)
-            ? mb_strtolower($notifyTo)
-            : null;
+    /**
+     * @return list<string>
+     */
+    public function recipientsFor(string $type): array
+    {
+        $all = $this->settings->all();
+        $events = $all['admin_events'][$type] ?? null;
+        if ($events === null) {
+            // Types hors catalogue admin : commercial (compat leads_notify_email).
+            $fallback = $all['recipients']['commercial'];
+
+            return $fallback !== '' ? [$fallback] : [];
+        }
+
+        $emails = [];
+        foreach (MailSettings::RECIPIENT_ROLES as $role) {
+            if (! ($events[$role] ?? false)) {
+                continue;
+            }
+            $email = $all['recipients'][$role] ?? '';
+            if ($email !== '') {
+                $emails[] = $email;
+            }
+        }
+
+        return array_values(array_unique($emails));
     }
 
     public function notify(KoriNotification $notification): bool
     {
-        $to = $this->recipient();
-        if ($to === null) {
+        $recipients = $this->recipientsFor($notification->type());
+        if ($recipients === []) {
             return false;
         }
 
-        Notification::route('mail', $to)->notify($notification);
+        foreach ($recipients as $to) {
+            $copy = clone $notification;
+            $copy->id = (string) Str::uuid();
+            Notification::route('mail', $to)->notify($copy);
+        }
 
         return true;
     }

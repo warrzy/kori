@@ -24,6 +24,9 @@ interface MailSettings {
     from_name: string;
     username: string;
     password_set: boolean;
+    recipients: { admin: string; commercial: string; support: string };
+    test_allowlist: string[];
+    admin_events: Record<string, { admin: boolean; commercial: boolean; support: boolean }>;
     updated_at: string | null;
 }
 
@@ -62,6 +65,7 @@ const props = defineProps<{
     sandboxForced?: boolean;
     providers: ProviderOption[];
     allowedHosts: string[];
+    adminEventLabels: { type: string; label: string }[];
     logs: Paginated<MailLogRow>;
     stats: { sent_24h: number; failed_24h: number; queued: number };
     failedJobs: number;
@@ -70,6 +74,15 @@ const props = defineProps<{
 }>();
 
 const { dateTime } = useFormat();
+
+const initialEvents: Record<string, { admin: boolean; commercial: boolean; support: boolean }> = {};
+for (const ev of props.adminEventLabels ?? []) {
+    initialEvents[ev.type] = props.settings.admin_events?.[ev.type] ?? {
+        admin: false,
+        commercial: true,
+        support: false,
+    };
+}
 
 const form = useForm({
     enabled: props.settings.enabled,
@@ -82,6 +95,14 @@ const form = useForm({
     from_name: props.settings.from_name,
     username: props.settings.username,
     password: '',
+    recipients: {
+        admin: props.settings.recipients?.admin ?? '',
+        commercial: props.settings.recipients?.commercial ?? '',
+        support: props.settings.recipients?.support ?? '',
+    },
+    test_allowlist: (props.settings.test_allowlist ?? []).join(', '),
+    admin_events: initialEvents,
+    test_to: '',
 });
 
 watch(
@@ -96,14 +117,27 @@ watch(
 );
 
 function save(): void {
-    form.transform((data) => ({
-        ...data,
-        port: Number(data.port),
-        password: data.password || null,
-    })).put(route('platform.emails.update'), {
-        preserveScroll: true,
-        onSuccess: () => form.reset('password'),
-    });
+    form
+        .transform((data) => {
+            const { test_to: _testTo, ...payload } = data;
+            return {
+                ...payload,
+                port: Number(data.port),
+                password: data.password || null,
+            };
+        })
+        .put(route('platform.emails.update'), {
+            preserveScroll: true,
+            onSuccess: () => form.reset('password'),
+        });
+}
+
+function sendTest(): void {
+    router.post(
+        route('platform.emails.test-send'),
+        { to: form.test_to || undefined },
+        { preserveScroll: true },
+    );
 }
 
 function filterStatus(event: Event): void {
@@ -266,28 +300,101 @@ function statusTone(status: string): 'success' | 'warning' | 'danger' | 'neutral
                             @click="router.post(route('platform.emails.test-connection'), {}, { preserveScroll: true })"
                             >Tester la connexion</AppButton
                         >
-                        <AppButton
-                            variant="secondary"
-                            :disabled="form.processing"
-                            @click="router.post(route('platform.emails.test-send'), {}, { preserveScroll: true })"
-                            >Envoyer un test</AppButton
-                        >
                     </div>
                 </form>
             </AppCard>
 
-            <AppCard title="Types de notification">
-                <ul class="divide-y divide-slate-100">
-                    <li v-for="t in types" :key="t.type" class="flex items-center justify-between gap-3 py-3">
-                        <div>
-                            <p class="text-sm font-medium text-slate-900">{{ t.label }}</p>
-                            <p class="text-xs text-slate-500">{{ t.type }}</p>
+            <AppCard title="Destinataires & tests">
+                <form class="space-y-4" novalidate @submit.prevent="save">
+                    <TextField
+                        id="recipient_admin"
+                        v-model="form.recipients.admin"
+                        label="E-mail admin"
+                        type="email"
+                        :error="form.errors['recipients.admin']"
+                    />
+                    <TextField
+                        id="recipient_commercial"
+                        v-model="form.recipients.commercial"
+                        label="E-mail commercial"
+                        type="email"
+                        hint="Par défaut : leads_notify_email (CMS SEO) si vide."
+                        :error="form.errors['recipients.commercial']"
+                    />
+                    <TextField
+                        id="recipient_support"
+                        v-model="form.recipients.support"
+                        label="E-mail support"
+                        type="email"
+                        :error="form.errors['recipients.support']"
+                    />
+                    <TextField
+                        id="test_allowlist"
+                        v-model="form.test_allowlist"
+                        label="Allowlist tests SMTP réels"
+                        hint="Adresses autorisées hors bac à sable (séparées par virgule). Ne désactive pas le sandbox global."
+                        :error="form.errors.test_allowlist"
+                    />
+                    <div class="space-y-2">
+                        <p class="text-sm font-medium text-slate-800">Alertes par événement</p>
+                        <div
+                            v-for="ev in adminEventLabels"
+                            :key="ev.type"
+                            class="rounded-lg border border-slate-100 px-3 py-2"
+                        >
+                            <p class="text-sm text-slate-800">{{ ev.label }}</p>
+                            <p class="mb-1 text-xs text-slate-500">{{ ev.type }}</p>
+                            <div class="flex flex-wrap gap-4 text-sm">
+                                <label class="flex items-center gap-2"
+                                    ><input
+                                        v-model="form.admin_events[ev.type].admin"
+                                        type="checkbox"
+                                        class="rounded border-slate-300 text-brand-700"
+                                    />Admin</label
+                                >
+                                <label class="flex items-center gap-2"
+                                    ><input
+                                        v-model="form.admin_events[ev.type].commercial"
+                                        type="checkbox"
+                                        class="rounded border-slate-300 text-brand-700"
+                                    />Commercial</label
+                                >
+                                <label class="flex items-center gap-2"
+                                    ><input
+                                        v-model="form.admin_events[ev.type].support"
+                                        type="checkbox"
+                                        class="rounded border-slate-300 text-brand-700"
+                                    />Support</label
+                                >
+                            </div>
                         </div>
-                        <StatusBadge tone="neutral" :label="t.status" />
-                    </li>
-                </ul>
+                    </div>
+                    <AppButton type="submit" :loading="form.processing">Enregistrer destinataires</AppButton>
+                    <div class="border-t border-slate-100 pt-4">
+                        <TextField
+                            id="test_to"
+                            v-model="form.test_to"
+                            label="Destinataire du test"
+                            type="email"
+                            hint="Vide = votre compte. Hors sandbox : doit être dans l’allowlist."
+                        />
+                        <AppButton class="mt-2" variant="secondary" @click="sendTest">Envoyer un test</AppButton>
+                    </div>
+                </form>
             </AppCard>
         </div>
+
+        <AppCard title="Types de notification" class="mt-6">
+            <ul class="divide-y divide-slate-100">
+                <li v-for="t in types" :key="t.type" class="flex items-center justify-between gap-3 py-3">
+                    <div>
+                        <p class="text-sm font-medium text-slate-900">{{ t.label }}</p>
+                        <p class="text-xs text-slate-500">{{ t.type }}</p>
+                    </div>
+                    <StatusBadge tone="neutral" :label="t.status" />
+                </li>
+            </ul>
+        </AppCard>
 
         <AppCard title="Journal d’envoi" class="mt-6">
             <template #actions>

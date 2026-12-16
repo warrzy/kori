@@ -7,8 +7,10 @@ namespace App\Modules\Marketing\Actions;
 use App\Modules\Billing\Models\Plan;
 use App\Modules\Marketing\Models\SubscriptionIntent;
 use App\Modules\Marketing\Notifications\SubscriptionIntentSubmittedNotification;
+use App\Modules\Messaging\Notifications\SubscriptionIntentAckNotification;
 use App\Modules\Messaging\Services\AdminMailNotifier;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use InvalidArgumentException;
 
 /**
@@ -78,8 +80,16 @@ final class AdvanceSubscriptionIntent
             $intent->save();
 
             if ($intent->status === 'submitted') {
-                // R-MSG-08 — souscription 9 étapes.
+                // R-MSG-08 — alerte équipe + accusé prospect.
                 $this->adminMail->notify(new SubscriptionIntentSubmittedNotification($intent));
+                if (is_string($intent->email) && filter_var($intent->email, FILTER_VALIDATE_EMAIL)) {
+                    Notification::route('mail', mb_strtolower($intent->email))
+                        ->notify(new SubscriptionIntentAckNotification($intent));
+                    $intent->forceFill([
+                        'status' => 'acknowledged',
+                        'acknowledged_at' => now(),
+                    ])->save();
+                }
             }
 
             return $intent->refresh();
