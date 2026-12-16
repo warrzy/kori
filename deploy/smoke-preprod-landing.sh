@@ -36,7 +36,8 @@ case "$final_url" in
 esac
 
 grep -q 'data-page' "$tmp" || fail "réponse sans data-page Inertia"
-grep -q 'Marketing/Site/Home' "$tmp" || fail "composant attendu Marketing/Site/Home introuvable (tip landing non déployé ?)"
+# Inertia sérialise souvent en JSON échappé : Marketing\/Site\/Home
+grep -qE 'Marketing\\?/Site\\?/Home' "$tmp" || fail "composant attendu Marketing/Site/Home introuvable (tip landing non déployé ?)"
 grep -qi 'KORI CAISSE' "$tmp" || fail "marque KORI CAISSE absente"
 
 log "✓ / → 200 + Marketing/Site/Home + KORI CAISSE"
