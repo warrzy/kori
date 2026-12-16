@@ -66,6 +66,18 @@ it('expose un canonical / pour la landing', function () {
         ->where('canonicalPath', '/'));
 });
 
+it('sert les meta SEO dans le HTML initial (sans SSR)', function () {
+    $html = $this->get('/')->assertOk()->getContent();
+
+    expect($html)
+        ->toContain('property="og:title"')
+        ->toContain('property="og:type"')
+        ->toContain('rel="canonical"')
+        ->toContain('application/ld+json')
+        ->not->toContain('"price":"0"')
+        ->not->toContain('"price": "0"');
+});
+
 it('n’affiche que les FAQ publiées', function () {
     FaqItem::query()->create([
         'question' => 'Question publique test',

@@ -150,8 +150,8 @@ const ecosystem = [
     { name: 'Webhooks signés', status: 'available' as const, detail: 'Disponible — HMAC' },
     { name: 'NABA TRANS', status: 'coming' as const, detail: 'En cours — transport / billetterie' },
     { name: 'NABA RESTO', status: 'coming' as const, detail: 'En cours — restauration' },
-    { name: 'WAGESSE (paie)', status: 'coming' as const, detail: 'À venir — aucune intégration affirmée' },
-    { name: 'Stocks & inventaire', status: 'coming' as const, detail: 'À venir' },
+    { name: 'WAGESSE (paie)', status: 'upcoming' as const, detail: 'À venir — aucune intégration affirmée' },
+    { name: 'Stocks & inventaire', status: 'upcoming' as const, detail: 'À venir' },
 ];
 </script>
 

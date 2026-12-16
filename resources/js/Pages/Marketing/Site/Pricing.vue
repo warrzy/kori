@@ -71,6 +71,11 @@ const comparatorRows = computed(() => {
             values: props.plans.map((p) => formatLimit(p.limits?.terminals)),
         },
         {
+            key: 'storage',
+            label: 'Stockage (Mo)',
+            values: props.plans.map((p) => formatLimit(p.limits?.storage_mb)),
+        },
+        {
             key: 'api',
             label: 'API',
             values: props.plans.map((p) => (p.features?.api ? 'Oui' : 'Non')),
@@ -163,13 +168,13 @@ const comparatorRows = computed(() => {
                         </thead>
                         <tbody class="divide-y divide-slate-100 bg-white">
                             <tr v-for="row in comparatorRows" :key="row.key">
-                                <th scope="row" class="whitespace-nowrap px-4 py-3 font-medium text-slate-600">
+                                <th scope="row" class="px-4 py-3 font-medium whitespace-nowrap text-slate-600">
                                     {{ row.label }}
                                 </th>
                                 <td
                                     v-for="(value, idx) in row.values"
                                     :key="`${row.key}-${idx}`"
-                                    class="whitespace-nowrap px-4 py-3 text-slate-900"
+                                    class="px-4 py-3 whitespace-nowrap text-slate-900"
                                 >
                                     {{ value }}
                                 </td>

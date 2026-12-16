@@ -26,12 +26,12 @@ const available = [
     },
 ];
 
-const inProgress = [
-    { name: 'NABA TRANS', detail: 'Transport et billetterie — connecteur non livré.' },
-    { name: 'NABA RESTO', detail: 'Restauration et commande — connecteur non livré.' },
-    { name: 'WAGESSE (paie)', detail: 'Paie — aucune intégration affirmée.' },
-    { name: 'Stocks & inventaire', detail: 'Module métier à venir.' },
-    { name: 'Comptabilité SYSCOHADA', detail: 'Exports et écritures — feuille de route.' },
+const roadmap = [
+    { name: 'NABA TRANS', detail: 'Transport et billetterie — connecteur non livré.', badge: 'En cours' },
+    { name: 'NABA RESTO', detail: 'Restauration et commande — connecteur non livré.', badge: 'En cours' },
+    { name: 'WAGESSE (paie)', detail: 'Paie — aucune intégration affirmée.', badge: 'À venir' },
+    { name: 'Stocks & inventaire', detail: 'Module métier à venir.', badge: 'À venir' },
+    { name: 'Comptabilité SYSCOHADA', detail: 'Exports et écritures — feuille de route.', badge: 'À venir' },
 ];
 </script>
 
@@ -57,7 +57,11 @@ const inProgress = [
         <section class="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8">
             <SectionHeading eyebrow="Disponible" title="Socle d’interopérabilité" />
             <div class="mt-8 grid gap-5 md:grid-cols-2">
-                <article v-for="item in available" :key="item.name" class="rounded-2xl bg-white p-6 ring-1 ring-slate-200">
+                <article
+                    v-for="item in available"
+                    :key="item.name"
+                    class="rounded-2xl bg-white p-6 ring-1 ring-slate-200"
+                >
                     <div class="flex items-center justify-between gap-3">
                         <h2 class="text-lg font-semibold text-slate-900">{{ item.name }}</h2>
                         <span
@@ -70,14 +74,14 @@ const inProgress = [
                 </article>
             </div>
 
-            <h2 class="mt-14 text-xl font-bold text-slate-900">Écosystème en cours</h2>
+            <h2 class="mt-14 text-xl font-bold text-slate-900">Écosystème — en cours et à venir</h2>
             <p class="mt-2 max-w-2xl text-sm text-slate-600">
                 Ces applications partenaires figurent sur la feuille de route. Aucune compatibilité ni connecteur n’est
                 revendiqué tant que la livraison n’est pas faite.
             </p>
             <ul class="mt-6 space-y-2">
                 <li
-                    v-for="item in inProgress"
+                    v-for="item in roadmap"
                     :key="item.name"
                     class="flex items-start justify-between gap-4 rounded-xl bg-surface px-4 py-3 ring-1 ring-slate-200"
                 >
@@ -85,7 +89,7 @@ const inProgress = [
                         <p class="text-sm font-medium text-slate-900">{{ item.name }}</p>
                         <p class="mt-0.5 text-xs text-slate-500">{{ item.detail }}</p>
                     </div>
-                    <ComingSoonBadge :label="comingSoonLabel || 'En cours'" />
+                    <ComingSoonBadge :label="item.badge || comingSoonLabel || 'À venir'" />
                 </li>
             </ul>
 

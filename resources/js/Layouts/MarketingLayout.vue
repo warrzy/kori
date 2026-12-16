@@ -81,12 +81,7 @@ const jsonLd = computed(() =>
             "Solution SaaS de gestion de caisse pour les entreprises d'Afrique de l'Ouest et Centrale, conçue pour OHADA / SYSCOHADA.",
         url: origin.value || undefined,
         inLanguage: 'fr-FR',
-        offers: {
-            '@type': 'Offer',
-            price: '0',
-            priceCurrency: 'XOF',
-            description: 'Tarifs publiés après validation métier — « Tarif à définir » tant que non validés.',
-        },
+        // Pas d'Offer avec prix inventé (R-ABO-08 / R-MKT-04) — tarifs via Super Admin seulement.
     }),
 );
 
@@ -110,11 +105,7 @@ const legal = [
 <template>
     <Head :title="title">
         <meta v-if="description" head-key="description" name="description" :content="description" />
-        <meta
-            head-key="robots"
-            name="robots"
-            :content="noindex ? 'noindex, nofollow' : 'index, follow'"
-        />
+        <meta head-key="robots" name="robots" :content="noindex ? 'noindex, nofollow' : 'index, follow'" />
         <link v-if="canonicalUrl" head-key="canonical" rel="canonical" :href="canonicalUrl" />
         <meta head-key="og:type" property="og:type" content="website" />
         <meta head-key="og:title" property="og:title" :content="title" />

@@ -32,13 +32,26 @@ final class SubscribeController extends Controller
             return redirect()->route('marketing.subscribe.show', $intent);
         }
 
+        $seo = $this->content->seoFor('/souscription');
+        $canonical = rtrim((string) config('app.url'), '/').'/souscription';
+
         return Inertia::render('Marketing/Subscribe/Wizard', [
             'nav' => $this->content->navigation(),
-            'seo' => $this->content->seoFor('/souscription'),
+            'seo' => $seo,
+            'canonicalPath' => '/souscription',
             'intent' => $intent->toPresentation(),
             'plans' => $this->content->publicPlans(),
             'steps' => self::stepMeta(),
             'paymentNotice' => 'Aucun paiement en ligne pour le moment. Votre demande sera traitée par notre équipe.',
+        ])->withViewData([
+            'documentSeo' => [
+                'title' => $seo['title'],
+                'description' => $seo['description'],
+                'noindex' => true,
+                'canonical' => $canonical,
+                'og_image' => rtrim((string) config('app.url'), '/').'/favicon.svg',
+                'json_ld' => null,
+            ],
         ]);
     }
 

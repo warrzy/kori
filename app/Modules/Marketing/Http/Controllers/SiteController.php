@@ -98,6 +98,26 @@ final class SiteController extends Controller
         $cms = $this->content->pageBySlug($slug);
         $path = $seoPath ?? '/'.$slug;
         $seo = $this->content->seoFor($path, $cms);
+        $canonical = rtrim((string) config('app.url'), '/').($path === '/' ? '/' : $path);
+
+        // SEO crawlable dans le HTML initial (pas de SSR Inertia) — view data Blade.
+        $documentSeo = [
+            'title' => $seo['title'],
+            'description' => $seo['description'],
+            'noindex' => $seo['noindex'],
+            'canonical' => $canonical,
+            'og_image' => rtrim((string) config('app.url'), '/').'/favicon.svg',
+            'json_ld' => [
+                '@context' => 'https://schema.org',
+                '@type' => 'SoftwareApplication',
+                'name' => 'KORI CAISSE',
+                'applicationCategory' => 'BusinessApplication',
+                'operatingSystem' => 'Web',
+                'description' => $seo['description'],
+                'url' => rtrim((string) config('app.url'), '/'),
+                'inLanguage' => 'fr-FR',
+            ],
+        ];
 
         return Inertia::render($component, array_merge([
             'nav' => $this->content->navigation(),
@@ -105,6 +125,6 @@ final class SiteController extends Controller
             'cms' => $cms?->toPresentation(),
             'comingSoonLabel' => 'À venir',
             'canonicalPath' => $path,
-        ], $extra));
+        ], $extra))->withViewData(['documentSeo' => $documentSeo]);
     }
 }
