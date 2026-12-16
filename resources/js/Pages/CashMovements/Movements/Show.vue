@@ -124,7 +124,11 @@ function reverse(): void {
                 </AppCard>
 
                 <AppCard v-if="can.reverse" title="Contre-passation">
-                    <FormErrors class="mb-3 block" :errors="reverseForm.errors" :keys="['movement', 'session']" />
+                    <FormErrors
+                        class="mb-3 block"
+                        :errors="reverseForm.errors"
+                        :keys="['movement', 'session', 'amount', 'register']"
+                    />
                     <TextareaField id="note" v-model="reverseForm.note" label="Motif (facultatif)" />
                     <AppButton
                         class="mt-3"

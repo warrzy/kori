@@ -12,10 +12,12 @@ use App\Modules\CashMovements\Enums\MovementStatus;
 use App\Modules\CashMovements\Enums\MovementType;
 use App\Modules\CashMovements\Events\CashMovementReversed;
 use App\Modules\CashMovements\Models\CashMovement;
+use App\Modules\CashMovements\Policies\CashMovementPolicy;
 use App\Modules\CashMovements\Services\CashSessionBalanceGuard;
 use App\Modules\CashMovements\Services\MovementNumberGenerator;
 use App\Modules\Core\Audit\AuditLogger;
 use App\Modules\Core\Exceptions\BusinessRuleViolation;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -27,29 +29,28 @@ final readonly class ReverseCashMovement
         private AuditLogger $audit,
         private MovementNumberGenerator $numbers,
         private CashSessionBalanceGuard $balanceGuard,
+        private CashMovementPolicy $policy,
     ) {}
 
     public function handle(CashMovement $movement, User $user, ?string $note = null): CashMovement
     {
         $reversal = DB::transaction(function () use ($movement, $user, $note): CashMovement {
+            // Lecture sans lock pour décider du chemin (transfert vs simple).
+            /** @var CashMovement $peek */
+            $peek = CashMovement::query()->whereKey($movement->id)->firstOrFail();
+
+            if ($peek->transfer_id !== null) {
+                return $this->reverseTransfer($peek, $user, $note);
+            }
+
             // Deadlock : verrouiller la caisse avant le mouvement (ordre stable).
             /** @var CashRegister $register */
-            $register = CashRegister::query()->whereKey($movement->cash_register_id)->lockForUpdate()->firstOrFail();
+            $register = CashRegister::query()->whereKey($peek->cash_register_id)->lockForUpdate()->firstOrFail();
 
             /** @var CashMovement $original */
-            $original = CashMovement::query()->whereKey($movement->id)->lockForUpdate()->firstOrFail();
+            $original = CashMovement::query()->whereKey($peek->id)->lockForUpdate()->firstOrFail();
 
-            if (! $original->isPosted()) {
-                throw BusinessRuleViolation::of('R-MOV-05', 'movement', 'Ce mouvement a déjà été contre-passé.');
-            }
-            if ($original->reverses_id !== null) {
-                throw BusinessRuleViolation::of('R-MOV-05', 'movement', 'Une écriture de contre-passation ne peut pas être contre-passée.');
-            }
-
-            // High : une jambe de transfert ne se contre-passe jamais seule (R-MOV-11).
-            if ($original->transfer_id !== null) {
-                return $this->reverseTransferLeg($original, $user, $note);
-            }
+            $this->assertReversible($original);
 
             return $this->reverseSingle($original, $register, $user, $note);
         });
@@ -59,16 +60,55 @@ final readonly class ReverseCashMovement
         return $reversal;
     }
 
-    private function reverseTransferLeg(CashMovement $original, User $user, ?string $note): CashMovement
+    private function reverseTransfer(CashMovement $peek, User $user, ?string $note): CashMovement
     {
+        // Identifier les jambes avant tout lock, puis verrouiller les caisses par UUID.
+        $legRegisterIds = CashMovement::query()
+            ->where('transfer_id', $peek->transfer_id)
+            ->whereNull('reverses_id')
+            ->pluck('cash_register_id')
+            ->unique()
+            ->all();
+
+        if ($legRegisterIds === []) {
+            throw BusinessRuleViolation::of('R-MOV-11', 'movement', 'Transfert introuvable ou déjà contre-passé.');
+        }
+
+        $registers = CashRegister::query()
+            ->whereIn('id', $legRegisterIds)
+            ->orderBy('uuid')
+            ->lockForUpdate()
+            ->get()
+            ->keyBy('id');
+
         $siblings = CashMovement::query()
-            ->where('transfer_id', $original->transfer_id)
+            ->where('transfer_id', $peek->transfer_id)
             ->whereNull('reverses_id')
             ->orderBy('id')
             ->lockForUpdate()
             ->get();
+        $siblings->load('register');
 
-        if ($siblings->count() !== 2) {
+        /** @var CashMovement|null $original */
+        $original = $siblings->firstWhere('id', $peek->id);
+        if ($original === null) {
+            throw BusinessRuleViolation::of('R-MOV-05', 'movement', 'Ce mouvement a déjà été contre-passé.');
+        }
+        $this->assertReversible($original);
+
+        $posted = $siblings->filter(fn (CashMovement $leg) => $leg->isPosted())->values();
+
+        if ($posted->isEmpty()) {
+            throw BusinessRuleViolation::of('R-MOV-05', 'movement', 'Ce transfert a déjà été contre-passé.');
+        }
+
+        // Transfert intact : les 2 jambes doivent être contre-passées ensemble.
+        // Legacy half-reversed : une seule jambe posted → réparation unitaire autorisée.
+        if ($siblings->count() === 2 && $posted->count() === 2) {
+            $toReverse = $posted;
+        } elseif ($posted->count() === 1) {
+            $toReverse = $posted;
+        } else {
             throw BusinessRuleViolation::of(
                 'R-MOV-11',
                 'movement',
@@ -76,23 +116,15 @@ final readonly class ReverseCashMovement
             );
         }
 
-        foreach ($siblings as $leg) {
-            if (! $leg->isPosted()) {
-                throw BusinessRuleViolation::of('R-MOV-05', 'movement', 'Ce transfert a déjà été contre-passé.');
+        // Autorisation sur chaque jambe (autre caisse incluse).
+        foreach ($toReverse as $leg) {
+            if (! $this->policy->reverse($user, $leg)) {
+                throw new AuthorizationException('Vous n\'êtes pas autorisé à contre-passer la jambe liée de ce transfert.');
             }
         }
 
-        // Deadlock : verrouiller les caisses par UUID croissant.
-        $registerIds = $siblings->pluck('cash_register_id')->unique()->all();
-        $registers = CashRegister::query()
-            ->whereIn('id', $registerIds)
-            ->orderBy('uuid')
-            ->lockForUpdate()
-            ->get()
-            ->keyBy('id');
-
         $reversals = [];
-        foreach ($siblings as $leg) {
+        foreach ($toReverse as $leg) {
             /** @var CashRegister $register */
             $register = $registers->get($leg->cash_register_id);
             $reversals[] = $this->reverseSingle($leg, $register, $user, $note);
@@ -105,6 +137,16 @@ final readonly class ReverseCashMovement
         }
 
         return $reversals[0];
+    }
+
+    private function assertReversible(CashMovement $original): void
+    {
+        if (! $original->isPosted()) {
+            throw BusinessRuleViolation::of('R-MOV-05', 'movement', 'Ce mouvement a déjà été contre-passé.');
+        }
+        if ($original->reverses_id !== null) {
+            throw BusinessRuleViolation::of('R-MOV-05', 'movement', 'Une écriture de contre-passation ne peut pas être contre-passée.');
+        }
     }
 
     private function reverseSingle(

@@ -36,6 +36,34 @@ it('[SC-01-07] crée puis modifie une caisse', function () {
     expect(inCompany($company, fn () => AuditLog::query()->whereIn('action', ['cash_register.created', 'cash_register.updated'])->count()))->toBe(2);
 });
 
+it('conserve plafond et seuil si omis à la mise à jour (R-MOV-10)', function () {
+    [, $company] = actingAsMember(Role::Owner);
+
+    $this->post('/caisses', [
+        'code' => 'PLAF-01',
+        'name' => 'Caisse plafonnée',
+        'account_code' => '571',
+        'cash_ceiling' => 100_000,
+        'cash_alert_threshold' => 80_000,
+    ])->assertSessionHasNoErrors();
+
+    $register = inCompany($company, fn () => CashRegister::query()->where('code', 'PLAF-01')->firstOrFail());
+    expect($register->cash_ceiling)->toBe(100_000)
+        ->and($register->cash_alert_threshold)->toBe(80_000);
+
+    // Mise à jour sans les clés plafond/seuil → ne pas les effacer.
+    $this->put("/caisses/{$register->uuid}", [
+        'code' => 'PLAF-01',
+        'name' => 'Caisse plafonnée renommée',
+        'account_code' => '571',
+    ])->assertSessionHasNoErrors();
+
+    $register->refresh();
+    expect($register->name)->toBe('Caisse plafonnée renommée')
+        ->and($register->cash_ceiling)->toBe(100_000)
+        ->and($register->cash_alert_threshold)->toBe(80_000);
+});
+
 it('[SC-01-07] utilise le compte 571 par défaut (R-CAI-02)', function () {
     [, $company] = actingAsMember(Role::Owner);
 

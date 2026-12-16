@@ -437,3 +437,89 @@ it('réactive une catégorie via mise à jour is_active', function () {
 
     expect($category->fresh()->is_active)->toBeTrue();
 });
+
+it('refuse la contre-passation de transfert si le caissier n\'a pas accès à la caisse sibling', function () {
+    $company = Company::factory()->create();
+    $owner = CompanyFactory::addMember($company, Role::Owner);
+    $cashier = CompanyFactory::addMember($company, Role::Cashier);
+    $from = CashRegister::factory()->forCompany($company)->create(['code' => 'AUTH-A']);
+    $to = CashRegister::factory()->forCompany($company)->create(['code' => 'AUTH-B']);
+    $from->cashiers()->attach($cashier->id, ['company_id' => $company->id]);
+    CashSession::factory()->forRegister($from, $owner)->create(['opening_amount' => 100_000]);
+    CashSession::factory()->forRegister($to, $owner)->create(['opening_amount' => 10_000]);
+
+    $this->actingAs($owner);
+    $this->post('/mouvements/transfert', [
+        'from_register_uuid' => $from->uuid,
+        'to_register_uuid' => $to->uuid,
+        'amount' => 15_000,
+    ])->assertSessionHasNoErrors();
+
+    $outLeg = CashMovement::query()->withoutGlobalScopes()
+        ->where('cash_register_id', $from->id)
+        ->where('type', MovementType::Outflow)
+        ->firstOrFail();
+
+    $this->actingAs($cashier);
+    $this->post("/mouvements/{$outLeg->uuid}/contre-passation")
+        ->assertForbidden();
+
+    expect($outLeg->fresh()->status)->toBe(MovementStatus::Posted);
+});
+
+it('répare un transfert half-reversed en contre-passant la jambe restante', function () {
+    $company = Company::factory()->create();
+    $owner = CompanyFactory::addMember($company, Role::Owner);
+    $manager = CompanyFactory::addMember($company, Role::Manager);
+    $from = CashRegister::factory()->forCompany($company)->create(['code' => 'HALF-A']);
+    $to = CashRegister::factory()->forCompany($company)->create(['code' => 'HALF-B']);
+    $fromSession = CashSession::factory()->forRegister($from, $owner)->create(['opening_amount' => 80_000]);
+    $toSession = CashSession::factory()->forRegister($to, $owner)->create(['opening_amount' => 20_000]);
+
+    $this->actingAs($owner);
+    $this->post('/mouvements/transfert', [
+        'from_register_uuid' => $from->uuid,
+        'to_register_uuid' => $to->uuid,
+        'amount' => 10_000,
+    ])->assertSessionHasNoErrors();
+
+    $outLeg = CashMovement::query()->withoutGlobalScopes()
+        ->where('cash_register_id', $from->id)
+        ->where('type', MovementType::Outflow)
+        ->firstOrFail();
+    $inLeg = CashMovement::query()->withoutGlobalScopes()
+        ->where('cash_register_id', $to->id)
+        ->where('type', MovementType::Inflow)
+        ->firstOrFail();
+
+    // Simule un reverse unitaire legacy : seule la jambe out a été contre-passée.
+    $legacyReversal = CashMovement::factory()->create([
+        'company_id' => $company->id,
+        'cash_register_id' => $from->id,
+        'cash_session_id' => $fromSession->id,
+        'type' => MovementType::Inflow,
+        'payment_method' => PaymentMethod::Cash,
+        'currency' => $from->currency,
+        'amount' => 10_000,
+        'label' => 'Contre-passation legacy '.$outLeg->number,
+        'status' => MovementStatus::Posted,
+        'transfer_id' => $outLeg->transfer_id,
+        'reverses_id' => $outLeg->id,
+        'recorded_by' => $owner->id,
+        'recorded_at' => now(),
+        'sequence' => 99,
+        'number' => 'LEGACY-REV-1',
+    ]);
+    $outLeg->forceFill([
+        'status' => MovementStatus::Reversed,
+        'reversed_by_id' => $legacyReversal->id,
+    ])->save();
+
+    $this->actingAs($manager);
+    $this->post("/mouvements/{$inLeg->uuid}/contre-passation", [
+        'note' => 'Réparation half-reversed',
+    ])->assertRedirect()->assertSessionHasNoErrors();
+
+    expect($inLeg->fresh()->status)->toBe(MovementStatus::Reversed)
+        ->and(app(CashBalanceCalculator::class)->expected($toSession->fresh())->amount)->toBe(20_000);
+});

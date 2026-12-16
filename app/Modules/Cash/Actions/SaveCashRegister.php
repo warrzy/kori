@@ -59,16 +59,20 @@ final readonly class SaveCashRegister
     public function update(CashRegister $register, array $data): CashRegister
     {
         return DB::transaction(function () use ($register, $data): CashRegister {
-            $register->fill([
+            $fill = [
                 'code' => $data['code'],
                 'name' => $data['name'],
                 'description' => $data['description'] ?? null,
                 'account_code' => $data['account_code'] ?? $register->account_code,
-                'cash_ceiling' => array_key_exists('cash_ceiling', $data) ? $data['cash_ceiling'] : $register->cash_ceiling,
-                'cash_alert_threshold' => array_key_exists('cash_alert_threshold', $data)
-                    ? $data['cash_alert_threshold']
-                    : $register->cash_alert_threshold,
-            ]);
+            ];
+            // Clés omises = conserver ; null explicite = effacer le plafond/seuil.
+            if (array_key_exists('cash_ceiling', $data)) {
+                $fill['cash_ceiling'] = $data['cash_ceiling'];
+            }
+            if (array_key_exists('cash_alert_threshold', $data)) {
+                $fill['cash_alert_threshold'] = $data['cash_alert_threshold'];
+            }
+            $register->fill($fill);
             $changes = $register->getDirty();
             $register->save();
 
