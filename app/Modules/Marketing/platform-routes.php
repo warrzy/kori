@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Marketing\Http\Controllers\Platform\SiteCmsController;
+use App\Modules\Marketing\Http\Controllers\Platform\SubscriptionIntentController;
 use Illuminate\Support\Facades\Route;
 
 // CMS site — sous /super-admin/site (middleware auth + platform.admin + platform.2fa côté Platform).
@@ -32,6 +33,13 @@ Route::prefix('site')->name('site.')->group(function (): void {
     Route::get('/demandes-demo', [SiteCmsController::class, 'demoRequests'])->name('demo-requests');
     Route::get('/demandes', [SiteCmsController::class, 'leads'])->name('leads');
     Route::post('/demandes/{lead}/traitee', [SiteCmsController::class, 'markLeadHandled'])->name('leads.handle');
+
+    Route::get('/souscriptions', [SubscriptionIntentController::class, 'index'])->name('subscription-intents');
+    Route::post('/souscriptions/{intent}/accuse', [SubscriptionIntentController::class, 'acknowledge'])->name('subscription-intents.ack');
+    Route::post('/souscriptions/{intent}/rappel', [SubscriptionIntentController::class, 'remind'])->name('subscription-intents.remind');
+    Route::post('/souscriptions/{intent}/validation', [SubscriptionIntentController::class, 'validateIntent'])->name('subscription-intents.validate');
+    Route::post('/souscriptions/{intent}/activation', [SubscriptionIntentController::class, 'activate'])->name('subscription-intents.activate');
+    Route::post('/souscriptions/{intent}/rejet', [SubscriptionIntentController::class, 'reject'])->name('subscription-intents.reject');
 
     Route::get('/medias', [SiteCmsController::class, 'media'])->name('media');
     Route::post('/medias', [SiteCmsController::class, 'uploadMedia'])->middleware('throttle:20,1')->name('media.upload');

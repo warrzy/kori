@@ -8,9 +8,13 @@ use App\Modules\Billing\Events\SubscriptionSuspended;
 use App\Modules\Cash\Events\CashSessionClosed;
 use App\Modules\Cash\Events\CashSessionOpened;
 use App\Modules\Cash\Events\CashSessionValidated;
+use App\Modules\Messaging\Console\ConfigureMailCommand;
+use App\Modules\Messaging\Console\DiagnoseMailCommand;
+use App\Modules\Messaging\Console\TestMailCommand;
 use App\Modules\Messaging\Listeners\RecordMailDelivery;
 use App\Modules\Messaging\Listeners\SendAccountNotifications;
 use App\Modules\Messaging\Listeners\SendCashNotifications;
+use App\Modules\Messaging\Services\AdminMailNotifier;
 use App\Modules\Messaging\Services\MailConfigurator;
 use App\Modules\Messaging\Services\MailSettings;
 use App\Modules\Messaging\Services\NotificationPreferences;
@@ -27,10 +31,19 @@ final class MessagingServiceProvider extends ServiceProvider
     {
         $this->app->singleton(MailSettings::class);
         $this->app->singleton(NotificationPreferences::class);
+        $this->app->singleton(AdminMailNotifier::class);
     }
 
     public function boot(): void
     {
+        if ($this->app->runningInConsole()) {
+            $this->commands([
+                ConfigureMailCommand::class,
+                TestMailCommand::class,
+                DiagnoseMailCommand::class,
+            ]);
+        }
+
         Event::listen(NotificationSent::class, [RecordMailDelivery::class, 'sent']);
         Event::listen(NotificationFailed::class, [RecordMailDelivery::class, 'failed']);
 

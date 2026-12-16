@@ -41,9 +41,13 @@ flowchart LR
 ```
 
 - **Module** : `app/Modules/Messaging/` (notifications, `MailSettings`, `MailConfigurator`, listeners).
-- **Administration** : `EmailController` → Inertia `Platform/Emails`.
+- **Administration** : `EmailController` → Inertia `Platform/Emails` **et** CLI :
+  - `php artisan kori:mail:configure` — SMTP interactif (mdp via invite secrète ou `MAIL_PASSWORD`, **jamais** en argv)
+  - `php artisan kori:mail:test` — connexion et/ou envoi de preuve (`--send --to=…`)
+  - `php artisan kori:mail:diagnose` — config, sandbox, `leads_notify_email`, journal 24 h
 - **Gabarits** : `resources/views/emails/layout.blade.php` + `emails/notification` — responsive, `lang="fr"`.
 - Types **prévus** : `resources/views/emails/types/` + clés `status=planned` dans `config/kori.notifications`.
+- **Alertes admin (R-MSG-08)** : `leads_notify_email` reçoit contact, démo, devis, partenariat, souscription **et** nouvelles inscriptions (`platform.company_registered`).
 
 ## Types d’e-mails implémentés
 
@@ -61,6 +65,7 @@ flowchart LR
 | `marketing.subscription_intent` | Souscription 9 étapes |
 | `billing.subscription_suspended` | Suspension abonnement |
 | `platform.smtp_test` | Test d’envoi Super Admin |
+| `platform.company_registered` | Alerte admin — nouvelle inscription |
 
 ## Où va le courrier selon l’environnement
 
@@ -104,14 +109,17 @@ Super Admin : auth plateforme + 2FA. Le client ne reçoit que `password_set`, ja
 | `MailLogIsolationTest.php` | Isolation entreprise / vue globale (SC-MSG-04) |
 | `HtmlTemplatesTest.php` | Gabarits HTML FR, tokens hors logs (SC-MSG-05) |
 | `QueueRetriesTest.php` | Tentatives et backoff (SC-MSG-06) |
+| `MailCommandsTest.php` | CLI configure/test/diagnose + alerte inscription (SC-MSG-07/08) |
 
 ```bash
 make verify-mail
 # ou : bash scripts/verify-mail.sh
 ./vendor/bin/pest tests/Feature/Messaging
+# Preuve Mailpit dans le stack Docker kori (préprod / local staging) :
+bash deploy/verify-mail-docker.sh
 ```
 
-Scénarios : `SC-MSG-01` … `SC-MSG-06` dans `contracts/scenarios.json`.
+Scénarios : `SC-MSG-01` … `SC-MSG-08` dans `contracts/scenarios.json`.
 
 ## Recette / agents
 

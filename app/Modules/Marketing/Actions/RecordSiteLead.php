@@ -7,16 +7,17 @@ namespace App\Modules\Marketing\Actions;
 use App\Modules\Marketing\Enums\LeadStatus;
 use App\Modules\Marketing\Enums\LeadType;
 use App\Modules\Marketing\Models\SiteLead;
-use App\Modules\Marketing\Models\SiteSetting;
 use App\Modules\Marketing\Notifications\SiteLeadReceivedNotification;
+use App\Modules\Messaging\Services\AdminMailNotifier;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Notification;
 
 /**
  * Enregistre une demande entrante et notifie l'équipe (Mailpit en staging).
  */
 final class RecordSiteLead
 {
+    public function __construct(private readonly AdminMailNotifier $adminMail) {}
+
     /**
      * @param  array<string, mixed>  $data
      */
@@ -35,10 +36,8 @@ final class RecordSiteLead
                 'ip_address' => $ip,
             ]);
 
-            $notifyTo = SiteSetting::getValue('leads_notify_email');
-            if (is_string($notifyTo) && filter_var($notifyTo, FILTER_VALIDATE_EMAIL)) {
-                Notification::route('mail', $notifyTo)->notify(new SiteLeadReceivedNotification($lead));
-            }
+            // R-MSG-08 — contact / démo / devis / partenariat.
+            $this->adminMail->notify(new SiteLeadReceivedNotification($lead));
 
             return $lead;
         });

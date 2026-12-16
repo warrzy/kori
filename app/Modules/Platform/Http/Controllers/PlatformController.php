@@ -14,6 +14,7 @@ use App\Modules\Billing\Models\SubscriptionPayment;
 use App\Modules\Billing\Services\PlanLimits;
 use App\Modules\Billing\Services\SubscriptionManager;
 use App\Modules\Cash\Models\CashRegister;
+use App\Modules\Core\Enums\Currency;
 use App\Modules\Core\Support\Money;
 use App\Modules\Hardware\Models\PosTerminal;
 use App\Modules\Platform\Models\PlatformAuditLog;
@@ -26,6 +27,7 @@ use App\Modules\Tenancy\Models\Membership;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -112,6 +114,29 @@ final class PlatformController extends Controller
         $this->audit->log('platform.plan_assigned', $company, ['plan' => $plan->code, 'cycle' => $data['billing_cycle']]);
 
         return back()->with('success', 'Offre « '.$plan->name.' » attribuée à '.$company->name.'.');
+    }
+
+    public function recordPaymentProof(Request $request, Company $company, SubscriptionManager $manager): RedirectResponse
+    {
+        $data = $request->validate([
+            'amount' => ['required', 'integer', 'min:1'],
+            'currency' => ['nullable', 'string', 'size:3', Rule::enum(Currency::class)],
+            'provider' => ['nullable', 'string', 'max:40'],
+            'provider_reference' => ['nullable', 'string', 'max:120'],
+        ], [], ['amount' => 'montant', 'currency' => 'devise', 'provider_reference' => 'référence']);
+
+        try {
+            $payment = $manager->recordPaymentProof($company, $data);
+        } catch (\InvalidArgumentException $e) {
+            throw ValidationException::withMessages(['amount' => $e->getMessage()]);
+        }
+
+        $this->audit->log('platform.payment_proof_recorded', $company, [
+            'payment' => $payment->uuid,
+            'amount' => $payment->amount,
+        ]);
+
+        return back()->with('success', 'Justificatif de paiement enregistré pour '.$company->name.'.');
     }
 
     public function users(Request $request): Response

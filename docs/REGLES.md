@@ -197,6 +197,13 @@ supprime pas : elle se marque **abrogée** avec la date et le lot.
 - **R-MSG-06** — L'historique d'une entreprise n'est visible que par elle ; le Super Admin voit l'historique global.
 - **R-MSG-07** — Les campagnes marketing (MailerLite) sont séparées des e-mails transactionnels et exigent
   un consentement explicite, révocable.
+- **R-MSG-08** — Les alertes équipe (inscription entreprise, contact, démo, devis, partenariat, souscription,
+  rappel, justificatif de paiement, changement d'offre) partent vers les destinataires Super Admin
+  `admin` / `commercial` / `support` (UI `/super-admin/emails`, toggles par événement). Compatibilité :
+  si `commercial` est vide, héritage de `leads_notify_email` (CMS). Les tests SMTP hors bac à sable
+  exigent une adresse dans `test_allowlist`. Configuration SMTP : UI `/super-admin/emails` ou
+  CLI `kori:mail:configure|test|diagnose` — mot de passe jamais en argument CLI. Parcours CRM
+  souscription : soumission → accusé prospect → validation manuelle → activation (`/super-admin/site/souscriptions`).
 
 ## API (API) — LOT 01.2
 

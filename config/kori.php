@@ -81,7 +81,7 @@ return [
         // Hors production : forcer le bac à sable sauf dérogation explicite (jamais d'envoi client réel).
         'allow_real_smtp' => (bool) env('MAIL_ALLOW_REAL_SMTP', false),
         // Serveurs SMTP autorisés depuis le Super Admin.
-        'allowed_hosts' => ['smtp.hostinger.com', 'smtp.mailersend.net', 'smtp-relay.brevo.com', 'email-smtp.*.amazonaws.com', 'mailpit', 'localhost', '127.0.0.1'],
+        'allowed_hosts' => ['smtp.hostinger.com', 'smtp.mailersend.net', 'smtp-relay.brevo.com', 'email-smtp.*.amazonaws.com', 'mailpit', 'kori-mailpit', 'localhost', '127.0.0.1'],
     ],
 
     'marketing' => [
@@ -109,14 +109,20 @@ return [
         'cash.session_validated' => ['label' => 'Clôture validée', 'category' => 'caisse', 'configurable' => true, 'default' => true, 'status' => 'implemented'],
         'billing.subscription_suspended' => ['label' => 'Suspension de l\'abonnement', 'category' => 'abonnement', 'configurable' => false, 'default' => true, 'status' => 'implemented'],
         'platform.smtp_test' => ['label' => 'Test d\'envoi', 'category' => 'plateforme', 'configurable' => false, 'default' => true, 'status' => 'implemented'],
+        'platform.company_registered' => ['label' => 'Nouvelle inscription entreprise (admin)', 'category' => 'plateforme', 'configurable' => false, 'default' => true, 'status' => 'implemented'],
         'marketing.lead_received' => ['label' => 'Demande site (contact / démo / devis)', 'category' => 'marketing', 'configurable' => false, 'default' => true, 'status' => 'implemented'],
         'marketing.subscription_intent' => ['label' => 'Demande de souscription', 'category' => 'marketing', 'configurable' => false, 'default' => true, 'status' => 'implemented'],
+        'marketing.subscription_ack' => ['label' => 'Accusé de réception souscription (prospect)', 'category' => 'marketing', 'configurable' => false, 'default' => true, 'status' => 'implemented'],
+        'marketing.subscription_reminder' => ['label' => 'Rappel souscription (équipe)', 'category' => 'marketing', 'configurable' => false, 'default' => true, 'status' => 'implemented'],
+        'billing.plan_changed' => ['label' => 'Changement d\'offre (admin)', 'category' => 'abonnement', 'configurable' => false, 'default' => true, 'status' => 'implemented'],
+        'billing.plan_changed_customer' => ['label' => 'Changement d\'offre (client)', 'category' => 'abonnement', 'configurable' => false, 'default' => true, 'status' => 'implemented'],
+        'billing.payment_proof' => ['label' => 'Justificatif de paiement (admin)', 'category' => 'abonnement', 'configurable' => false, 'default' => true, 'status' => 'implemented'],
+        'billing.payment_confirmed' => ['label' => 'Confirmation de paiement (client)', 'category' => 'abonnement', 'configurable' => false, 'default' => true, 'status' => 'implemented'],
         'sales.receipt_pdf' => ['label' => 'Reçu PDF', 'category' => 'ventes', 'configurable' => true, 'default' => true, 'status' => 'planned'],
         'sales.invoice_pdf' => ['label' => 'Facture PDF', 'category' => 'ventes', 'configurable' => true, 'default' => true, 'status' => 'planned'],
         'reports.daily_cash' => ['label' => 'Rapport journalier de caisse', 'category' => 'rapports', 'configurable' => true, 'default' => false, 'status' => 'planned'],
         'reports.monthly' => ['label' => 'Rapport mensuel', 'category' => 'rapports', 'configurable' => true, 'default' => false, 'status' => 'planned'],
         'treasury.alert' => ['label' => 'Alerte de trésorerie', 'category' => 'trésorerie', 'configurable' => true, 'default' => true, 'status' => 'planned'],
         'billing.subscription_expiring' => ['label' => 'Expiration d\'abonnement', 'category' => 'abonnement', 'configurable' => false, 'default' => true, 'status' => 'planned'],
-        'billing.payment_confirmed' => ['label' => 'Confirmation de paiement', 'category' => 'abonnement', 'configurable' => false, 'default' => true, 'status' => 'planned'],
     ],
 ];

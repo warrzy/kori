@@ -19,13 +19,22 @@ echo "  · Module Messaging + gabarits"
 test -f app/Modules/Messaging/Services/MailSettings.php
 test -f app/Modules/Messaging/Services/MailConfigurator.php
 test -f app/Modules/Messaging/Services/SmtpTester.php
+test -f app/Modules/Messaging/Services/AdminMailNotifier.php
 test -f app/Modules/Messaging/Models/MailLog.php
+test -f app/Modules/Messaging/Console/ConfigureMailCommand.php
+test -f app/Modules/Messaging/Console/TestMailCommand.php
+test -f app/Modules/Messaging/Console/DiagnoseMailCommand.php
 test -f app/Modules/Platform/Http/Controllers/EmailController.php
 test -f resources/views/emails/layout.blade.php
 test -f resources/views/emails/notification.blade.php
 test -d resources/views/emails/types
 test -f resources/js/Pages/Platform/Emails.vue
 test -f resources/js/Pages/Company/MailLogs.vue
+
+echo "  · Commandes Artisan enregistrées"
+php artisan list --raw | grep -q '^kori:mail:configure'
+php artisan list --raw | grep -q '^kori:mail:test'
+php artisan list --raw | grep -q '^kori:mail:diagnose'
 
 echo "  · Sandbox / Mailpit (recette)"
 search 'MAIL_MAILER=mailpit' .env.staging.example
@@ -48,10 +57,13 @@ search 'R-MSG-01' docs/REGLES.md
 search 'R-MSG-03' docs/REGLES.md
 search 'R-MSG-04' docs/REGLES.md
 search 'R-MSG-06' docs/REGLES.md
+search 'R-MSG-08' docs/REGLES.md
 
 echo "  · Scénarios SC-MSG"
 search 'SC-MSG-01' contracts/scenarios.json
 search 'SC-MSG-06' contracts/scenarios.json
+search 'SC-MSG-07' contracts/scenarios.json
+search 'SC-MSG-08' contracts/scenarios.json
 
 echo "  · Pest Feature Messaging (LOOP 07)"
 php artisan test --compact tests/Feature/Messaging

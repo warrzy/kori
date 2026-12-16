@@ -563,6 +563,38 @@
       "attendu": "ShouldQueue, tries=3, backoff [30, 120]."
     },
     {
+      "id": "SC-MSG-07",
+      "lot": "01.6",
+      "titre": "Commandes CLI kori:mail configure / test / diagnose",
+      "acteur": "Ops / Super Admin",
+      "regles": [
+        "R-MSG-03",
+        "R-MSG-04",
+        "R-MSG-08"
+      ],
+      "etapes": [
+        "php artisan kori:mail:configure (mot de passe interactif ou MAIL_PASSWORD)",
+        "php artisan kori:mail:diagnose",
+        "php artisan kori:mail:test --send --to=…"
+      ],
+      "attendu": "Commandes enregistrées ; secret jamais en argv ; diagnostic sans fuite ; test journalisé / Mailpit."
+    },
+    {
+      "id": "SC-MSG-08",
+      "lot": "01.6",
+      "titre": "Alerte admin à l'inscription entreprise",
+      "acteur": "Système",
+      "regles": [
+        "R-MSG-08",
+        "R-ENT-05"
+      ],
+      "etapes": [
+        "Configurer leads_notify_email",
+        "POST /inscription"
+      ],
+      "attendu": "Bienvenue au propriétaire + alerte platform.company_registered à l'équipe."
+    },
+    {
       "id": "SC-SAL-01",
       "lot": "04",
       "titre": "Création d'un brouillon de vente avec lignes",

@@ -159,7 +159,7 @@ it('[SC-14-03] parcourt la souscription en 9 étapes sans paiement', function ()
         $intent->refresh();
     }
 
-    expect($intent->status)->toBe('submitted')
+    expect($intent->status)->toBe('acknowledged')
         ->and($intent->plan_code)->toBe('decouverte')
         ->and($intent->email)->toBe('demo@example.com');
 });

@@ -6,6 +6,7 @@ namespace App\Modules\Marketing\Models;
 
 use App\Modules\Core\Tenancy\HasUuid;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
 
 /**
  * Parcours de souscription en 9 étapes — sans paiement réel (R-ABO-07, R-MKT-06).
@@ -20,6 +21,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $email
  * @property string|null $company_name
  * @property string|null $ip_address
+ * @property int|null $company_id
+ * @property Carbon|null $acknowledged_at
+ * @property Carbon|null $validated_at
+ * @property Carbon|null $activated_at
+ * @property Carbon|null $rejected_at
+ * @property string|null $admin_note
  */
 class SubscriptionIntent extends Model
 {
@@ -29,6 +36,7 @@ class SubscriptionIntent extends Model
 
     protected $fillable = [
         'current_step', 'plan_code', 'billing_cycle', 'data', 'status', 'email', 'company_name', 'ip_address',
+        'company_id', 'acknowledged_at', 'validated_at', 'activated_at', 'rejected_at', 'admin_note',
     ];
 
     protected function casts(): array
@@ -36,6 +44,10 @@ class SubscriptionIntent extends Model
         return [
             'current_step' => 'integer',
             'data' => 'array',
+            'acknowledged_at' => 'datetime',
+            'validated_at' => 'datetime',
+            'activated_at' => 'datetime',
+            'rejected_at' => 'datetime',
         ];
     }
 

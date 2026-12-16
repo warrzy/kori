@@ -9,7 +9,14 @@ use App\Modules\Billing\Enums\SubscriptionStatus;
 use App\Modules\Billing\Events\SubscriptionSuspended;
 use App\Modules\Billing\Models\Plan;
 use App\Modules\Billing\Models\Subscription;
+use App\Modules\Billing\Models\SubscriptionPayment;
+use App\Modules\Core\Authorization\Role;
+use App\Modules\Core\Enums\Currency;
+use App\Modules\Messaging\Notifications\PaymentProofNotification;
+use App\Modules\Messaging\Notifications\PlanChangedNotification;
+use App\Modules\Messaging\Services\AdminMailNotifier;
 use App\Modules\Tenancy\Models\Company;
+use App\Modules\Tenancy\Models\Membership;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -49,7 +56,7 @@ final class SubscriptionManager
      */
     public function assign(Company $company, Plan $plan, BillingCycle $cycle): Subscription
     {
-        return DB::transaction(function () use ($company, $plan, $cycle): Subscription {
+        $subscription = DB::transaction(function () use ($company, $plan, $cycle): Subscription {
             $this->closeCurrent($company, SubscriptionStatus::Cancelled);
 
             $subscription = new Subscription([
@@ -68,6 +75,56 @@ final class SubscriptionManager
 
             return $subscription;
         });
+
+        // R-MSG-08 — client + admin (toggles) ; dédup liée à l'abonnement créé.
+        $owners = Membership::query()->where('company_id', $company->id)
+            ->where('is_active', true)->where('role', Role::Owner->value)->with('user')->get();
+        foreach ($owners as $m) {
+            $m->user->notify(new PlanChangedNotification($company, $plan, $cycle, $subscription, false));
+        }
+        app(AdminMailNotifier::class)->notify(new PlanChangedNotification($company, $plan, $cycle, $subscription, true));
+
+        return $subscription;
+    }
+
+    /**
+     * Enregistre un justificatif de paiement manuel (hors PSP — R-ABO-07).
+     *
+     * @param  array{amount: int, currency?: string, provider?: string, provider_reference?: string}  $data
+     */
+    public function recordPaymentProof(Company $company, array $data): SubscriptionPayment
+    {
+        $current = $this->current($company);
+        if ($current === null) {
+            throw new \InvalidArgumentException('Aucun abonnement actif pour enregistrer un paiement.');
+        }
+
+        $currencyCode = is_string($data['currency'] ?? null) ? (string) $data['currency'] : $company->currency->value;
+        $currency = Currency::tryFrom($currencyCode);
+        if ($currency === null) {
+            throw new \InvalidArgumentException('Devise invalide : '.$currencyCode.'.');
+        }
+
+        $payment = new SubscriptionPayment([
+            'subscription_id' => $current->id,
+            'amount' => (int) $data['amount'],
+            'currency' => $currency,
+            'status' => 'succeeded',
+            'provider' => (string) ($data['provider'] ?? 'manual'),
+            'provider_reference' => isset($data['provider_reference']) ? (string) $data['provider_reference'] : null,
+            'paid_at' => now(),
+        ]);
+        $payment->setAttribute('company_id', $company->id);
+        $payment->save();
+
+        $owners = Membership::query()->where('company_id', $company->id)
+            ->where('is_active', true)->where('role', Role::Owner->value)->with('user')->get();
+        foreach ($owners as $m) {
+            $m->user->notify(new PaymentProofNotification($company, $payment, false));
+        }
+        app(AdminMailNotifier::class)->notify(new PaymentProofNotification($company, $payment, true));
+
+        return $payment;
     }
 
     public function suspend(Company $company, string $reason): void

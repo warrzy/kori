@@ -23,6 +23,7 @@ Route::prefix('super-admin')->name('platform.')->middleware(['web', 'auth', 'pla
         Route::post('/entreprises/{company}/suspension', [PlatformController::class, 'suspend'])->name('companies.suspend');
         Route::post('/entreprises/{company}/reactivation', [PlatformController::class, 'reactivate'])->name('companies.reactivate');
         Route::post('/entreprises/{company}/offre', [PlatformController::class, 'assignPlan'])->name('companies.plan');
+        Route::post('/entreprises/{company}/justificatif-paiement', [PlatformController::class, 'recordPaymentProof'])->name('companies.payment-proof');
         Route::get('/utilisateurs', [PlatformController::class, 'users'])->name('users');
         Route::get('/abonnements', [PlatformController::class, 'subscriptions'])->name('subscriptions');
         Route::get('/offres', [PlanController::class, 'index'])->name('plans');
