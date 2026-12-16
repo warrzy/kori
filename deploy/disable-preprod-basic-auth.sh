@@ -69,23 +69,43 @@ kc() {
   (cd "$DIR" && KORI_RELEASE="$release" docker compose -p kori -f "$COMPOSE_FILE" "$@")
 }
 
+assert_regular_file() {
+  local path="$1" label="${2:-$1}"
+  [ -e "$path" ] || return 0
+  [ -L "$path" ] && fail "$label est un lien symbolique — abandon (écriture root refusée)"
+  [ -f "$path" ] || fail "$label n'est pas un fichier régulier"
+}
+
 env_get() {
+  assert_regular_file "$DIR/.env" "$DIR/.env"
   grep -E "^$1=" "$DIR/.env" 2>/dev/null | tail -1 | cut -d= -f2- | tr -d '"' || true
 }
 
+# Écriture atomique sans suivre un symlink (refuse -L, puis mv sur inode régulier).
 env_set() {
-  local key="$1" val="$2" tmp
-  tmp="$(mktemp)"
-  if grep -qE "^${key}=" "$DIR/.env"; then
-    sed -E "s|^${key}=.*|${key}=${val}|" "$DIR/.env" > "$tmp"
+  local key="$1" val="$2" tmp dest="$DIR/.env"
+  assert_regular_file "$dest" "$dest"
+  [ -f "$dest" ] || fail ".env absent"
+  tmp="$(mktemp "${dest}.XXXXXX")"
+  if grep -qE "^${key}=" "$dest"; then
+    sed -E "s|^${key}=.*|${key}=${val}|" "$dest" > "$tmp"
   else
-    cat "$DIR/.env" > "$tmp"
+    cat "$dest" > "$tmp"
     printf '\n%s=%s\n' "$key" "$val" >> "$tmp"
   fi
-  cat "$tmp" > "$DIR/.env"
-  rm -f "$tmp"
-  chown kori:kori "$DIR/.env" 2>/dev/null || true
-  chmod 600 "$DIR/.env"
+  # Re-check race : toujours un fichier régulier avant replace.
+  assert_regular_file "$dest" "$dest"
+  mv -f "$tmp" "$dest"
+  chown --no-dereference kori:kori "$dest" 2>/dev/null || chown -h kori:kori "$dest" 2>/dev/null || chown kori:kori "$dest"
+  chmod --no-dereference 600 "$dest" 2>/dev/null || chmod 600 "$dest"
+}
+
+require_http_port() {
+  local port="$1"
+  [[ "$port" =~ ^[0-9]+$ ]] || fail "KORI_HTTP_PORT invalide (non numérique) : refusé"
+  [ "$port" -ge 1 ] && [ "$port" -le 65535 ] || fail "KORI_HTTP_PORT hors plage 1–65535 : $port"
+  # Défense injection nginx : uniquement des chiffres (déjà vérifié).
+  printf '%s' "$port"
 }
 
 vhost_has_basic_auth() {
@@ -136,9 +156,10 @@ backup_kori_nginx() {
 
 install_public_vhost() {
   local template="$SCRIPT_DIR/nginx/preprod.koricaisse.com.conf"
-  local port map_src
-  port="$(env_get KORI_HTTP_PORT)"
-  port="${port:-${KORI_HTTP_PORT:-8080}}"
+  local port map_src raw
+  raw="$(env_get KORI_HTTP_PORT)"
+  raw="${raw:-${KORI_HTTP_PORT:-8080}}"
+  port="$(require_http_port "$raw")"
   [ -f "$template" ] || fail "template absent : $template — déployer d'abord le tip contenant ce script"
   map_src="$SCRIPT_DIR/nginx/kori-preprod-map.conf"
   [ -f "$map_src" ] && install -m 644 "$map_src" "$MAP_CONF"
@@ -146,6 +167,9 @@ install_public_vhost() {
   if grep -Eiq '^\s*auth_basic\s+' "$SITE_AVAILABLE"; then
     fail "auth_basic encore présent dans $SITE_AVAILABLE après génération — abandon"
   fi
+  # Vérifier que seul le port numérique a été injecté (pas d'include parasite).
+  grep -Eq "server 127\.0\.0\.1:${port};" "$SITE_AVAILABLE" \
+    || fail "upstream port inattendu après sed"
   ln -sfn "$SITE_AVAILABLE" "$SITE_ENABLED"
 }
 
@@ -180,14 +204,17 @@ rotate_demo_passwords_if_requested() {
     log "Comptes démo : pas de rotation (KORI_ROTATE_DEMO_PASSWORDS=1 pour forcer)"
     return 0
   }
+  assert_regular_file "$DIR/.env" "$DIR/.env"
   [ -f "$DIR/.env" ] || fail ".env absent"
-  local new_pass creds php_pass
+  local new_pass creds php_pass out_log err_log creds_tmp
   new_pass="$(rnd_alnum 8)-$(rnd_alnum 8)-$(rnd_alnum 8)"
   php_pass="$(php_single_quoted "$new_pass")"
+  out_log="$(mktemp)"
+  err_log="$(mktemp)"
   log "Rotation KORI_DEMO_PASSWORD + hash *@kori.test (sans wipe DB)"
   env_set KORI_DEMO_PASSWORD "$new_pass"
   # Injecter le MDP en clair dans tinker (le conteneur peut encore avoir l'ancien env/cache).
-  kc exec -T kori-app php artisan tinker --execute="
+  if ! kc exec -T kori-app php artisan tinker --execute="
 \$p = '${php_pass}';
 abort_if(\$p === '', 'mot de passe démo vide');
 \$n = 0;
@@ -196,8 +223,14 @@ foreach (\\App\\Models\\User::query()->where('email', 'like', '%@kori.test')->cu
     \$n++;
 }
 echo \"updated=\$n\";
-" >/tmp/kori-demo-rotate.out 2>/tmp/kori-demo-rotate.err || fail "rotation MDP démo échouée — voir /tmp/kori-demo-rotate.err"
+" >"$out_log" 2>"$err_log"; then
+    rm -f "$out_log" "$err_log"
+    fail "rotation MDP démo échouée"
+  fi
+  rm -f "$out_log" "$err_log"
   creds="$DIR/.recette-credentials"
+  assert_regular_file "$creds" "$creds"
+  creds_tmp="$(mktemp "${creds}.XXXXXX")"
   {
     echo "KORI — comptes de recette (fichier local, chmod 600, ne pas versionner)"
     echo "Accès public : https://${DOMAIN}/ (sans Basic Auth)"
@@ -209,9 +242,11 @@ echo \"updated=\$n\";
     echo "comptable@kori.test     Comptable"
     echo "bobo@kori.test          Propriétaire (Bobo-Dioulasso)"
     echo "UPDATED=${STAMP}"
-  } > "$creds"
-  chown kori:kori "$creds" 2>/dev/null || true
-  chmod 600 "$creds"
+  } > "$creds_tmp"
+  assert_regular_file "$creds" "$creds"
+  mv -f "$creds_tmp" "$creds"
+  chown --no-dereference kori:kori "$creds" 2>/dev/null || chown -h kori:kori "$creds" 2>/dev/null || chown kori:kori "$creds"
+  chmod --no-dereference 600 "$creds" 2>/dev/null || chmod 600 "$creds"
   # Recharger l'env dans les services (volumes conservés).
   kc up -d --no-deps --force-recreate kori-app kori-worker kori-scheduler >/dev/null || true
   kc exec -T kori-app php artisan config:clear >/dev/null 2>&1 || true
