@@ -226,15 +226,25 @@ smoke_public() {
 
   headers="$(mktemp)"
   tmp="$(mktemp)"
-  trap 'rm -f "$headers" "$tmp"' RETURN
-
+  # Pas de trap RETURN : sous bash + set -u le trap survivrait à la fonction
+  # et réévaluerait des locals déjà détruites au return de do_apply.
   curl -fsSI "${base}/" | tr -d '\r' > "$headers"
-  grep -qi '^www-authenticate:' "$headers" && fail "WWW-Authenticate encore présent"
-  grep -qi 'x-robots-tag:.*noindex' "$headers" || fail "noindex manquant"
+  if grep -qi '^www-authenticate:' "$headers"; then
+    rm -f "$headers" "$tmp"
+    fail "WWW-Authenticate encore présent"
+  fi
+  if ! grep -qi 'x-robots-tag:.*noindex' "$headers"; then
+    rm -f "$headers" "$tmp"
+    fail "noindex manquant"
+  fi
 
   # Écrire le corps puis greper (évite SIGPIPE sous pipefail).
   curl -fsS -L -o "$tmp" "${base}/"
-  grep -qE 'Marketing\\?/Site\\?/Home' "$tmp" || fail "Marketing/Site/Home introuvable sur /"
+  if ! grep -qE 'Marketing\\?/Site\\?/Home' "$tmp"; then
+    rm -f "$headers" "$tmp"
+    fail "Marketing/Site/Home introuvable sur /"
+  fi
+  rm -f "$headers" "$tmp"
   log "✓ / → 200 Marketing/Site/Home (sans Basic Auth, noindex OK)"
 }
 

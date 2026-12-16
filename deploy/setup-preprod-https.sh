@@ -272,6 +272,9 @@ if [ "${KORI_SKIP_CERTBOT:-0}" != "1" ]; then
   certbot renew --dry-run || fail "certbot renew --dry-run en échec"
 else
   log "KORI_SKIP_CERTBOT=1 — étape Let's Encrypt ignorée"
+  if [ "$HAVE_CERT" -eq 0 ]; then
+    fail "KORI_SKIP_CERTBOT=1 sans certificat existant — le vhost ACME resterait en 503 hors challenge. Obtenir le cert (sans SKIP) ou fournir fullchain/privkey d'abord."
+  fi
 fi
 
 # ---------------------------------------------------------------------------
