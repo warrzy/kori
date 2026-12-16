@@ -24,7 +24,7 @@ interface MailLogRow {
     failed_at: string | null;
 }
 
-const props = defineProps<{
+defineProps<{
     logs: Paginated<MailLogRow>;
     filters: { status: string | null };
 }>();
