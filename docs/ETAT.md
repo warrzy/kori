@@ -1,6 +1,6 @@
 # État d'avancement KORI
 
-_Mis à jour le 15/12/2026 (LOT 01.4 mergé dans lot-01.2 ; deploy préprod KO agent)._
+_Mis à jour le 16/12/2026 (tests messagerie SMTP / bac à sable sur `cursor/smtp-messaging-4891`)._
 
 | Élément | Valeur |
 |---|---|
@@ -54,6 +54,12 @@ design émeraude, préprod HTTPS `preprod.koricaisse.com`.
 ## CI Recette Docker (corrigé, historique)
 
 - Échec @ `8a56bed` : `toomanyrequests` ; correctif `eeb70dc` (ECR + retries + concurrency SHA).
+
+## Messagerie (LOT 01.2 — compléments)
+
+- Module `Messaging` déjà opérationnel : admin `/super-admin/emails`, Mailpit recette, `mail_logs`.
+- **Ajouté** : suite Pest `tests/Feature/Messaging/*` (array mailer, Super Admin, gabarits HTML), `docs/SMTP.md` enrichi.
+- Dette : aperçu HTML des gabarits dans l’admin (non prioritaire).
 
 ## Dette / vigilance
 

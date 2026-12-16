@@ -1,6 +1,6 @@
 @php
     $tone = $content['tone'] ?? 'default';
-    $accent = ['warning' => '#b45309', 'danger' => '#b91c1c', 'success' => '#047857'][$tone] ?? '#0f766e';
+    $accent = ['warning' => '#b45309', 'danger' => '#b91c1c', 'success' => '#047857', 'info' => '#0369a1'][$tone] ?? '#0f766e';
 @endphp
 <!DOCTYPE html>
 <html lang="fr">
