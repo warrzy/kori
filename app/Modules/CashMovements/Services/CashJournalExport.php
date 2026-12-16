@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\CashMovements\Services;
 
 use App\Modules\CashMovements\Models\CashMovement;
+use App\Modules\Core\Support\Money;
 
 /**
  * Export CSV du brouillard / journal (séparateur « ; », UTF-8 BOM).

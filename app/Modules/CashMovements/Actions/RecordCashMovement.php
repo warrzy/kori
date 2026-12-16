@@ -23,6 +23,7 @@ use App\Modules\Core\Exceptions\BusinessRuleViolation;
 use App\Modules\Core\Support\Money;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
