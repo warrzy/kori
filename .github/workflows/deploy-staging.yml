@@ -109,22 +109,16 @@ jobs:
         run: >
           ssh -i ~/.ssh/id_deploy -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes
           "${{ secrets.STAGING_USER }}@${{ secrets.STAGING_HOST }}"
-          "cd /var/www/kori && sudo -u kori -H bash deploy/deploy.sh '$REF'"
+          "sudo -u kori -H /usr/local/lib/kori/gha-deploy.sh '$REF'"
 
-      - name: Bascule / refresh préprod HTTPS (idempotent)
+      - name: Bascule / refresh préprod HTTPS (propriétaire uniquement)
         if: env.HAS_SECRETS == 'true' && env.SETUP_HTTPS == 'true'
         id: https
-        run: >
-          ssh -i ~/.ssh/id_deploy -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes
-          "${{ secrets.STAGING_USER }}@${{ secrets.STAGING_HOST }}"
-          "cd /var/www/kori && sudo bash deploy/setup-preprod-https.sh"
-
-      - name: Cache applicatif post-deploy
-        if: env.HAS_SECRETS == 'true'
-        run: >
-          ssh -i ~/.ssh/id_deploy -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes
-          "${{ secrets.STAGING_USER }}@${{ secrets.STAGING_HOST }}"
-          "cd /var/www/kori && sudo -u kori -H bash -lc 'docker compose -p kori -f docker-compose.staging.yml exec -T kori-app php artisan optimize && docker compose -p kori -f docker-compose.staging.yml exec -T kori-app php artisan view:clear || true'"
+        run: |
+          echo '::error::setup_preprod_https n’est plus exécutable via kori-deploy (pas de sudo root GHA).'
+          echo 'Sur le VPS en root : sudo bash /var/www/kori/deploy/setup-preprod-https.sh'
+          echo 'Puis relancer le workflow sans setup_preprod_https (smokes HTTPS/landing suffisent).'
+          exit 1
 
       - name: Contrôle après déploiement (verify-server)
         if: env.HAS_SECRETS == 'true'
@@ -133,7 +127,7 @@ jobs:
           arg="$VERIFY_ARG"; [ "$arg" = full ] && arg=""
           ssh -i ~/.ssh/id_deploy -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes \
             "${{ secrets.STAGING_USER }}@${{ secrets.STAGING_HOST }}" \
-            "cd /var/www/kori && sudo -u kori -H bash deploy/verify-server.sh $arg"
+            "sudo -u kori -H /usr/local/lib/kori/gha-verify.sh $arg"
 
       - name: Checkout (smokes HTTPS / landing / connexion depuis le runner)
         if: env.HAS_SECRETS == 'true' && env.PREPROD_URL != ''

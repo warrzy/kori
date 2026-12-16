@@ -6,7 +6,7 @@ _Constaté le **16/12/2026** (~10:25 UTC). Sources : `origin/lot-01.2`, GitHub C
 
 | Réf. | SHA | Rôle |
 |---|---|---|
-| Tip **`origin/lot-01.2`** (cet instant) | **`6e39212`** | Merge PR **#16** SMTP (après #22 LOT 04 workflow/GED) |
+| Tip **`origin/lot-01.2`** (cet instant) | **`6070c5e`** | Merge PR **#13** deploy GHA (+ #23 handover ; post-#16 SMTP) |
 | Tip précédent | **`2492bd2`** | Merge #14 LOT 03 + #10 Super Admin CMS + #20 rapport |
 | Jalon post-PR #9 | **`d2877d0`** | Landing ; **CI 4/4 verte** historique |
 
@@ -18,7 +18,8 @@ _Constaté le **16/12/2026** (~10:25 UTC). Sources : `origin/lot-01.2`, GitHub C
 | [#10](https://github.com/warrzy/kori/pull/10) | Super Admin CMS (LOT 01.5) | **MERGÉE** | Dans tip |
 | [#11](https://github.com/warrzy/kori/pull/11) | smoke préprod + workflow `STAGING_*` | **MERGÉE** | |
 | [#12](https://github.com/warrzy/kori/pull/12) | LOT 02 mouvements | **MERGÉE** | |
-| [#13](https://github.com/warrzy/kori/pull/13) | Automatisation deploy GHA | **OUVERTE** | Head `2507e0c` — CI relancée après flaky Playwright (403 Microsoft) |
+| [#13](https://github.com/warrzy/kori/pull/13) | Automatisation deploy GHA | **MERGÉE** | Tip `6070c5e` ; durcissement Bugbot en PR #25 |
+| [#25](https://github.com/warrzy/kori/pull/25) | Durcissement deploy (Bugbot) | **OUVERTE** | Wrappers root-owned, sudoers restreint |
 | [#14](https://github.com/warrzy/kori/pull/14) | LOT 03 clôtures | **MERGÉE** | |
 | [#16](https://github.com/warrzy/kori/pull/16) | LOT 01.6 SMTP sandbox | **MERGÉE** | |
 | [#17](https://github.com/warrzy/kori/pull/17) | Handover + tâches | **MERGÉE** | |
@@ -46,10 +47,14 @@ _Constaté le **16/12/2026** (~10:25 UTC). Sources : `origin/lot-01.2`, GitHub C
 
 ## 5. Intervention unique propriétaire (bloquant ops)
 
-1. Sur le VPS (après pull tip) : `sudo bash /var/www/kori/deploy/setup-github-deploy.sh` (PR #13)
+1. Sur le VPS (root, après pull tip) : `cd /var/www/kori && sudo bash deploy/setup-github-deploy.sh`  
+   (crée `kori-deploy`, wrappers `/usr/local/lib/kori/gha-*.sh`, sudoers sans root ;
+   `ssh-keyscan` en échec → arrêt — pas de `STAGING_KNOWN_HOSTS` factice).  
+   Durcissement Bugbot : PR **#25** (à merger avant exécution idéalement).
 2. Coller dans GitHub → Environments → **`recette`** :  
    `STAGING_HOST`, `STAGING_USER`, `STAGING_SSH_KEY`, `STAGING_KNOWN_HOSTS`  
    (+ optionnel `STAGING_PREPROD_URL`, `STAGING_BASIC_USER`, `STAGING_BASIC_PASS`)
+3. Ne pas activer `setup_preprod_https` via GHA — HTTPS préprod reste une action root SSH.
 
 Sans cela : deploy autonome et smokes préprod authentifiés restent bloqués.
 
