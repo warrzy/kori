@@ -78,6 +78,60 @@ it('[SC-MSG-07] accepte l’hôte Docker kori-mailpit', function () {
     expect(app(MailSettings::class)->all()['host'])->toBe('kori-mailpit');
 });
 
+it('[SC-MSG-07] conserve l’endpoint enregistré si --force sans --host (même fournisseur)', function () {
+    app(MailSettings::class)->save([
+        'enabled' => true,
+        'sandbox' => true,
+        'provider' => 'ses',
+        'host' => 'email-smtp.eu-central-1.amazonaws.com',
+        'port' => 587,
+        'encryption' => 'tls',
+        'from_address' => 'no-reply@kori.test',
+        'from_name' => 'KORI CAISSE',
+        'username' => 'AKIAEXAMPLE',
+    ]);
+
+    $this->artisan('kori:mail:configure', [
+        '--provider' => 'ses',
+        '--from-address' => 'ops@kori.test',
+        '--from-name' => 'KORI CAISSE',
+        '--enabled' => '1',
+        '--sandbox' => '1',
+        '--force' => true,
+    ])->assertSuccessful();
+
+    $settings = app(MailSettings::class)->all();
+    expect($settings['host'])->toBe('email-smtp.eu-central-1.amazonaws.com')
+        ->and($settings['port'])->toBe(587)
+        ->and($settings['encryption'])->toBe('tls')
+        ->and($settings['from_address'])->toBe('ops@kori.test');
+});
+
+it('[SC-MSG-07] lit MAIL_PASSWORD depuis $_ENV Laravel (sans putenv)', function () {
+    unset($_ENV['MAIL_PASSWORD'], $_SERVER['MAIL_PASSWORD']);
+    putenv('MAIL_PASSWORD'); // s'assurer que getenv est vide
+    $_ENV['MAIL_PASSWORD'] = 'SecretFromDotEnvOnly2026!';
+
+    try {
+        $this->artisan('kori:mail:configure', [
+            '--provider' => 'mailpit',
+            '--host' => 'mailpit',
+            '--port' => '1025',
+            '--encryption' => 'none',
+            '--from-address' => 'no-reply@kori.test',
+            '--from-name' => 'KORI CAISSE',
+            '--username' => 'kori',
+            '--enabled' => '1',
+            '--sandbox' => '1',
+            '--force' => true,
+        ])->assertSuccessful();
+    } finally {
+        unset($_ENV['MAIL_PASSWORD']);
+    }
+
+    expect(app(MailSettings::class)->all()['password_set'])->toBeTrue();
+});
+
 it('[SC-MSG-07] ignore MAIL_PASSWORD=null et refuse un --provider inconnu', function () {
     putenv('MAIL_PASSWORD=null');
     $_ENV['MAIL_PASSWORD'] = 'null';
@@ -138,6 +192,33 @@ it('[SC-MSG-07] envoie un e-mail de test via kori:mail:test', function () {
     ])->assertSuccessful();
 
     Notification::assertSentTo($admin, SmtpTestNotification::class);
+});
+
+it('[SC-MSG-07] refuse kori:mail:test --send si l’envoi est désactivé', function () {
+    Notification::fake();
+    app(MailSettings::class)->save([
+        'enabled' => false,
+        'sandbox' => true,
+        'provider' => 'mailpit',
+        'host' => 'mailpit',
+        'port' => 1025,
+        'encryption' => 'none',
+        'from_address' => 'no-reply@kori.test',
+        'from_name' => 'KORI CAISSE',
+    ]);
+
+    $admin = User::factory()->create([
+        'email' => 'smtp-disabled@kori.test',
+        'is_platform_admin' => true,
+    ]);
+
+    $this->artisan('kori:mail:test', [
+        '--send' => true,
+        '--to' => $admin->email,
+        '--force' => true,
+    ])->assertFailed();
+
+    Notification::assertNothingSent();
 });
 
 it('[SC-MSG-07] diagnostique sans fuite de secret', function () {

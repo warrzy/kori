@@ -23,6 +23,8 @@ final class DiagnoseMailCommand extends Command
 
     public function handle(MailSettings $settings, MailConfigurator $configurator): int
     {
+        // Avant apply() : valeur .env brute (sinon confondue avec le mailer sandbox effectif).
+        $envMailer = (string) (env('MAIL_MAILER') ?: config('mail.default'));
         $configurator->apply();
         $all = $settings->all();
 
@@ -42,14 +44,23 @@ final class DiagnoseMailCommand extends Command
             ['From', $all['from_name'].' <'.$all['from_address'].'>'],
             ['Identifiant', $all['username'] !== '' ? $all['username'] : '(vide)'],
             ['Mot de passe', $all['password_set'] ? 'défini (chiffré)' : 'absent'],
-            ['Mailer Laravel', $configurator->currentMailer()],
-            ['MAIL_MAILER (.env)', (string) config('mail.default')],
+            ['Mailer effectif', $configurator->currentMailer()],
+            ['MAIL_MAILER (.env)', $envMailer !== '' ? $envMailer : '(non défini)'],
             ['Sandbox mailer', (string) (config('kori.mail.sandbox_mailer') ?: '(non défini)')],
             ['APP_ENV', (string) app()->environment()],
         ]);
 
         $this->newLine();
-        $this->info('Notifications admin (leads_notify_email)');
+        $this->info('Destinataires alertes (R-MSG-08)');
+        foreach (MailSettings::RECIPIENT_ROLES as $role) {
+            $email = $all['recipients'][$role] ?? '';
+            $this->line('  '.$role.' : '.($email !== '' ? $email : '(vide)'));
+        }
+        $allowlist = $all['test_allowlist'] ?? [];
+        $this->line('  allowlist tests : '.(count($allowlist) > 0 ? implode(', ', $allowlist) : '(vide)'));
+
+        $this->newLine();
+        $this->info('Compatibilité CMS (leads_notify_email)');
         $notify = null;
         $settingsReadable = true;
         try {
@@ -60,11 +71,10 @@ final class DiagnoseMailCommand extends Command
         }
         if ($settingsReadable) {
             if (is_string($notify) && filter_var($notify, FILTER_VALIDATE_EMAIL)) {
-                $this->line('  Destinataire : '.$notify);
-                $this->line('  Couvre : contact, démo, devis, partenariat, souscription, inscriptions entreprise.');
+                $this->line('  Héritage commercial si vide : '.$notify);
             } else {
-                $this->warn('  Non configuré — les alertes admin (contact / démo / souscription / inscription) ne partent pas.');
-                $this->line('  Configurer via /super-admin/site/seo (leads_notify_email) ou seed Marketing.');
+                $this->warn('  Non configuré — utile seulement si destinataire commercial est vide.');
+                $this->line('  Configurer via /super-admin/emails ou /super-admin/site/seo.');
             }
         }
 
@@ -116,8 +126,12 @@ final class DiagnoseMailCommand extends Command
         if (! $all['password_set'] && ! $settings->isEffectivelySandbox() && $all['username'] !== '') {
             $issues[] = 'Mot de passe SMTP absent alors qu\'un identifiant est défini.';
         }
-        if ($settingsReadable && (! is_string($notify) || ! filter_var($notify, FILTER_VALIDATE_EMAIL))) {
-            $issues[] = 'leads_notify_email manquant.';
+        $commercial = $all['recipients']['commercial'] ?? '';
+        if ($commercial === '' && $settingsReadable && (! is_string($notify) || ! filter_var($notify, FILTER_VALIDATE_EMAIL))) {
+            $issues[] = 'Aucun destinataire commercial (ni leads_notify_email de secours).';
+        }
+        if (($all['recipients']['admin'] ?? '') === '' && ($all['recipients']['commercial'] ?? '') === '' && ($all['recipients']['support'] ?? '') === '') {
+            $issues[] = 'Aucun destinataire admin/commercial/support configuré.';
         }
 
         $this->newLine();

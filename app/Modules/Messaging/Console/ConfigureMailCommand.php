@@ -46,13 +46,18 @@ final class ConfigureMailCommand extends Command
 
         /** @var array{label: string, host: string, port: int, encryption: string} $preset */
         $preset = MailSettings::PROVIDERS[$provider];
+        // Même fournisseur : conserver l'endpoint enregistré (ex. SES régional). Changement de
+        // fournisseur : préréglage. Les options --host/--port/--encryption priment toujours.
+        $endpoint = $provider === $current['provider']
+            ? ['host' => $current['host'], 'port' => $current['port'], 'encryption' => $current['encryption']]
+            : ['host' => $preset['host'], 'port' => $preset['port'], 'encryption' => $preset['encryption']];
 
-        $host = $this->stringOptionOrAsk('host', 'Serveur SMTP', (string) ($this->option('host') ?: ($preset['host'] ?? $current['host'])));
-        $port = (int) $this->stringOptionOrAsk('port', 'Port', (string) ($this->option('port') ?: (string) ($preset['port'] ?? $current['port'])));
+        $host = $this->stringOptionOrAsk('host', 'Serveur SMTP', (string) ($this->option('host') ?: $endpoint['host']));
+        $port = (int) $this->stringOptionOrAsk('port', 'Port', (string) ($this->option('port') ?: (string) $endpoint['port']));
         $encryption = $this->stringOptionOrAsk(
             'encryption',
             'Chiffrement (smtps|tls|none)',
-            (string) ($this->option('encryption') ?: ($preset['encryption'] ?? $current['encryption'])),
+            (string) ($this->option('encryption') ?: $endpoint['encryption']),
         );
         $fromAddress = $this->stringOptionOrAsk('from-address', 'Adresse d\'expédition', (string) ($this->option('from-address') ?: $current['from_address']));
         $fromName = $this->stringOptionOrAsk('from-name', 'Nom d\'expédition', (string) ($this->option('from-name') ?: $current['from_name']));
@@ -214,7 +219,8 @@ final class ConfigureMailCommand extends Command
     private function resolvePassword(bool $passwordSet): ?string
     {
         // Jamais d'argument CLI : historique / ps / CI logs (R-MSG-04).
-        $fromEnv = getenv('MAIL_PASSWORD');
+        // Laravel charge .env dans $_ENV/$_SERVER sans putenv — getenv() seul rate MAIL_PASSWORD.
+        $fromEnv = $_ENV['MAIL_PASSWORD'] ?? $_SERVER['MAIL_PASSWORD'] ?? getenv('MAIL_PASSWORD');
         if (is_string($fromEnv) && $this->isConcreteSecret($fromEnv)) {
             $this->comment('Mot de passe lu depuis la variable d\'environnement MAIL_PASSWORD.');
 

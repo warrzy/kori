@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Modules\Messaging\Console;
 
 use App\Models\User;
+use App\Modules\Messaging\Models\MailLog;
 use App\Modules\Messaging\Notifications\SmtpTestNotification;
 use App\Modules\Messaging\Services\MailConfigurator;
 use App\Modules\Messaging\Services\MailSettings;
@@ -66,6 +67,13 @@ final class TestMailCommand extends Command
                 return self::FAILURE;
             }
 
+            if (! $settings->enabled()) {
+                $this->error('Envoi désactivé : l\'e-mail de test serait ignoré (journal « skipped »).');
+                $this->line('Activez via kori:mail:configure --enabled=1 ou /super-admin/emails.');
+
+                return self::FAILURE;
+            }
+
             if (! $settings->testRecipientAllowed($to)) {
                 $this->error('Destinataire hors allowlist pour un envoi hors bac à sable : '.$to);
                 $this->line('Ajoutez-le via /super-admin/emails (test_allowlist) ou restez en sandbox Mailpit.');
@@ -91,11 +99,21 @@ final class TestMailCommand extends Command
                 ]);
             }
 
-            $sandbox = $settings->isEffectivelySandbox();
-            $this->info('E-mail de test mis en file vers '.$to.($sandbox
-                ? ' (bac à sable : visible dans Mailpit ou le journal).'
-                : '.'));
-            $this->line('Mailer : '.$configurator->currentMailer());
+            $latest = MailLog::query()
+                ->where('type', 'platform.smtp_test')
+                ->where('recipient', $to)
+                ->latest('id')
+                ->first();
+            if ($latest !== null && $latest->status === MailLog::STATUS_SKIPPED) {
+                $this->error('E-mail de test ignoré (skipped) — rien n\'a été mis en file vers '.$to.'.');
+                $ok = false;
+            } else {
+                $sandbox = $settings->isEffectivelySandbox();
+                $this->info('E-mail de test mis en file vers '.$to.($sandbox
+                    ? ' (bac à sable : visible dans Mailpit ou le journal).'
+                    : '.'));
+                $this->line('Mailer : '.$configurator->currentMailer());
+            }
         }
 
         return $ok ? self::SUCCESS : self::FAILURE;
