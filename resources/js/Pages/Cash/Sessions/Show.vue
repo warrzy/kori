@@ -145,19 +145,19 @@ function validate(): void {
                         </div>
                         <div class="flex justify-between gap-2">
                             <dt class="text-slate-500">Entrées espèces</dt>
-                            <dd class="tabular text-emerald-700" data-testid="cash-inflows">
+                            <dd class="text-emerald-700 tabular" data-testid="cash-inflows">
                                 {{ closure.cash_inflows.formatted }}
                             </dd>
                         </div>
                         <div class="flex justify-between gap-2">
                             <dt class="text-slate-500">Sorties espèces</dt>
-                            <dd class="tabular text-red-700" data-testid="cash-outflows">
+                            <dd class="text-red-700 tabular" data-testid="cash-outflows">
                                 {{ closure.cash_outflows.formatted }}
                             </dd>
                         </div>
                         <div class="flex justify-between gap-2 font-semibold">
                             <dt>Solde théorique</dt>
-                            <dd class="tabular text-brand-800">{{ expected?.formatted }}</dd>
+                            <dd class="text-brand-800 tabular">{{ expected?.formatted }}</dd>
                         </div>
                     </dl>
                 </div>

@@ -103,7 +103,7 @@ function submit(): void {
                         </div>
                         <div class="flex justify-between gap-2 border-t border-slate-100 pt-2 font-semibold">
                             <dt>Solde théorique</dt>
-                            <dd class="tabular text-brand-800" data-testid="expected">{{ expected.formatted }}</dd>
+                            <dd class="text-brand-800 tabular" data-testid="expected">{{ expected.formatted }}</dd>
                         </div>
                         <div class="flex justify-between gap-2 font-semibold">
                             <dt>Écart (+/−)</dt>
@@ -130,7 +130,7 @@ function submit(): void {
                             <dd class="tabular" data-testid="float-carry">
                                 {{
                                     form.amount === null
-                                        ? closure.float_carry?.formatted ?? '—'
+                                        ? (closure.float_carry?.formatted ?? '—')
                                         : formatMoney(form.amount, session.currency)
                                 }}
                             </dd>
