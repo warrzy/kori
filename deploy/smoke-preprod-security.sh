@@ -51,10 +51,27 @@ check "404 sans fuite APP_DEBUG (Ignition/Whoops/stack)" \
 check "/super-admin guest → redirection connexion" \
   bash -c "code=\$(curl -s -o /dev/null -w '%{http_code}' '${BASE}/super-admin'); [ \"\$code\" = 302 ] || [ \"\$code\" = 301 ]"
 
-# Ports typiques Mailpit / Postgres / Redis / nginx Docker : doivent être injoignables depuis Internet.
+# Ports typiques Mailpit / Postgres / Redis / nginx Docker : TCP doit échouer.
+# (HTTPS curl → 000 même si le port est ouvert : services non-TLS — donc probe TCP.)
+tcp_port_closed() {
+  local host="$1" port="$2"
+  python3 - "$host" "$port" <<'PY'
+import socket, sys
+host, port = sys.argv[1], int(sys.argv[2])
+s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+s.settimeout(3)
+try:
+    s.connect((host, port))
+except OSError:
+    sys.exit(0)  # fermé / filtré
+else:
+    s.close()
+    sys.exit(1)  # ouvert
+PY
+}
 for port in 8025 1025 5432 6379 8080; do
-  check "Port ${port} non exposé publiquement" \
-    bash -c "code=\$(curl -s -o /dev/null -w '%{http_code}' --connect-timeout 3 '${BASE}:${port}/' || true); [ \"\$code\" = '000' ] || [ \"\$code\" = '' ]"
+  check "Port ${port} non exposé publiquement (TCP)" \
+    tcp_port_closed "$DOMAIN" "$port"
 done
 
 # Mot de passe démo historique connu : ne doit plus ouvrir une session (préprod publique).
