@@ -1,55 +1,129 @@
 # Messagerie transactionnelle (LOT 01.6 / KOR-17)
 
+Documentation d’exploitation et de développement — **aucun identifiant SMTP réel** dans ce dépôt.
+
 ## Principes
 
-- Architecture SMTP configurable Super Admin (`/super-admin/emails`).
-- Bac à sable hors production par défaut et **forcé** sauf `MAIL_ALLOW_REAL_SMTP=true` (R-MSG-03).
-- Identifiants SMTP chiffrés en `platform_settings.secret` ; jamais renvoyés au frontend (R-MSG-04).
-- Hôte SMTP autorisé via `config('kori.mail.allowed_hosts')`.
-- File d’attente (`ShouldQueue`), **3 tentatives**, backoff 30 s / 120 s (R-MSG-01).
-- Historique `mail_logs` (métadonnées seules) ; isolation entreprise via `/messagerie` (R-MSG-06).
+| Règle | Résumé |
+|---|---|
+| **R-MSG-01** | File d’attente, 3 tentatives max, historique `mail_logs` (métadonnées uniquement) |
+| **R-MSG-02** | Dédoublonnage par clé fonctionnelle (`dedup_key`) |
+| **R-MSG-03** | Bac à sable par défaut hors production — forcé sauf `MAIL_ALLOW_REAL_SMTP=true` |
+| **R-MSG-04** | Mot de passe SMTP chiffré (`platform_settings.secret`), jamais renvoyé au frontend |
+| **R-MSG-05** | E-mails de sécurité toujours envoyés (non désactivables) ; préférences sur `/profil` |
+| **R-MSG-06** | Historique entreprise isolé (`/messagerie`) ; Super Admin voit l’historique global |
+| **R-MSG-07** | MailerLite (campagnes) ≠ messagerie transactionnelle |
+
+Hôte SMTP autorisé : `config('kori.mail.allowed_hosts')`.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph app [Application KORI]
+        EV[Événements métier]
+        L[Listeners Messaging]
+        N[KoriNotification ShouldQueue]
+        MC[MailConfigurator]
+        ML[(mail_logs)]
+    end
+    subgraph mailers [Mailers Laravel]
+        ARRAY[array / log — tests]
+        MP[mailpit — recette Docker]
+        SMTP[smtp — production LOT 13]
+    end
+    EV --> L --> N
+    N --> MC
+    N --> ML
+    MC --> ARRAY
+    MC --> MP
+    MC --> SMTP
+```
+
+- **Module** : `app/Modules/Messaging/` (notifications, `MailSettings`, `MailConfigurator`, listeners).
+- **Administration** : `EmailController` → Inertia `Platform/Emails`.
+- **Gabarits** : `resources/views/emails/layout.blade.php` + `emails/notification` — responsive, `lang="fr"`.
+- Types **prévus** : `resources/views/emails/types/` + clés `status=planned` dans `config/kori.notifications`.
+
+## Types d’e-mails implémentés
+
+| Clé | Usage |
+|---|---|
+| `account.welcome` | Inscription / création d’entreprise |
+| `account.verify_email` | Vérification d’adresse |
+| `account.password_reset` | Lien de réinitialisation (jeton **uniquement** dans le lien) |
+| `account.password_changed` | Après changement de mot de passe |
+| `member.invitation` | Invitation collaborateur |
+| `member.invitation_accepted` | Invitation acceptée (configurable) |
+| `member.added` | Ajout direct à une entreprise |
+| `cash.session_*` | Ouverture, clôture, écart, validation |
+| `marketing.lead_received` | Contact / **démo** / devis / partenariat |
+| `marketing.subscription_intent` | Souscription 9 étapes |
+| `billing.subscription_suspended` | Suspension abonnement |
+| `platform.smtp_test` | Test d’envoi Super Admin |
 
 ## Où va le courrier selon l’environnement
 
 | Environnement | Comportement | Ne pas confondre avec |
 |---|---|---|
-| **Tests CI / Pest** | mailer `array` — **aucun envoi réseau** | Mailpit |
-| **Recette VPS (Docker `kori`)** | conteneur **`kori-mailpit`** (SMTP interne) ; **aucun port publié** (Postgres/Redis/Mailpit non exposés) | SMTP Hostinger / prod |
-| **Production (LOT 13)** | mailer `smtp` réel après validation humaine + secrets hors Git | Sandbox |
+| **Tests CI / Pest** | `MAIL_MAILER=array` (phpunit.xml) — **aucun envoi réseau** | Mailpit |
+| **Recette VPS (Docker `kori`)** | Conteneur **`kori-mailpit`** (SMTP interne) ; **aucun port publié** | SMTP Hostinger / prod |
+| **Production (LOT 13)** | Mailer `smtp` réel après validation humaine | Sandbox |
 
-Variables d’environnement (recette) : `MAIL_MAILER=mailpit`, `MAILPIT_HOST=kori-mailpit`, `MAIL_SANDBOX_MAILER=mailpit`, `MAIL_ALLOW_REAL_SMTP=false` (voir `.env.staging.example`). Secrets SMTP **hors Git**.
+Variables recette (`.env.staging.example`) : `MAIL_MAILER=mailpit`, `MAILPIT_HOST=kori-mailpit`, `MAIL_SANDBOX_MAILER=mailpit`, `MAIL_ALLOW_REAL_SMTP=false`. Secrets SMTP **hors Git**.
+
+### Mailpit en recette
+
+- Service : `docker-compose.staging.yml` → `kori-mailpit` (`axllent/mailpit`).
+- Accès UI/API : réseau Docker uniquement. Inspection : logs du conteneur ou exec dans le stack `kori`.
+- `MailConfigurator` bascule sur `mailpit` en bac à sable ; sinon `log` pour éviter tout SMTP réel (R-MSG-03).
 
 ## UI
 
 | Surface | Rôle |
 |---|---|
-| `/super-admin/emails` | Config SMTP, test connexion (`POST …/test-connexion`, throttle), test envoi (`POST …/test-envoi`), journal global |
-| `/messagerie` | Historique de l’entreprise courante (`audit.view`) |
-| `/profil` | Préférences notifications configurables (R-MSG-05) |
+| `/super-admin/emails` | Config SMTP, test connexion / envoi (throttle), journal global, catalogue des types |
+| `/messagerie` | Historique entreprise (`audit.view`) |
+| `/profil` | Préférences notifications (R-MSG-05) |
 
-## Gabarits HTML
+Super Admin : auth plateforme + 2FA. Le client ne reçoit que `password_set`, jamais le mot de passe.
 
-- Layout responsive FR : `resources/views/emails/layout.blade.php`
-- Corps générique : `emails/notification` (+ variante texte)
-- Contenu métier : classes `App\Modules\Messaging\Notifications\*` (et Marketing)
-- Types **prévus** (`status=planned`) : place-holder `resources/views/emails/types/` + clés dans `config/kori.notifications`
+## File d’attente et historique
 
-Sous-ensemble critique livré : bienvenue, vérif e-mail, reset mdp, invitation, ouverture/clôture/écart caisse, démo/contact (leads), test SMTP.
+- `KoriNotification` : `ShouldQueue`, `$tries = 3`, backoff 30 s / 120 s.
+- Tests : `QUEUE_CONNECTION=sync`.
+- Table `mail_logs` : métadonnées seules — **jamais** de corps, jeton ni mot de passe.
 
-## LOOP 07
+## LOOP 07 — tests
+
+| Fichier | Rôle |
+|---|---|
+| `TransactionalMailTest.php` | Envoi via mailer `array`, parcours inscription / sécurité / caisse / leads |
+| `MailSettingsTest.php` | Super Admin SMTP, hôte autorisé, accès (SC-MSG-01) |
+| `SandboxAndDeliveryTest.php` | Bac à sable forcé, historique, dédoublonnage (SC-MSG-02/03) |
+| `MailLogIsolationTest.php` | Isolation entreprise / vue globale (SC-MSG-04) |
+| `HtmlTemplatesTest.php` | Gabarits HTML FR, tokens hors logs (SC-MSG-05) |
+| `QueueRetriesTest.php` | Tentatives et backoff (SC-MSG-06) |
 
 ```bash
 make verify-mail
 # ou : bash scripts/verify-mail.sh
+./vendor/bin/pest tests/Feature/Messaging
 ```
 
 Scénarios : `SC-MSG-01` … `SC-MSG-06` dans `contracts/scenarios.json`.
 
 ## Recette / agents
 
-Tant que le deploy VPS depuis l’agent est bloqué (secrets `STAGING_*` / SSH), la validation runtime Mailpit sur préprod reste **en attente** — l’architecture et les routes sont déjà dans le code `lot-01.2`. Voir `docs/HANDOVER.md` et `docs/AUTONOMOUS-TASKS.json` (tâche `P1-SMTP-RECETTE`).
+Deploy VPS depuis l’agent bloqué (secrets `STAGING_*` / SSH) : validation runtime Mailpit sur préprod **en attente**. Voir `docs/HANDOVER.md` et `docs/AUTONOMOUS-TASKS.json` (`P1-SMTP-RECETTE`).
 
-## Secrets
+## Déploiement / MX / SPF / DKIM
 
-- Jamais committer `MAIL_PASSWORD` réel ni dump de `platform_settings.secret`.
-- Hostinger SMTP réel uniquement si secret déjà présent en env / Super Admin ; sinon sandbox uniquement.
+- **Ne pas** modifier DNS depuis ce dépôt.
+- SMTP réel : validation produit + LOT 13 ; config Super Admin + variables serveur hors Git.
+
+## Dette connue
+
+- Aperçu HTML des gabarits dans l’admin : non implémenté.
+- Types `planned` : déclenchés avec les lots ventes / rapports / trésorerie.
+- MailerLite : flux séparé des notifications Laravel.
