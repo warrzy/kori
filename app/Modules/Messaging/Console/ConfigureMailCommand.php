@@ -25,9 +25,9 @@ final class ConfigureMailCommand extends Command
                             {--encryption= : smtps|tls|none}
                             {--from-address= : Adresse d\'expédition}
                             {--from-name= : Nom d\'expédition}
-                            {--username= : Identifiant SMTP}
-                            {--enabled= : 1|0 — envoi activé}
-                            {--sandbox= : 1|0 — bac à sable}
+                            {--username= : Identifiant SMTP (vide = effacer)}
+                            {--enabled= : 1|0|true|false|oui|non}
+                            {--sandbox= : 1|0|true|false|oui|non}
                             {--force : Confirme sans invite (CI / automation)}';
 
     protected $description = 'Configure le SMTP transactionnel (mot de passe interactif sécurisé, jamais en argument)';
@@ -38,6 +38,13 @@ final class ConfigureMailCommand extends Command
         $providers = array_keys(MailSettings::PROVIDERS);
 
         $provider = $this->resolveProvider($providers, (string) ($this->option('provider') ?: $current['provider']));
+        if (! in_array($provider, $providers, true)) {
+            $this->error('Fournisseur inconnu : '.$provider.'. Valeurs : '.implode(', ', $providers).'.');
+
+            return self::FAILURE;
+        }
+
+        /** @var array{label: string, host: string, port: int, encryption: string} $preset */
         $preset = MailSettings::PROVIDERS[$provider];
 
         $host = $this->stringOptionOrAsk('host', 'Serveur SMTP', (string) ($this->option('host') ?: ($preset['host'] ?? $current['host'])));
@@ -49,10 +56,16 @@ final class ConfigureMailCommand extends Command
         );
         $fromAddress = $this->stringOptionOrAsk('from-address', 'Adresse d\'expédition', (string) ($this->option('from-address') ?: $current['from_address']));
         $fromName = $this->stringOptionOrAsk('from-name', 'Nom d\'expédition', (string) ($this->option('from-name') ?: $current['from_name']));
-        $username = $this->stringOptionOrAsk('username', 'Identifiant SMTP (vide autorisé)', (string) ($this->option('username') ?: $current['username']));
+        $username = $this->resolveUsername((string) $current['username']);
 
         $enabled = $this->resolveBool('enabled', 'Activer l\'envoi ?', $current['enabled']);
+        if ($enabled === null) {
+            return self::FAILURE;
+        }
         $sandbox = $this->resolveBool('sandbox', 'Mode bac à sable ?', $current['sandbox']);
+        if ($sandbox === null) {
+            return self::FAILURE;
+        }
 
         $password = $this->resolvePassword($current['password_set']);
 
@@ -136,10 +149,11 @@ final class ConfigureMailCommand extends Command
         }
 
         if ($this->option('force')) {
-            return $default;
+            return in_array($default, $providers, true) ? $default : ($providers[0] ?? 'hostinger');
         }
 
-        $choice = $this->choice('Fournisseur', $providers, array_search($default, $providers, true) ?: 0);
+        $defaultIndex = array_search($default, $providers, true);
+        $choice = $this->choice('Fournisseur', $providers, $defaultIndex === false ? 0 : $defaultIndex);
 
         return is_string($choice) ? $choice : $default;
     }
@@ -158,11 +172,36 @@ final class ConfigureMailCommand extends Command
         return (string) $this->ask($question, $default);
     }
 
-    private function resolveBool(string $option, string $question, bool $default): bool
+    /** Vide explicite (`--username=`) autorisé pour effacer l'identifiant. */
+    private function resolveUsername(string $current): string
+    {
+        if ($this->input->hasParameterOption('--username', true)) {
+            $value = $this->option('username');
+
+            return is_string($value) ? $value : '';
+        }
+
+        if ($this->option('force')) {
+            return $current;
+        }
+
+        return (string) $this->ask('Identifiant SMTP (vide autorisé)', $current);
+    }
+
+    private function resolveBool(string $option, string $question, bool $default): ?bool
     {
         $raw = $this->option($option);
         if (is_string($raw) && $raw !== '') {
-            return in_array(mb_strtolower($raw), ['1', 'true', 'yes', 'oui'], true);
+            $normalized = mb_strtolower($raw);
+            if (in_array($normalized, ['1', 'true', 'yes', 'oui'], true)) {
+                return true;
+            }
+            if (in_array($normalized, ['0', 'false', 'no', 'non'], true)) {
+                return false;
+            }
+            $this->error('Valeur invalide pour --'.$option.' : '.$raw.' (attendu : 1|0|true|false|oui|non).');
+
+            return null;
         }
 
         if ($this->option('force')) {
@@ -176,7 +215,7 @@ final class ConfigureMailCommand extends Command
     {
         // Jamais d'argument CLI : historique / ps / CI logs (R-MSG-04).
         $fromEnv = getenv('MAIL_PASSWORD');
-        if (is_string($fromEnv) && $fromEnv !== '') {
+        if (is_string($fromEnv) && $this->isConcreteSecret($fromEnv)) {
             $this->comment('Mot de passe lu depuis la variable d\'environnement MAIL_PASSWORD.');
 
             return $fromEnv;
@@ -192,5 +231,16 @@ final class ConfigureMailCommand extends Command
         $password = $this->secret('Mot de passe SMTP ('.$hint.')');
 
         return is_string($password) && $password !== '' ? $password : null;
+    }
+
+    /** Ignore les placeholders Laravel/env (null, empty, "null", …). */
+    private function isConcreteSecret(string $value): bool
+    {
+        $trimmed = trim($value);
+        if ($trimmed === '') {
+            return false;
+        }
+
+        return ! in_array(mb_strtolower($trimmed), ['null', 'nil', 'none', 'undefined', 'false'], true);
     }
 }

@@ -62,6 +62,68 @@ it('[SC-MSG-07] refuse un hôte hors liste via kori:mail:configure', function ()
     ])->assertFailed();
 });
 
+it('[SC-MSG-07] accepte l’hôte Docker kori-mailpit', function () {
+    $this->artisan('kori:mail:configure', [
+        '--provider' => 'mailpit',
+        '--host' => 'kori-mailpit',
+        '--port' => '1025',
+        '--encryption' => 'none',
+        '--from-address' => 'no-reply@kori.test',
+        '--from-name' => 'KORI CAISSE',
+        '--enabled' => '1',
+        '--sandbox' => '1',
+        '--force' => true,
+    ])->assertSuccessful();
+
+    expect(app(MailSettings::class)->all()['host'])->toBe('kori-mailpit');
+});
+
+it('[SC-MSG-07] ignore MAIL_PASSWORD=null et refuse un --provider inconnu', function () {
+    putenv('MAIL_PASSWORD=null');
+    $_ENV['MAIL_PASSWORD'] = 'null';
+
+    try {
+        $this->artisan('kori:mail:configure', [
+            '--provider' => 'inconnu',
+            '--host' => 'mailpit',
+            '--port' => '1025',
+            '--encryption' => 'none',
+            '--from-address' => 'no-reply@kori.test',
+            '--from-name' => 'KORI CAISSE',
+            '--force' => true,
+        ])->assertFailed();
+    } finally {
+        putenv('MAIL_PASSWORD');
+        unset($_ENV['MAIL_PASSWORD']);
+    }
+
+    expect(app(MailSettings::class)->all()['password_set'])->toBeFalse();
+});
+
+it('[SC-MSG-07] refuse --enabled invalide et --to invalide', function () {
+    $this->artisan('kori:mail:configure', [
+        '--provider' => 'mailpit',
+        '--host' => 'mailpit',
+        '--port' => '1025',
+        '--encryption' => 'none',
+        '--from-address' => 'no-reply@kori.test',
+        '--from-name' => 'KORI CAISSE',
+        '--enabled' => 'tru',
+        '--force' => true,
+    ])->assertFailed();
+
+    Notification::fake();
+    User::factory()->create(['email' => 'admin-fallback@kori.test', 'is_platform_admin' => true]);
+
+    $this->artisan('kori:mail:test', [
+        '--send' => true,
+        '--to' => 'pas-un-email',
+        '--force' => true,
+    ])->assertFailed();
+
+    Notification::assertNothingSent();
+});
+
 it('[SC-MSG-07] envoie un e-mail de test via kori:mail:test', function () {
     Notification::fake();
     $admin = User::factory()->create([

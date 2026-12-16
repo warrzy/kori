@@ -116,7 +116,7 @@ final class DiagnoseMailCommand extends Command
         if (! $all['password_set'] && ! $settings->isEffectivelySandbox() && $all['username'] !== '') {
             $issues[] = 'Mot de passe SMTP absent alors qu\'un identifiant est défini.';
         }
-        if (! is_string($notify) || ! filter_var($notify, FILTER_VALIDATE_EMAIL)) {
+        if ($settingsReadable && (! is_string($notify) || ! filter_var($notify, FILTER_VALIDATE_EMAIL))) {
             $issues[] = 'leads_notify_email manquant.';
         }
 

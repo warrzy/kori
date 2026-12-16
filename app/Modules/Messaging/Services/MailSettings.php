@@ -21,7 +21,7 @@ final class MailSettings
         'mailersend' => ['label' => 'MailerSend (SMTP)', 'host' => 'smtp.mailersend.net', 'port' => 587, 'encryption' => 'tls'],
         'brevo' => ['label' => 'Brevo (SMTP)', 'host' => 'smtp-relay.brevo.com', 'port' => 587, 'encryption' => 'tls'],
         'ses' => ['label' => 'Amazon SES (SMTP)', 'host' => 'email-smtp.eu-west-1.amazonaws.com', 'port' => 465, 'encryption' => 'smtps'],
-        'mailpit' => ['label' => 'Mailpit (bac à sable)', 'host' => 'mailpit', 'port' => 1025, 'encryption' => 'none'],
+        'mailpit' => ['label' => 'Mailpit (bac à sable)', 'host' => 'kori-mailpit', 'port' => 1025, 'encryption' => 'none'],
     ];
 
     /**

@@ -81,7 +81,7 @@ return [
         // Hors production : forcer le bac à sable sauf dérogation explicite (jamais d'envoi client réel).
         'allow_real_smtp' => (bool) env('MAIL_ALLOW_REAL_SMTP', false),
         // Serveurs SMTP autorisés depuis le Super Admin.
-        'allowed_hosts' => ['smtp.hostinger.com', 'smtp.mailersend.net', 'smtp-relay.brevo.com', 'email-smtp.*.amazonaws.com', 'mailpit', 'localhost', '127.0.0.1'],
+        'allowed_hosts' => ['smtp.hostinger.com', 'smtp.mailersend.net', 'smtp-relay.brevo.com', 'email-smtp.*.amazonaws.com', 'mailpit', 'kori-mailpit', 'localhost', '127.0.0.1'],
     ],
 
     'marketing' => [

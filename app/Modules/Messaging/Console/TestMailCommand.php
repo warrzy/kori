@@ -97,7 +97,13 @@ final class TestMailCommand extends Command
     private function resolveRecipient(): ?string
     {
         $to = $this->option('to');
-        if (is_string($to) && filter_var($to, FILTER_VALIDATE_EMAIL)) {
+        if (is_string($to) && $to !== '') {
+            if (! filter_var($to, FILTER_VALIDATE_EMAIL)) {
+                $this->error('Destinataire invalide : '.$to.' (corrigez --to=).');
+
+                return null;
+            }
+
             return mb_strtolower($to);
         }
 
