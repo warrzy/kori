@@ -3,21 +3,23 @@ name: Déploiement recette
 # Déploie en recette (VPS) chaque commit d'une branche de lot dont la CI est verte,
 # ou manuellement (onglet Actions / gh workflow run). Inactif tant que les secrets
 # ne sont pas configurés dans l'environnement GitHub « recette » :
-#   STAGING_HOST         IP ou nom du VPS (ex. 147.79.118.212)
-#   STAGING_USER         utilisateur SSH (ex. root, ou compte déploiement dédié)
+#   STAGING_HOST         IP ou nom du VPS
+#   STAGING_USER         utilisateur SSH dédié (ex. kori-deploy — voir setup-github-deploy.sh)
 #   STAGING_SSH_KEY      clé privée SSH dédiée (jamais dans le dépôt)
-#   STAGING_KNOWN_HOSTS  sortie de : ssh-keyscan -t ed25519 147.79.118.212
+#   STAGING_KNOWN_HOSTS  sortie de : ssh-keyscan -t ed25519 <hôte>
 # Optionnel :
 #   STAGING_PREPROD_URL  https://preprod.koricaisse.com (smoke HTTPS après deploy)
 #   STAGING_BASIC_USER   user HTTP Basic Auth préprod
 #   STAGING_BASIC_PASS   pass HTTP Basic Auth préprod (secret)
 #
+# Activation propriétaire (UNE FOIS sur le VPS) :
+#   sudo bash /var/www/kori/deploy/setup-github-deploy.sh
+#   → affiche les valeurs à coller dans Settings → Environments → recette
 # Première bascule HTTPS sur le VPS (une fois) : sudo bash deploy/setup-preprod-https.sh
 # Production : ce workflow ne déploie JAMAIS en prod. Merge `main` + prod = validation humaine (LOT 13).
 #
 # Dispatch manuel (après secrets) :
 #   gh workflow run deploy-staging.yml -f ref=lot-01.2 -f verify=true -f setup_preprod_https=false
-#   # tip contenu landing : 7a808ba… (merge #9) — tip docs : d2877d0…
 
 on:
   workflow_run:
@@ -43,6 +45,8 @@ on:
         type: boolean
         default: true
 
+# Un seul déploiement à la fois — les runs suivants attendent (pas d'annulation mid-flight).
+# Complété côté serveur par le flock de deploy/deploy.sh (.deploy.lock).
 concurrency:
   group: deploy-staging
   cancel-in-progress: false
@@ -50,6 +54,7 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-24.04
+    # CI verte uniquement ; secrets uniquement via environment « recette » (pas sur PR non fiables).
     if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     environment: recette
     timeout-minutes: 45
@@ -64,9 +69,10 @@ jobs:
       - name: Accès non configuré
         if: env.HAS_SECRETS != 'true'
         run: |
-          echo '::notice::Secrets STAGING_* incomplets — déploiement ignoré (voir docs/DEPLOIEMENT.md §6).'
+          echo '::notice::Secrets STAGING_* incomplets — déploiement ignoré (voir docs/DEPLOIEMENT.md § Intervention propriétaire unique).'
           echo 'Requis : STAGING_HOST, STAGING_USER, STAGING_SSH_KEY, STAGING_KNOWN_HOSTS (env GitHub « recette »).'
           echo 'Optionnel préprod : STAGING_PREPROD_URL, STAGING_BASIC_USER, STAGING_BASIC_PASS.'
+          echo 'Activation VPS : sudo bash /var/www/kori/deploy/setup-github-deploy.sh'
           if [ '${{ github.event_name }}' = 'workflow_dispatch' ]; then
             echo '::error::Déploiement manuel demandé mais secrets STAGING_* absents.'
             exit 1
@@ -75,13 +81,19 @@ jobs:
       - name: Résumé
         if: env.HAS_SECRETS == 'true'
         run: |
-          echo "Ref à déployer : $REF"
-          echo "Hôte : ${{ secrets.STAGING_HOST }}"
-          echo "Vérification : $VERIFY_ARG"
-          echo "setup-preprod-https : $SETUP_HTTPS"
-          echo "smoke landing : $SMOKE_LANDING"
-          echo "Préprod URL : ${PREPROD_URL:-non configurée}"
-          echo "Rappel : projet docker -p kori uniquement ; pas de reset DB kori ; pas de prod."
+          echo "════════════════════════════════════════"
+          echo " Déploiement recette KORI"
+          echo "════════════════════════════════════════"
+          echo "Ref à déployer     : $REF"
+          echo "Hôte               : ${{ secrets.STAGING_HOST }}"
+          echo "Utilisateur SSH    : ${{ secrets.STAGING_USER }}"
+          echo "Vérification       : $VERIFY_ARG"
+          echo "setup-preprod-https: $SETUP_HTTPS"
+          echo "smoke landing      : $SMOKE_LANDING"
+          echo "Préprod URL        : ${PREPROD_URL:-non configurée}"
+          echo "Chaîne             : backup → deploy SHA → migrations → /up → verify → smokes"
+          echo "Rappel             : docker -p kori uniquement ; pas de reset DB kori ; pas de prod."
+          echo "Anti double-deploy : concurrency deploy-staging + flock .deploy.lock"
 
       - name: Clé SSH
         if: env.HAS_SECRETS == 'true'
@@ -91,8 +103,9 @@ jobs:
           printf '%s\n' "${{ secrets.STAGING_KNOWN_HOSTS }}" > ~/.ssh/known_hosts
           ssh-keygen -y -f ~/.ssh/id_deploy >/dev/null
 
-      - name: Déploiement (sauvegarde, build, migrations, contrôle de santé)
+      - name: Déploiement (sauvegarde, build, migrations, contrôle /up)
         if: env.HAS_SECRETS == 'true'
+        id: deploy
         run: >
           ssh -i ~/.ssh/id_deploy -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes
           "${{ secrets.STAGING_USER }}@${{ secrets.STAGING_HOST }}"
@@ -100,6 +113,7 @@ jobs:
 
       - name: Bascule / refresh préprod HTTPS (idempotent)
         if: env.HAS_SECRETS == 'true' && env.SETUP_HTTPS == 'true'
+        id: https
         run: >
           ssh -i ~/.ssh/id_deploy -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes
           "${{ secrets.STAGING_USER }}@${{ secrets.STAGING_HOST }}"
@@ -112,22 +126,24 @@ jobs:
           "${{ secrets.STAGING_USER }}@${{ secrets.STAGING_HOST }}"
           "cd /var/www/kori && sudo -u kori -H bash -lc 'docker compose -p kori -f docker-compose.staging.yml exec -T kori-app php artisan optimize && docker compose -p kori -f docker-compose.staging.yml exec -T kori-app php artisan view:clear || true'"
 
-      - name: Contrôle après déploiement
+      - name: Contrôle après déploiement (verify-server)
         if: env.HAS_SECRETS == 'true'
+        id: verify
         run: |
           arg="$VERIFY_ARG"; [ "$arg" = full ] && arg=""
           ssh -i ~/.ssh/id_deploy -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes \
             "${{ secrets.STAGING_USER }}@${{ secrets.STAGING_HOST }}" \
             "cd /var/www/kori && sudo -u kori -H bash deploy/verify-server.sh $arg"
 
-      - name: Checkout (smokes HTTPS / landing depuis le runner)
+      - name: Checkout (smokes HTTPS / landing / connexion depuis le runner)
         if: env.HAS_SECRETS == 'true' && env.PREPROD_URL != ''
         uses: actions/checkout@v4
         with:
           ref: ${{ env.REF }}
 
-      - name: Smoke HTTPS préprod (si URL + Basic Auth configurés)
+      - name: Smoke HTTPS préprod (/up, /connexion, Basic Auth, HSTS)
         if: env.HAS_SECRETS == 'true' && env.PREPROD_URL != ''
+        id: smoke_https
         env:
           BASIC_USER: ${{ secrets.STAGING_BASIC_USER }}
           BASIC_PASS: ${{ secrets.STAGING_BASIC_PASS }}
@@ -135,6 +151,7 @@ jobs:
           set -euo pipefail
           if [ -z "${BASIC_USER:-}" ] || [ -z "${BASIC_PASS:-}" ]; then
             echo '::notice::STAGING_BASIC_USER / STAGING_BASIC_PASS absents — smoke HTTPS ignoré.'
+            echo 'SMOKE_HTTPS=skipped' >> "$GITHUB_ENV"
             exit 0
           fi
           export KORI_PREPROD_DOMAIN="${PREPROD_URL#https://}"
@@ -143,9 +160,11 @@ jobs:
           export KORI_PREPROD_BASIC_USER="$BASIC_USER"
           export KORI_PREPROD_BASIC_PASS="$BASIC_PASS"
           bash deploy/smoke-preprod-https.sh
+          echo 'SMOKE_HTTPS=ok' >> "$GITHUB_ENV"
 
       - name: Smoke landing / (Marketing/Site/Home)
         if: env.HAS_SECRETS == 'true' && env.PREPROD_URL != '' && env.SMOKE_LANDING == 'true'
+        id: smoke_landing
         env:
           BASIC_USER: ${{ secrets.STAGING_BASIC_USER }}
           BASIC_PASS: ${{ secrets.STAGING_BASIC_PASS }}
@@ -153,6 +172,7 @@ jobs:
           set -euo pipefail
           if [ -z "${BASIC_USER:-}" ] || [ -z "${BASIC_PASS:-}" ]; then
             echo '::notice::STAGING_BASIC_* absents — smoke landing ignoré.'
+            echo 'SMOKE_LANDING_RESULT=skipped' >> "$GITHUB_ENV"
             exit 0
           fi
           export KORI_PREPROD_DOMAIN="${PREPROD_URL#https://}"
@@ -161,6 +181,30 @@ jobs:
           export KORI_PREPROD_BASIC_USER="$BASIC_USER"
           export KORI_PREPROD_BASIC_PASS="$BASIC_PASS"
           bash deploy/smoke-preprod-landing.sh
+          echo 'SMOKE_LANDING_RESULT=ok' >> "$GITHUB_ENV"
+
+      - name: Rapport de sortie
+        if: always()
+        run: |
+          echo "════════════════════════════════════════"
+          echo " Rapport déploiement recette"
+          echo "════════════════════════════════════════"
+          echo "Événement     : ${{ github.event_name }}"
+          echo "Ref           : ${REF:-n/a}"
+          echo "Secrets       : ${HAS_SECRETS}"
+          echo "Deploy        : ${{ steps.deploy.outcome || 'skipped' }}"
+          echo "HTTPS setup   : ${{ steps.https.outcome || 'skipped' }}"
+          echo "Verify        : ${{ steps.verify.outcome || 'skipped' }}"
+          echo "Smoke HTTPS   : ${SMOKE_HTTPS:-${{ steps.smoke_https.outcome || 'skipped' }}}"
+          echo "Smoke landing : ${SMOKE_LANDING_RESULT:-${{ steps.smoke_landing.outcome || 'skipped' }}}"
+          echo "Basic Auth    : conservé (smokes avec STAGING_BASIC_* si présents)"
+          echo "Production    : NON — validation humaine avant main/prod"
+          if [ '${{ job.status }}' = 'success' ]; then
+            echo "Statut        : OK"
+          else
+            echo "Statut        : ÉCHEC — voir les steps ci-dessus / rollback auto si /up KO"
+          fi
+          echo "════════════════════════════════════════"
 
       - name: Rappel production
         if: always()
