@@ -170,10 +170,16 @@ sudo bash deploy/setup-github-deploy.sh
 Le script :
 
 1. Crée l'utilisateur système **`kori-deploy`** (hors groupe `docker`).
-2. Génère une clé ed25519 dédiée et l'ajoute à `authorized_keys`.
-3. Installe un sudoers restreint : `sudo -u kori` (toutes commandes **en tant que** `kori`)
-   + `setup-preprod-https.sh` en root uniquement.
-4. Affiche `ssh-keyscan` (`STAGING_KNOWN_HOSTS`) et les valeurs à coller dans GitHub.
+2. Génère une clé ed25519 dédiée et l'ajoute à `authorized_keys`
+   (`KORI_ROTATE_DEPLOY_KEY=1` régénère **et révoque** l'ancienne clé).
+3. Installe des wrappers **root-owned** `/usr/local/lib/kori/gha-{deploy,verify}.sh`
+   et un sudoers **restreint** : uniquement ces wrappers en tant que `kori`
+   — **pas** de `NOPASSWD: ALL`, **pas** de sudo root, **pas** d'`env_keep` sensible.
+4. Affiche `ssh-keyscan` (`STAGING_KNOWN_HOSTS`) — **échec = arrêt** (pas de secret factice).
+
+**Trust** : la clé GHA permet deploy/verify du projet `kori` (utilisateur app + docker `-p kori`).
+Elle ne donne **pas** root. `setup-preprod-https.sh` reste une action propriétaire
+(`sudo bash …` en SSH root), jamais via Actions.
 
 Ensuite, dans **GitHub → Settings → Environments → `recette`**, créer les secrets :
 
@@ -190,8 +196,8 @@ Sans les quatre secrets SSH, le workflow **ne déploie pas** (notice + succès n
 Ne jamais coller ces valeurs dans une issue, une PR ou le dépôt.
 
 Déploiement manuel Actions : *Actions → Déploiement recette → Run workflow* avec `ref=lot-01.2`,
-`verify=true`, et éventuellement `setup_preprod_https=true` (relance idempotente de
-`deploy/setup-preprod-https.sh`).
+`verify=true`. L'option `setup_preprod_https` est **refusée** volontairement (pas de sudo root
+via `kori-deploy`) : bascule HTTPS = `sudo bash /var/www/kori/deploy/setup-preprod-https.sh` sur le VPS.
 
 ## 7. Sauvegarde et restauration manuelles
 
