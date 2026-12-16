@@ -1,236 +1,119 @@
 {
-  "version": 1,
-  "updated_at": "2026-12-16T00:12:00Z",
+  "version": 2,
+  "updated_at": "2026-12-16T10:25:00Z",
   "base_branch": "lot-01.2",
-  "tip_observed": "5f220342ae265c0fba682e906260f22d40339525",
-  "tip_milestone_ci_green": "d2877d0f2187473f046c879d5eeb90649cc911b9",
-  "owner_blocker": "Configurer secrets GitHub env « recette » (STAGING_*) + optionnel Basic Auth smoke",
-  "status_enum": [
-    "PENDING",
-    "IN_PROGRESS",
-    "BLOCKED",
-    "DONE",
-    "CANCELLED"
-  ],
+  "tip_observed": "6e39212",
+  "owner_blocker": "Configurer secrets GitHub env « recette » (STAGING_*) via setup-github-deploy.sh",
+  "status_enum": ["PENDING", "IN_PROGRESS", "BLOCKED", "DONE", "CANCELLED"],
   "tasks": [
     {
       "id": "P0-HANDOVER-MEMORY",
       "priority": "P0",
-      "title": "Mémoire persistante mission autonome (HANDOVER + tâches + ETAT)",
+      "title": "Mémoire persistante mission autonome",
       "status": "DONE",
-      "depends_on": [],
-      "acceptance": [
-        "docs/HANDOVER.md reflète l’état réel (SHA, PR, préprod 401, SSH, secrets)",
-        "docs/AUTONOMOUS-TASKS.json à jour avec P0–P3",
-        "docs/ETAT.md cohérent sans pourcentages inventés",
-        "Branche poussée cursor/handover-tasks-4891"
-      ],
-      "notes": "Branche docs dédiée ; ne pas merger sans revue."
+      "related_prs": [17, 20],
+      "notes": "HANDOVER + rapport HTML mergés ; mise à jour tip 6e39212 en cours"
     },
     {
       "id": "P0-OWNER-STAGING-SECRETS",
       "priority": "P0",
-      "title": "Intervention propriétaire : secrets STAGING_* (env GitHub « recette »)",
+      "title": "Intervention propriétaire : secrets STAGING_*",
       "status": "BLOCKED",
-      "depends_on": [],
-      "blocked_by": "Action humaine hors agent — pas de clé SSH agent, secrets absents",
+      "blocked_by": "Action humaine — SSH agent refusé, secrets absents",
       "acceptance": [
-        "STAGING_HOST, STAGING_USER, STAGING_SSH_KEY, STAGING_KNOWN_HOSTS présents dans env recette",
-        "workflow deploy-staging ne log plus « Secrets STAGING_* incomplets »",
-        "Optionnel : STAGING_PREPROD_URL + STAGING_BASIC_USER/PASS pour smoke HTTPS"
-      ],
-      "notes": "Voir docs/DEPLOIEMENT.md §6 et .github/workflows/deploy-staging.yml"
+        "STAGING_HOST/USER/SSH_KEY/KNOWN_HOSTS dans env recette",
+        "deploy-staging exécute réellement SSH"
+      ]
     },
     {
       "id": "P0-LANDING-DEPLOY-PREPROD",
       "priority": "P0",
-      "title": "Déployer tip lot-01.2 (landing `/` SiteController) en préprod",
+      "title": "Déployer tip en préprod (landing /)",
       "status": "BLOCKED",
-      "depends_on": [
-        "P0-OWNER-STAGING-SECRETS"
-      ],
-      "acceptance": [
-        "Deploy du tip lot-01.2 (au moins post-PR #9 / idéalement tip courant) via deploy-staging ou make deploy-staging",
-        "Avec Basic Auth : GET / répond 200 et page marketing (pas redirect login)",
-        "make smoke-preprod-https (ou équivalent workflow) vert"
-      ],
-      "notes": "Code landing déjà dans lot-01.2 ; blocage = accès VPS / secrets uniquement."
+      "depends_on": ["P0-OWNER-STAGING-SECRETS"],
+      "notes": "Code landing dans tip ; blocage secrets uniquement"
     },
     {
-      "id": "P0-CI-TIP-LOT-01-2",
+      "id": "P0-CI-CONSOLIDATION",
       "priority": "P0",
-      "title": "CI tip lot-01.2 verte (4 jobs dont Recette Docker)",
-      "status": "DONE",
-      "depends_on": [],
-      "acceptance": [
-        "Sur jalon d2877d0 : Qualité, Playwright, Tests backend, Recette Docker = success"
-      ],
-      "notes": "Jalon d2877d0 4/4. Tip actuel 5f22034 (merge #12) — CI consolidée post-merge à surveiller."
+      "title": "Consolider CI et merger PR vertes",
+      "status": "IN_PROGRESS",
+      "related_prs": [13, 21],
+      "notes": "#10/#14/#16/#22 mergées ; #13/#21 en CI"
     },
     {
       "id": "P1-DEPLOY-AUTO-WORKFLOW",
       "priority": "P1",
-      "title": "Déploiement auto GitHub Actions opérationnel (plus de no-op)",
+      "title": "Automatisation deploy GHA (PR #13)",
       "status": "IN_PROGRESS",
-      "depends_on": [
-        "P0-OWNER-STAGING-SECRETS"
-      ],
-      "related_prs": [
-        11,
-        13
-      ],
-      "acceptance": [
-        "workflow_dispatch deploy-staging exécute réellement SSH + deploy.sh",
-        "Smoke landing optionnel après deploy si secrets Basic Auth présents",
-        "Pas de force-push ; isolation docker -p kori respectée"
-      ],
-      "notes": "PR #13 ouverte avec setup-github-deploy.sh ; bloque encore sur secrets."
+      "related_prs": [13],
+      "depends_on": ["P0-OWNER-STAGING-SECRETS"],
+      "notes": "Code prêt (setup-github-deploy.sh) ; CI + secrets restants"
     },
     {
-      "id": "P1-CMS-SUPER-ADMIN-PR10",
+      "id": "P1-CMS-SUPER-ADMIN",
       "priority": "P1",
-      "title": "Finaliser / merger PR #10 Super Admin CMS (LOT 01.5)",
-      "status": "IN_PROGRESS",
-      "depends_on": [],
-      "related_prs": [
-        10
-      ],
-      "acceptance": [
-        "CI 4/4 verte sur head PR #10",
-        "Bootstrap kori:platform-admin sécurisé (pas de mdp en argv)",
-        "CMS /super-admin/site/* testé (Pest + smoke e2e)",
-        "Merge dans lot-01.2 après validation produit/digitouch si requis"
-      ],
-      "notes": "À 71c2d6b : LOOP1/2/3 + Recette Docker success. Head actuel f00bb9d — CI en cours."
-    },
-    {
-      "id": "P1-SMTP-RECETTE",
-      "priority": "P1",
-      "title": "SMTP recette : Mailpit + UI Super Admin emails vérifiés",
-      "status": "PENDING",
-      "depends_on": [
-        "P0-LANDING-DEPLOY-PREPROD"
-      ],
-      "acceptance": [
-        "Conteneur kori-mailpit up en recette Docker / VPS",
-        "Test connexion / test envoi depuis /super-admin/emails en sandbox",
-        "Aucun secret SMTP en clair dans le dépôt"
-      ],
-      "notes": "Architecture déjà documentée docs/SMTP.md ; validation runtime post-deploy."
-    },
-    {
-      "id": "P2-LOT02-MOUVEMENTS",
-      "priority": "P2",
-      "title": "LOT 02 — mouvements, brouillard, CashBalanceProvider (PR #12)",
+      "title": "Super Admin CMS LOT 01.5",
       "status": "DONE",
-      "depends_on": [],
-      "related_prs": [
-        12
-      ],
-      "acceptance": [
-        "Règles R-MOV-* + scénarios SC-02-* verts",
-        "CI LOOP 1/2/3 + Recette Docker verts",
-        "Échec Prettier corrigé et non régressé",
-        "Validation produit avant merge si règle « un lot à la fois » l’exige"
-      ],
-      "notes": "Autorisé en parallèle selon brief PR ; ne pas merger main/prod. Mergé PR #12 → 5f22034."
+      "related_prs": [10]
     },
     {
-      "id": "P2-VERIFY-LOOPS-LOCAL",
-      "priority": "P2",
-      "title": "Boucles locales make verify-fast / verify-feature / verify stables",
-      "status": "PENDING",
-      "depends_on": [],
-      "acceptance": [
-        "make verify-fast vert sur fichiers dirty",
-        "make verify-feature vert (Pest Feature + Playwright)",
-        "make verify vert avant livraison de lot"
-      ],
-      "notes": "Complète la CI ; utile avant deploy-staging."
+      "id": "P1-SMTP-MESSAGING",
+      "priority": "P1",
+      "title": "SMTP sandbox LOT 01.6",
+      "status": "DONE",
+      "related_prs": [16]
     },
     {
-      "id": "P2-VERIFY-MARKETING-UI",
+      "id": "P1-LOT02",
+      "priority": "P1",
+      "title": "LOT 02 mouvements",
+      "status": "DONE",
+      "related_prs": [12]
+    },
+    {
+      "id": "P1-LOT03",
+      "priority": "P1",
+      "title": "LOT 03 clôtures",
+      "status": "DONE",
+      "related_prs": [14]
+    },
+    {
+      "id": "P1-LOT04-EXPENSES",
+      "priority": "P1",
+      "title": "Workflow dépenses + GED (PR #22)",
+      "status": "DONE",
+      "related_prs": [22],
+      "notes": "Module Expenses ; maps docs LOT 05 partiel"
+    },
+    {
+      "id": "P1-LOT02-BUGBOT",
+      "priority": "P1",
+      "title": "Correctifs Bugbot LOT 02 (PR #21)",
+      "status": "IN_PROGRESS",
+      "related_prs": [21]
+    },
+    {
+      "id": "P2-LOT04-SALES",
       "priority": "P2",
-      "title": "LOOP 9 UI + LOOP 10 marketing verts sur tip déployable",
+      "title": "LOT 04 officiel — ventes / facturation",
       "status": "PENDING",
-      "depends_on": [
-        "P0-CI-TIP-LOT-01-2"
-      ],
-      "acceptance": [
-        "make verify-ui vert",
-        "make verify-marketing vert",
-        "Aucune erreur console e2e marketing (consoleGuard)"
-      ],
-      "notes": "Scripts déjà dans Makefile."
+      "depends_on": ["P1-LOT04-EXPENSES"],
+      "notes": "Prochain lot métier docs/LOTS.md"
+    },
+    {
+      "id": "P2-LOT07-MOBILE-MONEY",
+      "priority": "P2",
+      "title": "LOT 07 Mobile Money adapters",
+      "status": "PENDING",
+      "depends_on": ["P1-LOT02"]
     },
     {
       "id": "P3-HOSTINGER-MCP-VPS",
       "priority": "P3",
-      "title": "Stabiliser Hostinger MCP VPS (list VM sans timeout)",
+      "title": "Stabiliser Hostinger MCP VPS",
       "status": "BLOCKED",
-      "depends_on": [],
-      "blocked_by": "Auth/plugin MCP partiel — timeouts répétés list VM",
-      "acceptance": [
-        "vps_* list/read répond sans timeout depuis l’agent",
-        "Ops VPS documentées sans SSH secret dans le chat"
-      ],
-      "notes": "Contournement actuel : SSH propriétaire + secrets GHA, pas MCP."
-    },
-    {
-      "id": "P3-LOT03-PLUS",
-      "priority": "P3",
-      "title": "Lots 03+ (référentiels, ventes, …) — hors scope jusqu’à validation",
-      "status": "PENDING",
-      "depends_on": [
-        "P2-LOT02-MOUVEMENTS"
-      ],
-      "acceptance": [
-        "Validation produit explicite avant démarrage lot N+1",
-        "docs/LOTS.md + ETAT.md mis à jour"
-      ],
-      "notes": "Ne pas démarrer sans go produit (CLAUDE.md §2)."
-    },
-    {
-      "id": "P3-RECETTE-FINALE-CHECKLIST",
-      "priority": "P3",
-      "title": "Checklist recette finale avant validation lot",
-      "status": "PENDING",
-      "depends_on": [
-        "P0-LANDING-DEPLOY-PREPROD",
-        "P2-VERIFY-LOOPS-LOCAL"
-      ],
-      "acceptance": [
-        "docs/RECETTE-FINALE.md suivi point par point",
-        "make verify-server vert sur VPS avec preuve (log CI ou sortie)",
-        "docs/ETAT.md mis à jour"
-      ],
-      "notes": "Pas de déclaration « validé » sans preuve d’exécution."
-    },
-    {
-      "id": "P1-LOT02-MERGED",
-      "priority": "P1",
-      "title": "LOT 02 mouvements mergé dans lot-01.2",
-      "status": "DONE",
-      "depends_on": [],
-      "related_prs": [
-        12
-      ],
-      "acceptance": [
-        "PR #12 mergée",
-        "CI LOOP1/2/3+Recette verts avant merge"
-      ],
-      "notes": "Merge commit 5f22034"
-    },
-    {
-      "id": "P0-LANDING-PROOF-BASIC-AUTH",
-      "priority": "P0",
-      "title": "Preuve visuelle préprod (Basic Auth 401)",
-      "status": "DONE",
-      "depends_on": [],
-      "acceptance": [
-        "Captures 401 + Basic Auth realm Préprod KORI CAISSE"
-      ],
-      "notes": "Artifacts /opt/cursor/artifacts/preprod-proof/ — landing réelle derrière Basic Auth non vérifiable sans STAGING_BASIC_*"
+      "blocked_by": "Timeouts list VM"
     }
   ]
 }
