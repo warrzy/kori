@@ -207,7 +207,8 @@ it('[SC-01-12] intègre les flux des modules au solde théorique (R-SES-04)', fu
 
     $this->get("/sessions/{$session->uuid}/cloture")->assertInertia(fn (Assert $page) => $page
         ->where('expected.amount', 25_000)
-        ->has('breakdown', 3)); // ouverture + mouvements (LOT 02) + provider de test
+        // ouverture + entrées/sorties mouvements (LOT 03) + provider de test
+        ->has('breakdown', 4));
 
     $this->post("/sessions/{$session->uuid}/cloture", ['amount' => 25_000])->assertSessionHasNoErrors();
     expect($session->refresh()->closing_difference)->toBe(0);

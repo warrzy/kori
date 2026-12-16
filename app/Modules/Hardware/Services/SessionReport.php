@@ -6,17 +6,21 @@ namespace App\Modules\Hardware\Services;
 
 use App\Modules\Cash\Models\CashSession;
 use App\Modules\Cash\Services\CashBalanceCalculator;
+use App\Modules\Cash\Services\ClosureSummary;
 use App\Modules\Core\Support\Money;
 use App\Modules\Hardware\Data\Ticket;
 use App\Modules\Tenancy\Models\Company;
 
 /**
  * Rapport X (intermédiaire, session ouverte) et rapport Z (clôture) d'une session de caisse.
- * Les ventes et moyens de paiement s'y ajouteront aux LOT 02 et 04 via CashBalanceProvider.
+ * Enrichi LOT 03 : entrées/sorties, rapprochement moyens, report du fonds (R-CLO-01…05, R-POS-08).
  */
 final readonly class SessionReport
 {
-    public function __construct(private CashBalanceCalculator $calculator) {}
+    public function __construct(
+        private CashBalanceCalculator $calculator,
+        private ClosureSummary $summary,
+    ) {}
 
     public function ticket(CashSession $s, Company $company, string $type): Ticket
     {
@@ -24,6 +28,7 @@ final readonly class SessionReport
         $tz = $company->timezone;
         $m = fn (?int $amount): string => Money::of((int) $amount, $s->currency)->format();
         $isZ = $type === 'z';
+        $closure = $this->summary->for($s);
 
         $header = array_values(array_filter([$company->name, $company->address, $company->rccm !== null ? 'RCCM '.$company->rccm : null, $company->tax_id !== null ? 'NIF '.$company->tax_id : null]));
 
@@ -33,12 +38,16 @@ final readonly class SessionReport
             ['Session', $s->reference()],
             ['Ouverture', $s->opened_at->timezone($tz)->format('d/m/Y H:i')],
             ['Ouvert par', $s->opener->name],
-            ['Fonds d\'ouverture', $m($s->opening_amount)],
+            ['Solde initial', $m($s->opening_amount)],
+            ['Entrées espèces', $closure['cash_inflows']->format()],
+            ['Sorties espèces', $closure['cash_outflows']->format()],
         ];
-        foreach ($this->calculator->breakdown($s) as $line) {
-            if ($line['key'] !== 'opening') {
-                $lines[] = [$line['label'], $line['amount']->format()];
-            }
+
+        foreach ($closure['payment_methods'] as $row) {
+            $lines[] = [
+                'Rapp. '.$row['label'],
+                'E '.$row['inflows']->format().' / S '.$row['outflows']->format(),
+            ];
         }
 
         $totals = [];
@@ -49,12 +58,16 @@ final readonly class SessionReport
                 ['Solde théorique', $m($s->closing_expected_amount)],
                 ['Montant compté', $m($s->closing_counted_amount)],
                 ['Écart', $m($s->closing_difference)],
+                ['Report du fonds', $m($s->closing_counted_amount)],
             ];
             if ($s->validated_at !== null) {
                 $totals[] = ['Validé par', $s->validator->name ?? '—'];
             }
         } else {
-            $totals = [['Solde théorique', $this->calculator->expected($s)->format()]];
+            $totals = [
+                ['Solde théorique', $this->calculator->expected($s)->format()],
+                ['Report prévisionnel', $closure['float_carry']?->format() ?? '—'],
+            ];
         }
 
         return new Ticket(
