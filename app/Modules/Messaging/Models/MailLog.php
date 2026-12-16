@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Modules\Messaging\Models;
 
 use App\Modules\Core\Tenancy\HasUuid;
+use Database\Factories\MailLogFactory;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
@@ -35,7 +37,15 @@ use Illuminate\Support\Carbon;
  */
 class MailLog extends Model
 {
+    /** @use HasFactory<MailLogFactory> */
+    use HasFactory;
+
     use HasUuid;
+
+    protected static function newFactory(): MailLogFactory
+    {
+        return MailLogFactory::new();
+    }
 
     public const string STATUS_QUEUED = 'queued';
 

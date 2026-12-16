@@ -38,8 +38,12 @@ final class EmailController extends Controller
             $logs->where('status', $filters['status']);
         }
 
+        $settings = $this->settings->all(); // password_set uniquement, jamais le mot de passe
+        $sandboxForced = ! app()->isProduction() && ! (bool) config('kori.mail.allow_real_smtp');
+
         return Inertia::render('Platform/Emails', [
-            'settings' => $this->settings->all(), // password_set uniquement, jamais le mot de passe
+            'settings' => $settings,
+            'sandboxForced' => $sandboxForced,
             'providers' => collect(MailSettings::PROVIDERS)->map(fn (array $p, string $k) => ['value' => $k, ...$p])->values()->all(),
             'allowedHosts' => config('kori.mail.allowed_hosts'),
             'logs' => $logs->paginate(25)->withQueryString()->through(fn (MailLog $l) => $l->toPresentation()),

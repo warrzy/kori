@@ -418,6 +418,78 @@
         "Confirmer"
       ],
       "attendu": "Intention soumise sans paiement ; offre lue depuis les plans publics Super Admin."
+    },
+    {
+      "id": "SC-MSG-01",
+      "lot": "01.6",
+      "titre": "Configuration SMTP Super Admin sans fuite de secret",
+      "acteur": "Super Admin",
+      "regles": ["R-MSG-04", "R-PLA-01"],
+      "etapes": [
+        "Ouvrir /super-admin/emails",
+        "Enregistrer hôte autorisé et mot de passe",
+        "Recharger la page"
+      ],
+      "attendu": "Réglages enregistrés ; mot de passe chiffré jamais renvoyé au frontend ; hôte hors liste refusé."
+    },
+    {
+      "id": "SC-MSG-02",
+      "lot": "01.6",
+      "titre": "Bac à sable forcé hors production",
+      "acteur": "Système",
+      "regles": ["R-MSG-03"],
+      "etapes": [
+        "Désactiver sandbox en base hors production",
+        "Appliquer MailConfigurator"
+      ],
+      "attendu": "Aucun mailer smtp réel ; Mailpit ou journal uniquement (sauf MAIL_ALLOW_REAL_SMTP)."
+    },
+    {
+      "id": "SC-MSG-03",
+      "lot": "01.6",
+      "titre": "Envoi test et historique sans contenu sensible",
+      "acteur": "Super Admin",
+      "regles": ["R-MSG-01", "R-MSG-02"],
+      "etapes": [
+        "Déclencher test d'envoi",
+        "Consulter mail_logs"
+      ],
+      "attendu": "Notification en file ; journal type/destinataire/statut ; dédoublonnage ; aucun jeton ni mot de passe."
+    },
+    {
+      "id": "SC-MSG-04",
+      "lot": "01.6",
+      "titre": "Isolation historique messagerie par entreprise",
+      "acteur": "Propriétaire / Super Admin",
+      "regles": ["R-MSG-06"],
+      "etapes": [
+        "Créer logs pour deux entreprises",
+        "Ouvrir /messagerie en tant que propriétaire A",
+        "Ouvrir /super-admin/emails"
+      ],
+      "attendu": "A ne voit que ses logs ; Super Admin voit le global ; caissier sans audit.view refusé."
+    },
+    {
+      "id": "SC-MSG-05",
+      "lot": "01.6",
+      "titre": "Gabarits HTML FR responsives critiques",
+      "acteur": "Système",
+      "regles": ["R-MSG-01", "R-GEN-01"],
+      "etapes": [
+        "Rendre bienvenue, vérif e-mail, reset mdp, invitation"
+      ],
+      "attendu": "HTML FR, marque KORI CAISSE, largeur 600 px, émeraude ; jetons absents de MailLog."
+    },
+    {
+      "id": "SC-MSG-06",
+      "lot": "01.6",
+      "titre": "File d'attente et retries limités",
+      "acteur": "Système",
+      "regles": ["R-MSG-01"],
+      "etapes": [
+        "Inspecter KoriNotification"
+      ],
+      "attendu": "ShouldQueue, tries=3, backoff [30, 120]."
     }
   ]
 }
