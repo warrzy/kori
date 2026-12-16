@@ -35,7 +35,8 @@
             <meta name="twitter:card" content="summary">
             <meta name="twitter:title" content="{{ $documentSeo['title'] ?? 'KORI CAISSE' }}">
             @if (! empty($documentSeo['json_ld']))
-                <script type="application/ld+json">{!! json_encode($documentSeo['json_ld'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
+                {{-- JSON_HEX_TAG évite une sortie de </script> depuis une description CMS --}}
+                <script type="application/ld+json">{!! json_encode($documentSeo['json_ld'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS) !!}</script>
             @endif
         @endisset
         <link rel="icon" href="/favicon.svg" type="image/svg+xml">

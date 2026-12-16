@@ -78,6 +78,25 @@ it('sert les meta SEO dans le HTML initial (sans SSR)', function () {
         ->not->toContain('"price": "0"');
 });
 
+it('échappe les balises dans le JSON-LD HTML initial', function () {
+    SitePage::query()->create([
+        'slug' => 'home',
+        'title' => 'Accueil',
+        'status' => PageStatus::Published,
+        'seo_title' => 'Titre SEO',
+        'seo_description' => 'Texte </script><script>alert(1)</script> fin',
+        'body' => ['hero_title' => 'OK'],
+        'published_at' => now(),
+    ]);
+
+    $html = $this->get('/')->assertOk()->getContent();
+
+    expect($html)
+        ->toContain('application/ld+json')
+        ->toContain('\\u003C/script\\u003E')
+        ->not->toContain('</script><script>alert(1)</script>');
+});
+
 it('n’affiche que les FAQ publiées', function () {
     FaqItem::query()->create([
         'question' => 'Question publique test',
