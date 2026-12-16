@@ -1,62 +1,57 @@
 # État d'avancement KORI
 
-_Mis à jour le 15/12/2026 (LOT 01.4 mergé dans lot-01.2 ; deploy préprod KO agent)._
+_Mis à jour le 16/12/2026 (LOT 02 — restack sur tip après merge PR #11)._
 
 | Élément | Valeur |
 |---|---|
-| Lot | **LOT 01.4** — site commercial **mergé** dans `lot-01.2` |
-| Tip `lot-01.2` | **`7a808ba`** (merge PR #9) |
-| SHA CI 8/8 pré-merge | `8258869` / correctif Recette `eeb70dc` |
-| Déploiement préprod | **Non exécuté** depuis l’agent (SSH + secrets `STAGING_*` absents) |
-| Lot suivant | LOT 02 — **interdit** sans validation produit |
+| Lot en cours | **LOT 02** — mouvements de caisse et brouillard (`lot-02-mouvements`, PR #12) |
+| Tip `lot-01.2` | **`4eb0393`** (merge PR #11 smoke préprod) |
+| Socle | LOT 01.2 + UI émeraude + site commercial (PR #9) |
 | Production / `main` | **Non** — pas de merge `main`, pas de prod |
-| Marque UI | **KORI CAISSE** · design émeraude conservé |
+| Marque UI | **KORI CAISSE** · design émeraude |
 
 ## Base / merge
 
-- PR [#8](https://github.com/warrzy/kori/pull/8) mergée → `c7f9ac6`.
-- PR [#9](https://github.com/warrzy/kori/pull/9) mergée (digitouch) → tip **`7a808ba`**.
-- Deploy VPS à faire hors agent : `make deploy-staging REF=7a808ba08a4db18a9ff1feb39e1bfe5080210886`.
+- PR [#9](https://github.com/warrzy/kori/pull/9) mergée → tip `7a808ba` (landing).
+- PR [#11](https://github.com/warrzy/kori/pull/11) mergée → tip **`4eb0393`** (smoke landing préprod).
+- PR [#10](https://github.com/warrzy/kori/pull/10) Super Admin CMS : **ouverte** (restack LOT 02 sans l’attendre).
+- PR [#12](https://github.com/warrzy/kori/pull/12) LOT 02 : restack + fix Prettier LOOP 1.
 
-## LOT 01.4 — périmètre livré
+## LOT 02 — périmètre
 
 | Domaine | État |
 |---|---|
-| Landing `/` + pages marketing FR | Présent (module `Marketing`) |
-| CMS `/super-admin/site/*` | Pages, FAQ, SEO, médias, leads |
-| Souscription 9 étapes sans paiement | `/souscription` |
-| Formulaires contact / démo / devis / partenariat | Leads + notif sandbox |
-| SEO robots noindex + sitemap | `/robots.txt`, `/sitemap.xml` |
-| Tarifs depuis plans Super Admin | R-ABO-08 « Tarif à définir » ; seed n'écrase pas |
-| `kori:platform-admin` | CLI uniquement — tests anti auto-élévation |
-| LOOP 10 / `make verify-marketing` | Script + CI structurelle + Pest Marketing |
-| Auth `/connexion` `/inscription` | Conservée |
+| Encaissements / décaissements | Module `CashMovements` |
+| Journal + brouillard journalier | `/mouvements`, `/brouillard` |
+| Catégories / tiers / justificatifs | `/categories-mouvements`, `/tiers` |
+| `CashBalanceProvider` espèces | `MovementsCashBalanceProvider` |
+| Séparation espèces / MoMo / banque | R-MOV-03 |
+| Contre-passation | R-MOV-05 |
+| Transferts entre caisses | R-MOV-11 |
+| Bons PDF 58/80 mm | `/mouvements/{uuid}/bon.pdf` |
+| Isolation `company_id` | Tests Feature + Isolation |
+| Scénarios SC-02-01…04 (A/B/C/D) | `contracts/scenarios.json` + tests |
 
-## LOT 01.2 / 01.3 — rappel
+## LOT 01.4 — rappel
 
-Voir historique : Super Admin, Billing, API, Messaging, PWA, POS simulateurs, intégrations,
-design émeraude, préprod HTTPS `preprod.koricaisse.com`.
+Site commercial mergé dans `lot-01.2` via PR #9 (`7a808ba`).
 
 ## Boucles
 
 | # | Loop | État |
 |---|---|---|
-| 1–3 | Makefile / CI | **8/8 vert** pré-merge (`8258869`) |
-| 9 | UI/UX | Conservé (`verify-ui`) |
-| 10 | Marketing | `verify-marketing` dans `lot-01.2` |
+| 1–3 | Makefile / CI | Fix Prettier LOOP 1 sur #12 ; re-CI après restack |
+| 9 | UI/UX | Conservé |
+| 10 | Marketing | Conservé |
 
 ## Blocages
 
-1. SSH agent cloud : `Permission denied` vers `root@147.79.118.212` — pas de deploy.
-2. Secrets GitHub `STAGING_*` (env `recette`) absents — workflow deploy = no-op.
-3. Préprod HTTPS : Basic Auth 401 sans pass VPS (`/root/.kori-preprod-basic-auth`).
-
-## CI Recette Docker (corrigé, historique)
-
-- Échec @ `8a56bed` : `toomanyrequests` ; correctif `eeb70dc` (ECR + retries + concurrency SHA).
+1. SSH agent cloud : Permission denied vers le VPS — pas de deploy depuis l'agent.
+2. Secrets GitHub `STAGING_*` (env `recette`) absents — workflow deploy = no-op hors secrets.
+3. Recette VPS LOT 02 : à exécuter après CI verte (`make deploy-staging` / `make verify-server`).
 
 ## Dette / vigilance
 
 - Tarifs offres non fixés (R-ABO-08) — volontaire.
-- Pages légales seedées en **brouillon** — publication après validation métier.
-- Pas de merge auto, pas de prod, pas de LOT 02.
+- Pages légales seedées en **brouillon**.
+- Pas de merge `main` / pas de prod.

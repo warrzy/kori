@@ -45,11 +45,18 @@ enum Role: string
                 Permission::SessionsOperate,
                 Permission::SessionsOperateAll,
                 Permission::SessionsValidate,
+                Permission::MovementsView,
+                Permission::MovementsOperate,
+                Permission::MovementsOperateAll,
+                Permission::MovementsManage,
+                Permission::MovementsReverse,
             ],
             self::Cashier => [
                 Permission::RegistersView,
                 Permission::SessionsOperate,
                 Permission::TicketReprint,
+                Permission::MovementsView,
+                Permission::MovementsOperate,
             ],
             self::Accountant => [
                 Permission::RegistersView,
@@ -57,6 +64,7 @@ enum Role: string
                 Permission::SessionsValidate,
                 Permission::AuditView,
                 Permission::ReportsExport,
+                Permission::MovementsView,
             ],
         };
     }

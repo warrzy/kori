@@ -4,6 +4,7 @@ declare(strict_types=1);
 use App\Modules\Audit\Providers\AuditServiceProvider;
 use App\Modules\Billing\Providers\BillingServiceProvider;
 use App\Modules\Cash\Providers\CashServiceProvider;
+use App\Modules\CashMovements\Providers\CashMovementsServiceProvider;
 use App\Modules\Core\Providers\CoreServiceProvider;
 use App\Modules\Dashboard\Providers\DashboardServiceProvider;
 use App\Modules\Hardware\Providers\HardwareServiceProvider;
@@ -31,6 +32,7 @@ return [
         'identity' => ['provider' => IdentityServiceProvider::class, 'lot' => '01', 'enabled' => true, 'routes' => false],
         'tenancy' => ['provider' => TenancyServiceProvider::class, 'lot' => '01', 'enabled' => true, 'routes' => true],
         'cash' => ['provider' => CashServiceProvider::class, 'lot' => '01', 'enabled' => true, 'routes' => true],
+        'cash_movements' => ['provider' => CashMovementsServiceProvider::class, 'lot' => '02', 'enabled' => true, 'routes' => true],
         'dashboard' => ['provider' => DashboardServiceProvider::class, 'lot' => '01', 'enabled' => true, 'routes' => true],
         'audit' => ['provider' => AuditServiceProvider::class, 'lot' => '01', 'enabled' => true, 'routes' => true],
         'messaging' => ['provider' => MessagingServiceProvider::class, 'lot' => '01.2', 'enabled' => true, 'routes' => false],
@@ -40,7 +42,7 @@ return [
         'integrations' => ['provider' => IntegrationsServiceProvider::class, 'lot' => '01.2', 'enabled' => true, 'routes' => true],
         // Super Admin : routes propres (/super-admin, hors groupe « company »), chargées par son provider.
         'platform' => ['provider' => PlatformServiceProvider::class, 'lot' => '01.2', 'enabled' => true, 'routes' => false],
-        // 'cash_movements' => LOT 02, 'sales' => LOT 04, 'mobile_money' => LOT 07, 'accounting' => LOT 09, 'sync' => LOT 11
+        // 'sales' => LOT 04, 'mobile_money' => LOT 07, 'accounting' => LOT 09, 'sync' => LOT 11
     ],
 
     // Mot de passe des comptes de démonstration (généré aléatoirement en recette).

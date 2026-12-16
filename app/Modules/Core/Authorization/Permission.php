@@ -15,6 +15,11 @@ enum Permission: string
     case SessionsOperate = 'sessions.operate';
     case SessionsOperateAll = 'sessions.operate_all';
     case SessionsValidate = 'sessions.validate';
+    case MovementsView = 'movements.view';
+    case MovementsOperate = 'movements.operate';
+    case MovementsOperateAll = 'movements.operate_all';
+    case MovementsManage = 'movements.manage';
+    case MovementsReverse = 'movements.reverse';
     case AuditView = 'audit.view';
     case ReportsExport = 'reports.export';
     case TerminalsManage = 'terminals.manage';
