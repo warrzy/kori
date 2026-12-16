@@ -1,8 +1,8 @@
 name: Déploiement recette
 
 # Déploie en recette (VPS) chaque commit d'une branche de lot dont la CI est verte,
-# ou manuellement (onglet Actions). Inactif tant que les secrets ne sont pas configurés
-# dans l'environnement GitHub « recette » :
+# ou manuellement (onglet Actions / gh workflow run). Inactif tant que les secrets
+# ne sont pas configurés dans l'environnement GitHub « recette » :
 #   STAGING_HOST         IP ou nom du VPS (ex. 147.79.118.212)
 #   STAGING_USER         utilisateur SSH (ex. root, ou compte déploiement dédié)
 #   STAGING_SSH_KEY      clé privée SSH dédiée (jamais dans le dépôt)
@@ -14,6 +14,10 @@ name: Déploiement recette
 #
 # Première bascule HTTPS sur le VPS (une fois) : sudo bash deploy/setup-preprod-https.sh
 # Production : ce workflow ne déploie JAMAIS en prod. Merge `main` + prod = validation humaine (LOT 13).
+#
+# Dispatch manuel (après secrets) :
+#   gh workflow run deploy-staging.yml -f ref=lot-01.2 -f verify=true -f setup_preprod_https=false
+#   # tip contenu landing : 7a808ba… (merge #9) — tip docs : d2877d0…
 
 on:
   workflow_run:
@@ -23,7 +27,7 @@ on:
   workflow_dispatch:
     inputs:
       ref:
-        description: Branche ou SHA à déployer (ex. lot-01.2)
+        description: Branche ou SHA à déployer (ex. lot-01.2 ou 7a808ba…)
         required: true
         default: lot-01.2
       verify:
@@ -34,6 +38,10 @@ on:
         description: Relancer setup-preprod-https.sh sur le VPS (idempotent, root)
         type: boolean
         default: false
+      smoke_landing:
+        description: Smoke landing / (Basic Auth + Marketing/Site/Home) après deploy
+        type: boolean
+        default: true
 
 concurrency:
   group: deploy-staging
@@ -50,6 +58,7 @@ jobs:
       REF: ${{ github.event.inputs.ref || github.event.workflow_run.head_sha }}
       VERIFY_ARG: ${{ (github.event_name == 'workflow_dispatch' && github.event.inputs.verify == 'true') && 'full' || (github.event_name != 'workflow_dispatch' && 'full') || '--quick' }}
       SETUP_HTTPS: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.setup_preprod_https == 'true' }}
+      SMOKE_LANDING: ${{ github.event_name != 'workflow_dispatch' || github.event.inputs.smoke_landing == 'true' }}
       PREPROD_URL: ${{ secrets.STAGING_PREPROD_URL }}
     steps:
       - name: Accès non configuré
@@ -70,6 +79,7 @@ jobs:
           echo "Hôte : ${{ secrets.STAGING_HOST }}"
           echo "Vérification : $VERIFY_ARG"
           echo "setup-preprod-https : $SETUP_HTTPS"
+          echo "smoke landing : $SMOKE_LANDING"
           echo "Préprod URL : ${PREPROD_URL:-non configurée}"
           echo "Rappel : projet docker -p kori uniquement ; pas de reset DB kori ; pas de prod."
 
@@ -95,6 +105,13 @@ jobs:
           "${{ secrets.STAGING_USER }}@${{ secrets.STAGING_HOST }}"
           "cd /var/www/kori && sudo bash deploy/setup-preprod-https.sh"
 
+      - name: Cache applicatif post-deploy
+        if: env.HAS_SECRETS == 'true'
+        run: >
+          ssh -i ~/.ssh/id_deploy -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes
+          "${{ secrets.STAGING_USER }}@${{ secrets.STAGING_HOST }}"
+          "cd /var/www/kori && sudo -u kori -H bash -lc 'docker compose -p kori -f docker-compose.staging.yml exec -T kori-app php artisan optimize && docker compose -p kori -f docker-compose.staging.yml exec -T kori-app php artisan view:clear || true'"
+
       - name: Contrôle après déploiement
         if: env.HAS_SECRETS == 'true'
         run: |
@@ -102,6 +119,12 @@ jobs:
           ssh -i ~/.ssh/id_deploy -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes \
             "${{ secrets.STAGING_USER }}@${{ secrets.STAGING_HOST }}" \
             "cd /var/www/kori && sudo -u kori -H bash deploy/verify-server.sh $arg"
+
+      - name: Checkout (smokes HTTPS / landing depuis le runner)
+        if: env.HAS_SECRETS == 'true' && env.PREPROD_URL != ''
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.REF }}
 
       - name: Smoke HTTPS préprod (si URL + Basic Auth configurés)
         if: env.HAS_SECRETS == 'true' && env.PREPROD_URL != ''
@@ -114,13 +137,30 @@ jobs:
             echo '::notice::STAGING_BASIC_USER / STAGING_BASIC_PASS absents — smoke HTTPS ignoré.'
             exit 0
           fi
-          base="${PREPROD_URL%/}"
-          echo "Smoke $base/up et $base/connexion"
-          curl -fsS -o /dev/null -u "$BASIC_USER:$BASIC_PASS" "$base/up"
-          curl -fsS -u "$BASIC_USER:$BASIC_PASS" "$base/connexion" | grep -q 'data-page'
-          code="$(curl -s -o /dev/null -w '%{http_code}' "$base/connexion")"
-          [ "$code" = 401 ]
-          echo "Smoke HTTPS OK"
+          export KORI_PREPROD_DOMAIN="${PREPROD_URL#https://}"
+          export KORI_PREPROD_DOMAIN="${KORI_PREPROD_DOMAIN#http://}"
+          export KORI_PREPROD_DOMAIN="${KORI_PREPROD_DOMAIN%%/*}"
+          export KORI_PREPROD_BASIC_USER="$BASIC_USER"
+          export KORI_PREPROD_BASIC_PASS="$BASIC_PASS"
+          bash deploy/smoke-preprod-https.sh
+
+      - name: Smoke landing / (Marketing/Site/Home)
+        if: env.HAS_SECRETS == 'true' && env.PREPROD_URL != '' && env.SMOKE_LANDING == 'true'
+        env:
+          BASIC_USER: ${{ secrets.STAGING_BASIC_USER }}
+          BASIC_PASS: ${{ secrets.STAGING_BASIC_PASS }}
+        run: |
+          set -euo pipefail
+          if [ -z "${BASIC_USER:-}" ] || [ -z "${BASIC_PASS:-}" ]; then
+            echo '::notice::STAGING_BASIC_* absents — smoke landing ignoré.'
+            exit 0
+          fi
+          export KORI_PREPROD_DOMAIN="${PREPROD_URL#https://}"
+          export KORI_PREPROD_DOMAIN="${KORI_PREPROD_DOMAIN#http://}"
+          export KORI_PREPROD_DOMAIN="${KORI_PREPROD_DOMAIN%%/*}"
+          export KORI_PREPROD_BASIC_USER="$BASIC_USER"
+          export KORI_PREPROD_BASIC_PASS="$BASIC_PASS"
+          bash deploy/smoke-preprod-landing.sh
 
       - name: Rappel production
         if: always()

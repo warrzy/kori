@@ -118,6 +118,8 @@ make smoke-preprod-https
 # avec Basic Auth :
 KORI_PREPROD_BASIC_PASS="$(sudo grep ^PASSWORD= /root/.kori-preprod-basic-auth | cut -d= -f2-)" \
   make smoke-preprod-https
+# Landing guest (après tip LOT 01.4) — attendu : 200 + Marketing/Site/Home
+KORI_PREPROD_BASIC_PASS='…' make smoke-preprod-landing
 ```
 
 Super Admin absent :  
