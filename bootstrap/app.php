@@ -29,9 +29,16 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             HandleInertiaRequests::class,
         ]);
-        // Préprod / reverse proxy : faire confiance à X-Forwarded-* (HTTPS, Host, IP).
+        // Reverse proxy local / Docker uniquement — pas « * » (sinon spoof X-Forwarded-For
+        // contourne les rate limits IP, dont création /souscription — revue sécu #30).
         $middleware->trustProxies(
-            at: '*',
+            at: [
+                '127.0.0.1',
+                '::1',
+                '10.0.0.0/8',
+                '172.16.0.0/12',
+                '192.168.0.0/16',
+            ],
             headers: Request::HEADER_X_FORWARDED_FOR
                 | Request::HEADER_X_FORWARDED_HOST
                 | Request::HEADER_X_FORWARDED_PORT
