@@ -67,6 +67,7 @@ function validate(): void {
                 >
                 <AppButton
                     v-if="can.export"
+                    native
                     variant="secondary"
                     :href="route('cash.sessions.report-pdf', session.uuid)"
                     data-testid="export-pdf"
@@ -74,6 +75,7 @@ function validate(): void {
                 >
                 <AppButton
                     v-if="can.export"
+                    native
                     variant="secondary"
                     :href="route('cash.sessions.report-excel', session.uuid)"
                     data-testid="export-excel"

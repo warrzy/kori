@@ -8,11 +8,13 @@ const props = withDefaults(
         size?: 'sm' | 'md' | 'lg';
         type?: 'button' | 'submit';
         href?: string;
+        /** Lien natif hors Inertia (téléchargements fichiers, cibles non-XHR). */
+        native?: boolean;
         loading?: boolean;
         disabled?: boolean;
         block?: boolean;
     }>(),
-    { variant: 'primary', size: 'md', type: 'button' },
+    { variant: 'primary', size: 'md', type: 'button', native: false },
 );
 
 const classes = computed(() => [
@@ -36,7 +38,10 @@ const classes = computed(() => [
 </script>
 
 <template>
-    <Link v-if="href" :href="href" :class="classes">
+    <a v-if="href && native" :href="href" :class="classes">
+        <slot />
+    </a>
+    <Link v-else-if="href" :href="href" :class="classes">
         <slot />
     </Link>
     <button v-else :type="type" :class="classes" :disabled="disabled || loading" :aria-busy="loading">

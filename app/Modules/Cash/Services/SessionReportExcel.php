@@ -31,23 +31,23 @@ final class SessionReportExcel
             ['Devise', $session->currency->value],
             ['Ouverture', $session->opened_at->timezone($tz)->format('d/m/Y H:i')],
             ['Ouvert par', $session->opener->name],
-            ['Solde initial', (string) $data['opening']->amount],
-            ['Entrées espèces', (string) $data['cash_inflows']->amount],
-            ['Sorties espèces', (string) $data['cash_outflows']->amount],
-            ['Solde théorique', (string) $data['expected']->amount],
+            ['Solde initial', $data['opening']->format()],
+            ['Entrées espèces', $data['cash_inflows']->format()],
+            ['Sorties espèces', $data['cash_outflows']->format()],
+            ['Solde théorique', $data['expected']->format()],
         ];
 
         if ($data['counted'] !== null) {
-            $rows[] = ['Montant compté (physique)', (string) $data['counted']->amount];
+            $rows[] = ['Montant compté (physique)', $data['counted']->format()];
         }
         if ($data['difference'] !== null) {
-            $rows[] = ['Écart (+/-)', (string) $data['difference']->amount];
+            $rows[] = ['Écart (+/-)', $data['difference']->format()];
         }
         if ($session->closing_note !== null) {
             $rows[] = ['Justification écart', $session->closing_note];
         }
         if ($data['float_carry'] !== null) {
-            $rows[] = ['Report du fonds', (string) $data['float_carry']->amount];
+            $rows[] = ['Report du fonds', $data['float_carry']->format()];
         }
         if ($session->closed_at !== null) {
             $rows[] = ['Clôture', $session->closed_at->timezone($tz)->format('d/m/Y H:i')];
@@ -63,9 +63,9 @@ final class SessionReportExcel
         foreach ($data['payment_methods'] as $line) {
             $rows[] = [
                 $line['label'],
-                (string) $line['inflows']->amount,
-                (string) $line['outflows']->amount,
-                (string) $line['net']->amount,
+                $line['inflows']->format(),
+                $line['outflows']->format(),
+                $line['net']->format(),
             ];
         }
 

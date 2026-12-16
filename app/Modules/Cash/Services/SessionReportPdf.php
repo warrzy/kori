@@ -23,11 +23,12 @@ final class SessionReportPdf
     public function render(CashSession $session, Company $company, PaperWidth $width = PaperWidth::Mm80): string
     {
         $type = $session->isOpen() ? 'x' : 'z';
-        $lines = $this->renderer->preview($this->reports->ticket($session, $company, $type), $width);
-        $cols = $width->columns();
-        $fontSize = $width === PaperWidth::Mm58 ? 9 : 10;
+        // Courier Type1 ≈ 0,6 × taille : 48 cols à 10 pt dépassent 226 pt — adapter fonte/marges/cols.
         $pageWidth = $width === PaperWidth::Mm58 ? 164 : 226;
-        $margin = 12;
+        $fontSize = 8;
+        $margin = 8;
+        $cols = self::pdfColumns($pageWidth, $fontSize, $margin);
+        $lines = $this->renderer->preview($this->reports->ticket($session, $company, $type), $width, $cols);
         $lineHeight = $fontSize + 2;
         $contentHeight = max(160, count($lines) * $lineHeight + 40);
         $pageHeight = $contentHeight + 24;
@@ -72,6 +73,15 @@ startxref
 %%EOF';
 
         return $pdf;
+    }
+
+    /** Nombre de colonnes monospaces qui tiennent dans la page PDF (Courier ≈ 0,6 em). */
+    private static function pdfColumns(float $pageWidth, float $fontSize, float $margin): int
+    {
+        $usable = $pageWidth - (2 * $margin);
+        $charWidth = $fontSize * 0.6;
+
+        return max(24, (int) floor($usable / $charWidth));
     }
 
     private static function pdfEscape(string $text): string

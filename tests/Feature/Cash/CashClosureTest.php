@@ -88,7 +88,9 @@ it('[SC-03-01] A — clôture avec entrées/sorties, écart, report et exports (
         ->assertHeader('content-type', 'application/pdf');
     $this->get("/sessions/{$session->uuid}/rapport.xls")
         ->assertOk()
-        ->assertHeader('content-type', 'application/vnd.ms-excel');
+        ->assertHeader('content-type', 'application/vnd.ms-excel')
+        ->assertSee('FCFA', false)
+        ->assertDontSee('>50000</Data>', false);
 
     // Clôture avec écart sans justification → refus (R-CLO-02 / R-SES-05).
     $this->actingAs($cashier);
@@ -125,7 +127,8 @@ it('[SC-03-01] A — clôture avec entrées/sorties, écart, report et exports (
 
     $this->get("/sessions/{$session->uuid}/rapport.pdf")->assertOk();
     $this->get("/sessions/{$session->uuid}/rapport.xls")->assertOk()
-        ->assertSee('Report du fonds', false);
+        ->assertSee('Report du fonds', false)
+        ->assertSee('FCFA', false);
 
     $this->post("/sessions/{$session->uuid}/validation", ['note' => 'Écart accepté'])
         ->assertSessionHasNoErrors();
