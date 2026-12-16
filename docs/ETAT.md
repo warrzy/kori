@@ -39,3 +39,7 @@ Mémoire : `docs/HANDOVER.md` · tâches : `docs/AUTONOMOUS-TASKS.json`.
 3. Basic Auth préprod : smokes authentifiés sans `STAGING_BASIC_*`
 
 **Intervention propriétaire** : `sudo bash deploy/setup-github-deploy.sh` sur VPS puis coller secrets `recette`.
+
+## LOT 04 ventes (branche `cursor/lot-04-ventes-4891`)
+
+MVP module `Sales` : brouillon, finalisation, numérotation VTE, encaissement espèces → mouvement, isolation.
