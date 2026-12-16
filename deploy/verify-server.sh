@@ -15,6 +15,9 @@ in_app_test() { kc run --rm --no-deps -e APP_ENV=testing -e DB_DATABASE=kori_tes
 step "Santé HTTP /up" wait_healthy
 step "Conteneurs démarrés" bash -c "[ \"\$(docker compose -p kori -f $COMPOSE_FILE ps --status running -q | wc -l)\" -ge 6 ]"
 step "Configuration Laravel" kc exec -T kori-app php artisan about --only=environment
+step "APP_DEBUG désactivé (recette)" bash -c "val=\$(kc exec -T kori-app php -r 'echo config(\"app.debug\") ? \"1\" : \"0\";'); [ \"\$val\" = 0 ]"
+# Aucun bind hôte pour Mailpit / Postgres / Redis (réseau Docker uniquement).
+step "Mailpit/Postgres/Redis non publiés" bash -c 'for c in kori-mailpit kori-postgres kori-redis; do ports=$(docker port "$c" 2>/dev/null || true); [ -z "$ports" ] || { echo "$c publié: $ports"; exit 1; }; done'
 step "Migrations à jour (recette)" kc exec -T kori-app php artisan migrate:status
 
 if [ "$quick" -eq 0 ]; then

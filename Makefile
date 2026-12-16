@@ -7,7 +7,7 @@ NPM ?= npm
 TEST_DB ?= kori_test
 
 .PHONY: deploy-staging verify-server verify-e2e-vps logs backup rollback status server-audit server-bootstrap
-.PHONY: setup-preprod-https smoke-preprod-https smoke-preprod-landing
+.PHONY: setup-preprod-https smoke-preprod-https smoke-preprod-landing smoke-preprod-security
 .PHONY: help setup doctor dev verify-fast verify-feature verify verify-ui verify-marketing verify-mail test test-backend test-frontend test-e2e \
         lint format build db-test migrations-check scenarios docker-up docker-down
 
@@ -138,6 +138,9 @@ smoke-preprod-https: ## Smokes HTTPS publics (sans Basic Auth)
 
 smoke-preprod-landing: ## Prouve / = Marketing/Site/Home (public, sans -u)
 	bash deploy/smoke-preprod-landing.sh
+
+smoke-preprod-security: ## Smokes sécurité publique (debug, ports, MDP démo historique)
+	bash deploy/smoke-preprod-security.sh
 
 logs: check-target ## Logs de la recette (SERVICE=kori-app pour filtrer, ERRORS=1 pour les erreurs)
 	$(REMOTE) -t "$(AS_KORI) bash deploy/logs.sh $(SERVICE) $(if $(ERRORS),--errors,)"

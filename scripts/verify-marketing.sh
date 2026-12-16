@@ -45,6 +45,14 @@ search 'kori:platform-admin' app/Modules/Platform/Console/MakePlatformAdmin.php
 search "Aucune interface web ne permet de s'auto-promouvoir" app/Modules/Platform/Console/MakePlatformAdmin.php
 search '\-\-force' app/Modules/Platform/Console/MakePlatformAdmin.php
 
+echo "  · Rate limits ouverture publique (R-MKT-09)"
+search 'marketing-leads' app/Modules/Marketing/Providers/MarketingServiceProvider.php
+search 'marketing-subscribe-start' app/Modules/Marketing/public-routes.php
+search 'throttle:marketing-subscribe' app/Modules/Marketing/public-routes.php
+search 'APP_DEBUG=false' .env.staging.example
+search 'kori-mailpit' docker-compose.staging.yml
+test -f deploy/smoke-preprod-security.sh
+
 echo "  · Pest Feature Marketing + Platform CMS"
 php artisan test --compact tests/Feature/Marketing tests/Feature/Platform
 

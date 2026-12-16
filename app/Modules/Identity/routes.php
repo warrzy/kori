@@ -21,7 +21,9 @@ Route::middleware('guest')->group(function (): void {
     Route::get('/mot-de-passe-oublie', [PasswordResetController::class, 'request'])->name('password.request');
     Route::post('/mot-de-passe-oublie', [PasswordResetController::class, 'email'])->middleware('throttle:password-reset')->name('password.email');
     Route::get('/reinitialisation/{token}', [PasswordResetController::class, 'edit'])->name('password.reset');
-    Route::post('/reinitialisation', [PasswordResetController::class, 'update'])->name('password.store');
+    Route::post('/reinitialisation', [PasswordResetController::class, 'update'])
+        ->middleware('throttle:password-update')
+        ->name('password.store');
 });
 
 Route::middleware('auth')->group(function (): void {

@@ -9,7 +9,7 @@ param(
     [Parameter(Position = 0)]
     [ValidateSet('help', 'setup', 'doctor', 'dev', 'verify-fast', 'verify-feature', 'verify', 'verify-ui', 'verify-marketing', 'test', 'test-backend',
         'test-frontend', 'test-e2e', 'lint', 'format', 'build', 'migrations-check', 'scenarios', 'docker-up', 'docker-down',
-        'server-audit', 'server-bootstrap', 'deploy-staging', 'verify-server', 'verify-e2e-vps', 'setup-preprod-https', 'smoke-preprod-https', 'smoke-preprod-landing',
+        'server-audit', 'server-bootstrap', 'deploy-staging', 'verify-server', 'verify-e2e-vps', 'setup-preprod-https', 'smoke-preprod-https', 'smoke-preprod-landing', 'smoke-preprod-security',
         'logs', 'backup', 'rollback', 'status', 'tunnel')]
     [string]$Command = 'help',
     # Branche ou SHA à déployer (deploy-staging, server-bootstrap).
@@ -102,7 +102,7 @@ function Invoke-MigrationsCheck {
 switch ($Command) {
     'help' {
         Write-Host 'Commandes : setup, doctor, dev, verify-fast, verify-feature, verify, verify-ui, verify-marketing, test, test-backend, test-frontend, test-e2e, lint, format, build, migrations-check, scenarios, docker-up, docker-down'
-        Write-Host 'Serveur : server-audit, server-bootstrap, deploy-staging, verify-server, verify-e2e-vps, setup-preprod-https, smoke-preprod-https, smoke-preprod-landing, logs, backup, rollback, status, tunnel'
+        Write-Host 'Serveur : server-audit, server-bootstrap, deploy-staging, verify-server, verify-e2e-vps, setup-preprod-https, smoke-preprod-https, smoke-preprod-landing, smoke-preprod-security, logs, backup, rollback, status, tunnel'
         Write-Host 'Install VPS idempotent : .\scripts\install-kori-vps.ps1 -Target root@IP -Ref lot-01.2'
     }
     'setup' {
@@ -212,6 +212,10 @@ switch ($Command) {
     }
     'smoke-preprod-landing' {
         Invoke-Step 'Smoke landing préprod' { bash deploy/smoke-preprod-landing.sh }
+    }
+    'smoke-preprod-security' {
+        Invoke-Step 'Smoke sécurité préprod' { bash deploy/smoke-preprod-security.sh }
+    }
     }
     'logs' { Invoke-Remote ("bash deploy/logs.sh $Service " + $(if ($Errors) { '--errors' } else { '' })) -Tty }
     'backup' { Invoke-Remote 'bash deploy/backup.sh manuel' }
