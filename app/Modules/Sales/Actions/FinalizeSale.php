@@ -9,8 +9,8 @@ use App\Modules\Cash\Models\CashRegister;
 use App\Modules\CashMovements\Actions\RecordCashMovement;
 use App\Modules\CashMovements\Enums\MovementType;
 use App\Modules\CashMovements\Enums\PaymentMethod;
+use App\Modules\CashMovements\Policies\CashMovementPolicy;
 use App\Modules\Core\Audit\AuditLogger;
-use App\Modules\Core\Authorization\Permission;
 use App\Modules\Core\Exceptions\BusinessRuleViolation;
 use App\Modules\Core\Tenancy\CurrentCompany;
 use App\Modules\Sales\Enums\SalePaymentMethod;
@@ -27,6 +27,7 @@ final readonly class FinalizeSale
         private SaleNumberGenerator $numbers,
         private RecordCashMovement $recordMovement,
         private CurrentCompany $currentCompany,
+        private CashMovementPolicy $cashMovements,
     ) {}
 
     /**
@@ -76,15 +77,12 @@ final readonly class FinalizeSale
                     throw BusinessRuleViolation::of('R-ENT-02', 'register_uuid', 'Caisse introuvable.');
                 }
 
-                if (
-                    ! $this->currentCompany->can(Permission::MovementsOperateAll)
-                    && ! $this->currentCompany->can(Permission::RegistersViewAll)
-                    && ! $register->isAssignedTo($user)
-                ) {
+                // Même garde-fou que les mouvements de caisse (R-CAI-05).
+                if (! $this->cashMovements->operateOn($user, $register)) {
                     throw BusinessRuleViolation::of(
-                        'R-SAL-05',
+                        'R-CAI-05',
                         'register_uuid',
-                        'Cette caisse ne vous est pas affectée.',
+                        'Vous n\'êtes pas autorisé à encaisser sur cette caisse.',
                     );
                 }
 

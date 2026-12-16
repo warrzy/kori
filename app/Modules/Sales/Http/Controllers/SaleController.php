@@ -7,7 +7,6 @@ namespace App\Modules\Sales\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Modules\Cash\Enums\CashSessionStatus;
 use App\Modules\Cash\Models\CashRegister;
-use App\Modules\Core\Authorization\Permission;
 use App\Modules\Core\Tenancy\CurrentCompany;
 use App\Modules\Sales\Actions\FinalizeSale;
 use App\Modules\Sales\Actions\SaveSaleDraft;
@@ -136,20 +135,15 @@ final class SaleController extends Controller
         $user = auth()->user();
         abort_if($user === null, 403);
 
-        $query = CashRegister::query()
+        $policy = app(CashMovementPolicy::class);
+
+        return CashRegister::query()
             ->where('is_active', true)
-            ->whereHas('sessions', fn ($q) => $q->where('status', CashSessionStatus::Open));
-
-        if (
-            ! $this->currentCompany->can(Permission::MovementsOperateAll)
-            && ! $this->currentCompany->can(Permission::RegistersViewAll)
-        ) {
-            $query->assignedTo($user);
-        }
-
-        return $query
+            ->whereHas('sessions', fn ($q) => $q->where('status', CashSessionStatus::Open))
             ->orderBy('code')
-            ->get(['uuid', 'code', 'name'])
+            ->get()
+            ->filter(fn (CashRegister $r) => $policy->operateOn($user, $r))
+            ->values()
             ->map(fn (CashRegister $r) => [
                 'uuid' => $r->uuid,
                 'code' => $r->code,

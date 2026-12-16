@@ -19,6 +19,8 @@ final class SaleNumberGenerator
         $year = (int) now($company->timezone)->format('Y');
 
         return DB::transaction(function () use ($company, $year): string {
+            // Sérialise la 1re insertion de l'année (évite UniqueConstraintViolation).
+            Company::query()->whereKey($company->id)->lockForUpdate()->firstOrFail();
             $seq = $this->lockSequence($company, $year);
 
             $seq->last_number++;

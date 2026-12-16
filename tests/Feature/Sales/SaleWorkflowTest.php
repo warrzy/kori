@@ -7,10 +7,13 @@ use App\Modules\Cash\Models\CashRegister;
 use App\Modules\Cash\Models\CashSession;
 use App\Modules\CashMovements\Models\CashMovement;
 use App\Modules\Core\Authorization\Role;
+use App\Modules\Core\Enums\OhadaCountry;
+use App\Modules\Sales\Actions\SaveSaleDraft;
 use App\Modules\Sales\Enums\SaleStatus;
 use App\Modules\Sales\Models\Sale;
 use App\Modules\Tenancy\Models\Company;
 use Database\Factories\CompanyFactory;
+use Illuminate\Validation\ValidationException;
 
 /**
  * @return array{0: User, 1: Company, 2: CashRegister, 3: CashSession}
@@ -112,4 +115,73 @@ it('[SC-SAL-04] attribue des numéros chronologiques distincts (R-SAL-03)', func
     expect($numbers[0])->not->toBe($numbers[1])
         ->and($numbers[0])->toBeString()
         ->and($numbers[1])->toBeString();
+});
+
+it('refuse l\'encaissement espèces sur une caisse non affectée (R-CAI-05)', function () {
+    [$cashier, $company] = saleFixture();
+    $owner = CompanyFactory::addMember($company, Role::Owner);
+    $otherRegister = CashRegister::factory()->forCompany($company)->create(['code' => 'AUTRE']);
+    inCompany($company, fn () => CashSession::factory()->forRegister($otherRegister, $owner)->create([
+        'opening_amount' => 10_000,
+    ]));
+
+    test()->actingAs($cashier);
+    test()->post('/ventes', [
+        'lines' => [['label' => 'Article', 'quantity' => 1, 'unit_price' => 1_500]],
+    ])->assertRedirect();
+    $sale = Sale::query()->firstOrFail();
+
+    test()->post('/ventes/'.$sale->uuid.'/finalisation', [
+        'payment_method' => 'cash',
+        'register_uuid' => $otherRegister->uuid,
+    ])->assertSessionHasErrors(['register_uuid']);
+
+    expect($sale->fresh()->status)->toBe(SaleStatus::Draft)
+        ->and(CashMovement::query()->count())->toBe(0);
+});
+
+it('refuse de réécrire un brouillon après finalisation (R-SAL-04)', function () {
+    [$user, , $register] = saleFixture();
+    test()->actingAs($user);
+
+    test()->post('/ventes', [
+        'lines' => [['label' => 'Article', 'quantity' => 1, 'unit_price' => 800]],
+    ]);
+    $sale = Sale::query()->firstOrFail();
+
+    test()->post('/ventes/'.$sale->uuid.'/finalisation', [
+        'payment_method' => 'cash',
+        'register_uuid' => $register->uuid,
+    ])->assertRedirect();
+
+    $stale = Sale::query()->findOrFail($sale->id);
+    expect($stale->status)->toBe(SaleStatus::Finalized);
+
+    expect(fn () => app(SaveSaleDraft::class)->handle($stale, $user, [
+        'lines' => [['label' => 'Hack', 'quantity' => 1, 'unit_price' => 9_999]],
+    ]))->toThrow(ValidationException::class);
+
+    expect($sale->fresh()->total_amount)->toBe(800)
+        ->and($sale->fresh()->lines)->toHaveCount(1)
+        ->and($sale->fresh()->lines->first()->label)->toBe('Article');
+});
+
+it('utilise la devise de l\'entreprise pour un nouveau brouillon', function () {
+    $company = Company::factory()->inCountry(OhadaCountry::CM)->create();
+    CompanyFactory::addMember($company, Role::Owner);
+    $cashier = CompanyFactory::addMember($company, Role::Cashier);
+    $cashier->forceFill(['current_company_id' => $company->id])->save();
+    $register = CashRegister::factory()->forCompany($company)->create(['code' => 'XAF-01']);
+    $register->cashiers()->attach($cashier->id, ['company_id' => $company->id]);
+    inCompany($company, fn () => CashSession::factory()->forRegister($register, $cashier)->create([
+        'opening_amount' => 20_000,
+    ]));
+
+    test()->actingAs($cashier);
+    test()->post('/ventes', [
+        'lines' => [['label' => 'Café', 'quantity' => 1, 'unit_price' => 500]],
+    ])->assertRedirect();
+
+    $sale = Sale::query()->firstOrFail();
+    expect($sale->currency->value)->toBe('XAF');
 });

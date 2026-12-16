@@ -42,7 +42,8 @@ Mémoire : `docs/HANDOVER.md` · tâches : `docs/AUTONOMOUS-TASKS.json`.
 
 **Intervention propriétaire** : `sudo bash deploy/setup-github-deploy.sh` sur VPS puis coller secrets `recette`.
 
-## LOT 04 ventes (branche `cursor/lot-04-ventes-4891`)
+## LOT 04 ventes (branche `cursor/lot-04-ventes-4891`, PR #24)
 
 MVP module `Sales` : brouillon, finalisation, numérotation VTE, encaissement espèces → mouvement, isolation.
+Bugbot High : affectation caisse via `CashMovementPolicy` (R-CAI-05) + lock draft anti-race ; Mediums UI/devise/séquence/timezone ; tests Pest dédiés.
 Correctifs Bugbot : lock+devise entreprise, affectation caisse, séquence année TZ, pagination, FormErrors.
