@@ -43,7 +43,9 @@ final class CashJournalExport
             $movement->label,
             $movement->category !== null ? $movement->category->name : '',
             $movement->party !== null ? $movement->party->name : '',
-            Money::of($movement->signedAmount(), $movement->currency)->format(),
+            // Montant absolu : le type (entrée/sortie) porte le sens ; évite un « - » CSV
+            // interprété comme formule tableur.
+            Money::of(abs($movement->signedAmount()), $movement->currency)->format(),
             $movement->currency->value,
             $movement->status->label(),
             $movement->recorder->name,

@@ -173,8 +173,10 @@ final readonly class ReverseCashMovement
             $this->balanceGuard->assertReversalAllowed($session, $register, $original);
         } else {
             // Non-cash : autorisé même si la session d'origine est fermée ; on détache alors.
+            // lockForUpdate : évite de rattacher une contre-passation à une session
+            // qui se ferme en parallèle.
             if ($sessionId !== null) {
-                $session = CashSession::query()->whereKey($sessionId)->first();
+                $session = CashSession::query()->whereKey($sessionId)->lockForUpdate()->first();
                 if ($session === null || $session->status !== CashSessionStatus::Open) {
                     $sessionId = null;
                 }
