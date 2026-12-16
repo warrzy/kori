@@ -78,6 +78,13 @@ const groups: NavGroup[] = [
                 icon: 'session',
                 permission: 'movements.view',
             },
+            {
+                label: 'Dépenses',
+                route: 'expenses.requests.index',
+                match: 'expenses.requests.*',
+                icon: 'audit',
+                permission: 'expenses.view',
+            },
         ],
     },
     {

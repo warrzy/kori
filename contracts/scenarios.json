@@ -347,28 +347,84 @@
       "attendu": "Écriture inverse créée ; journal à jour ; ressource étrangère en 404."
     },
     {
-      "id": "SC-03-01",
-      "lot": "03",
-      "titre": "A — Clôture avec billetage, écart, report et rapports X/Z",
-      "acteur": "Caissier puis comptable",
+      "id": "SC-04-01",
+      "lot": "04",
+      "titre": "Création, justificatif et soumission d'une demande de dépense",
+      "acteur": "Caissier / gestionnaire",
       "regles": [
-        "R-CLO-01",
-        "R-CLO-02",
-        "R-CLO-03",
-        "R-CLO-04",
-        "R-CLO-05",
-        "R-SES-05",
-        "R-SES-07"
+        "R-GED-01",
+        "R-GED-03",
+        "R-WF-05",
+        "R-WF-06"
       ],
       "etapes": [
-        "Ouvrir une session avec fonds initial",
-        "Enregistrer des entrées et sorties espèces (et éventuellement MoMo)",
-        "Consulter le solde théorique (initial + entrées − sorties) et le rapprochement par moyen",
-        "Clôturer avec billetage différent du théorique sans puis avec justification",
-        "Exporter les rapports X (avant) / Z (après) en PDF et Excel",
-        "Valider la session par un responsable distinct ; vérifier le report du fonds à la réouverture"
+        "Créer un brouillon avec montant et libellé",
+        "Joindre un justificatif PDF",
+        "Soumettre pour validation"
       ],
-      "attendu": "Écart justifié enregistré ; session validée immuable ; report du fonds = montant compté ; exports PDF/Excel disponibles ; isolation préservée."
+      "attendu": "Demande en statut soumise ; justificatif conservé avec empreinte SHA-256 ; historique mis à jour."
+    },
+    {
+      "id": "SC-04-02",
+      "lot": "04",
+      "titre": "Interdiction d'auto-validation et validation par un responsable",
+      "acteur": "Gestionnaire",
+      "regles": [
+        "R-WF-02",
+        "R-WF-03"
+      ],
+      "etapes": [
+        "Soumettre une demande en tant que caissier",
+        "Tenter de valider avec le même compte",
+        "Valider avec un gestionnaire distinct"
+      ],
+      "attendu": "Auto-validation refusée ; validation distincte passe la demande en approuvée."
+    },
+    {
+      "id": "SC-04-03",
+      "lot": "04",
+      "titre": "Double validation au-delà du seuil 2",
+      "acteur": "Gestionnaire puis administrateur",
+      "regles": [
+        "R-WF-01",
+        "R-WF-02"
+      ],
+      "etapes": [
+        "Soumettre une demande ≥ seuil 2 (100 000 FCFA)",
+        "Première validation par un gestionnaire",
+        "Seconde validation par un administrateur"
+      ],
+      "attendu": "Statut intermédiaire après la première validation ; statut approuvée après la seconde."
+    },
+    {
+      "id": "SC-04-04",
+      "lot": "04",
+      "titre": "Décaissement lié à une session ouverte",
+      "acteur": "Gestionnaire",
+      "regles": [
+        "R-WF-04",
+        "R-MOV-01"
+      ],
+      "etapes": [
+        "Approuver une petite dépense",
+        "Exécuter le décaissement sur une caisse à session ouverte"
+      ],
+      "attendu": "Mouvement de décaissement créé ; demande en statut exécutée ; lien vers le mouvement."
+    },
+    {
+      "id": "SC-04-05",
+      "lot": "04",
+      "titre": "Isolation des demandes de dépenses entre entreprises",
+      "acteur": "Propriétaire entreprise A",
+      "regles": [
+        "R-ENT-01",
+        "R-ENT-02"
+      ],
+      "etapes": [
+        "Tenter d'ouvrir la demande de l'entreprise B",
+        "Lister les demandes depuis A"
+      ],
+      "attendu": "Ressource étrangère en 404 ; aucune donnée de B dans les listes de A."
     },
     {
       "id": "SC-14-01",

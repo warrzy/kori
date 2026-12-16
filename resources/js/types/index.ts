@@ -22,7 +22,12 @@ export type Permission =
     | 'terminals.manage'
     | 'drawer.open_manual'
     | 'printer.test'
-    | 'ticket.reprint';
+    | 'ticket.reprint'
+    | 'expenses.view'
+    | 'expenses.submit'
+    | 'expenses.approve'
+    | 'expenses.approve_senior'
+    | 'expenses.execute';
 
 export type RoleValue = 'owner' | 'admin' | 'manager' | 'cashier' | 'accountant';
 
