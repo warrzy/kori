@@ -538,6 +538,9 @@ const mainPad = computed(() => (collapsed.value ? 'lg:pl-[4.5rem]' : 'lg:pl-64')
                                 class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50"
                                 >Mon profil</Link
                             >
+                            <a href="/fonctionnalites" class="block px-4 py-2 text-sm text-slate-700 hover:bg-slate-50"
+                                >Site commercial</a
+                            >
                             <button
                                 type="button"
                                 class="block w-full px-4 py-2 text-left text-sm text-slate-700 hover:bg-slate-50"

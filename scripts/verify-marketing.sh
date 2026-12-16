@@ -42,8 +42,8 @@ test -f resources/js/Pages/Platform/Site/Home.vue
 
 echo "  · kori:platform-admin sans auto-élévation publique"
 search 'kori:platform-admin' app/Modules/Platform/Console/MakePlatformAdmin.php
-search 'aucune interface ne permet de s.auto-promouvoir|Aucune interface ne permet' app/Modules/Platform/Console/MakePlatformAdmin.php
-search '\\-\\-force' app/Modules/Platform/Console/MakePlatformAdmin.php
+search "Aucune interface web ne permet de s'auto-promouvoir" app/Modules/Platform/Console/MakePlatformAdmin.php
+search '\-\-force' app/Modules/Platform/Console/MakePlatformAdmin.php
 
 echo "  · Pest Feature Marketing + Platform CMS"
 php artisan test --compact tests/Feature/Marketing tests/Feature/Platform

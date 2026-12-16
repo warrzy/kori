@@ -2,9 +2,9 @@
 import AppButton from '@/Components/ui/AppButton.vue';
 import BrandLogo from '@/Components/ui/BrandLogo.vue';
 import FlashMessages from '@/Components/ui/FlashMessages.vue';
-import { Head, Link } from '@inertiajs/vue3';
+import { Head, Link, usePage } from '@inertiajs/vue3';
 import { Menu, X } from '@lucide/vue';
-import { onMounted, onUnmounted, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 
 export interface NavLink {
     label: string;
@@ -17,13 +17,61 @@ const props = withDefaults(
         description?: string;
         noindex?: boolean;
         nav?: NavLink[];
+        /** Chemin canonique (ex. `/` ou `/tarifs`). */
+        canonical?: string;
+        ogImage?: string;
     }>(),
-    { description: '', noindex: true, nav: () => [] },
+    { description: '', noindex: true, nav: () => [], canonical: '', ogImage: '' },
 );
 
+const page = usePage();
 const mobileOpen = ref(false);
 const scrolled = ref(false);
 const year = new Date().getFullYear();
+
+const origin = computed(() => {
+    const shared = page.props as { app?: { url?: string }; canonicalPath?: string };
+    const appUrl = shared.app?.url;
+    if (typeof appUrl === 'string' && appUrl !== '') {
+        return appUrl.replace(/\/$/, '');
+    }
+    if (typeof window !== 'undefined') {
+        return window.location.origin;
+    }
+
+    return '';
+});
+
+const resolvedCanonicalPath = computed(() => {
+    if (props.canonical) {
+        return props.canonical;
+    }
+    const fromPage = (page.props as { canonicalPath?: string }).canonicalPath;
+
+    return typeof fromPage === 'string' ? fromPage : '';
+});
+
+const canonicalUrl = computed(() => {
+    const path = resolvedCanonicalPath.value;
+    if (!path) {
+        return '';
+    }
+    const normalized = path.startsWith('/') ? path : `/${path}`;
+
+    return origin.value ? `${origin.value}${normalized === '/' ? '/' : normalized}` : normalized;
+});
+
+const ogImageUrl = computed(() => {
+    if (props.ogImage) {
+        return props.ogImage.startsWith('http') ? props.ogImage : `${origin.value}${props.ogImage}`;
+    }
+
+    return origin.value ? `${origin.value}/favicon.svg` : '/favicon.svg';
+});
+
+// JSON-LD uniquement via Blade (`documentSeo` + JSON_HEX_TAG) : Inertia Head
+// injecte le corps script sans échappement — une description CMS avec balise
+// de fermeture de script ouvrirait un XSS stocké après hydratation.
 
 function onScroll(): void {
     scrolled.value = window.scrollY > 8;
@@ -45,12 +93,18 @@ const legal = [
 <template>
     <Head :title="title">
         <meta v-if="description" head-key="description" name="description" :content="description" />
-        <meta
-            v-if="noindex || description"
-            head-key="robots"
-            name="robots"
-            :content="noindex ? 'noindex, nofollow' : 'index, follow'"
-        />
+        <meta head-key="robots" name="robots" :content="noindex ? 'noindex, nofollow' : 'index, follow'" />
+        <link v-if="canonicalUrl" head-key="canonical" rel="canonical" :href="canonicalUrl" />
+        <meta head-key="og:type" property="og:type" content="website" />
+        <meta head-key="og:title" property="og:title" :content="title" />
+        <meta v-if="description" head-key="og:description" property="og:description" :content="description" />
+        <meta v-if="canonicalUrl" head-key="og:url" property="og:url" :content="canonicalUrl" />
+        <meta head-key="og:site_name" property="og:site_name" content="KORI CAISSE" />
+        <meta head-key="og:locale" property="og:locale" content="fr_FR" />
+        <meta head-key="og:image" property="og:image" :content="ogImageUrl" />
+        <meta head-key="twitter:card" name="twitter:card" content="summary" />
+        <meta head-key="twitter:title" name="twitter:title" :content="title" />
+        <meta v-if="description" head-key="twitter:description" name="twitter:description" :content="description" />
     </Head>
 
     <div class="flex min-h-screen flex-col bg-surface text-slate-900">

@@ -24,10 +24,11 @@ final class SiteController extends Controller
             return to_route('dashboard');
         }
 
+        // SEO / canonical : chemin public `/` (slug CMS `home`).
         return $this->page('home', 'Marketing/Site/Home', [
             'plans' => $this->content->publicPlans(),
             'faqs' => array_slice($this->content->publishedFaqs(), 0, 5),
-        ]);
+        ], '/');
     }
 
     public function features(): Response
@@ -92,16 +93,38 @@ final class SiteController extends Controller
     /**
      * @param  array<string, mixed>  $extra
      */
-    private function page(string $slug, string $component, array $extra = []): Response
+    private function page(string $slug, string $component, array $extra = [], ?string $seoPath = null): Response
     {
         $cms = $this->content->pageBySlug($slug);
-        $seo = $this->content->seoFor('/'.$slug, $cms);
+        $path = $seoPath ?? '/'.$slug;
+        $seo = $this->content->seoFor($path, $cms);
+        $canonical = rtrim((string) config('app.url'), '/').($path === '/' ? '/' : $path);
+
+        // SEO crawlable dans le HTML initial (pas de SSR Inertia) — view data Blade.
+        $documentSeo = [
+            'title' => $seo['title'],
+            'description' => $seo['description'],
+            'noindex' => $seo['noindex'],
+            'canonical' => $canonical,
+            'og_image' => rtrim((string) config('app.url'), '/').'/favicon.svg',
+            'json_ld' => [
+                '@context' => 'https://schema.org',
+                '@type' => 'SoftwareApplication',
+                'name' => 'KORI CAISSE',
+                'applicationCategory' => 'BusinessApplication',
+                'operatingSystem' => 'Web',
+                'description' => $seo['description'],
+                'url' => rtrim((string) config('app.url'), '/'),
+                'inLanguage' => 'fr-FR',
+            ],
+        ];
 
         return Inertia::render($component, array_merge([
             'nav' => $this->content->navigation(),
             'seo' => $seo,
             'cms' => $cms?->toPresentation(),
             'comingSoonLabel' => 'À venir',
-        ], $extra));
+            'canonicalPath' => $path,
+        ], $extra))->withViewData(['documentSeo' => $documentSeo]);
     }
 }

@@ -52,6 +52,54 @@ it('affiche Tarif à définir pour les offres sans prix [R-ABO-08]', function ()
         ->where('plans.0.monthly_label', 'Tarif à définir'));
 });
 
+it('expose les limites et options pour le comparateur d’offres', function () {
+    $this->get('/tarifs')->assertOk()->assertInertia(fn ($page) => $page
+        ->component('Marketing/Site/Pricing')
+        ->has('plans.0.limits')
+        ->has('plans.0.features')
+        ->where('canonicalPath', '/tarifs'));
+});
+
+it('expose un canonical / pour la landing', function () {
+    $this->get('/')->assertOk()->assertInertia(fn ($page) => $page
+        ->component('Marketing/Site/Home')
+        ->where('canonicalPath', '/'));
+});
+
+it('sert les meta SEO dans le HTML initial (sans SSR)', function () {
+    $html = $this->get('/')->assertOk()->getContent();
+
+    expect($html)
+        ->toContain('property="og:title"')
+        ->toContain('property="og:type"')
+        ->toContain('rel="canonical"')
+        ->toContain('data-inertia="canonical"')
+        ->toContain('data-inertia="og:title"')
+        ->toContain('data-inertia="robots"')
+        ->toContain('application/ld+json')
+        ->not->toContain('"price":"0"')
+        ->not->toContain('"price": "0"');
+});
+
+it('échappe les balises dans le JSON-LD HTML initial', function () {
+    SitePage::query()->create([
+        'slug' => 'home',
+        'title' => 'Accueil',
+        'status' => PageStatus::Published,
+        'seo_title' => 'Titre SEO',
+        'seo_description' => 'Texte </script><script>alert(1)</script> fin',
+        'body' => ['hero_title' => 'OK'],
+        'published_at' => now(),
+    ]);
+
+    $html = $this->get('/')->assertOk()->getContent();
+
+    expect($html)
+        ->toContain('application/ld+json')
+        ->toContain('\\u003C/script\\u003E')
+        ->not->toContain('</script><script>alert(1)</script>');
+});
+
 it('n’affiche que les FAQ publiées', function () {
     FaqItem::query()->create([
         'question' => 'Question publique test',

@@ -39,7 +39,13 @@ const fallback = computed(() => {
 </script>
 
 <template>
-    <MarketingLayout :title="seo.title" :description="seo.description" :noindex="seo.noindex" :nav="nav">
+    <MarketingLayout
+        :title="seo.title"
+        :description="seo.description"
+        :noindex="seo.noindex"
+        :nav="nav"
+        :canonical="`/${legalSlug}`"
+    >
         <section class="border-b border-slate-200 bg-white">
             <div class="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:px-8">
                 <h1 class="text-4xl font-bold tracking-tight text-slate-900">{{ title }}</h1>

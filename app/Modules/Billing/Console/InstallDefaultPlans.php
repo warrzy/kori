@@ -9,7 +9,10 @@ use Illuminate\Console\Command;
 
 /**
  * Installe les offres provisoires si elles n'existent pas. Idempotent : n'écrase jamais une offre
- * modifiée depuis le Super Admin. Aucun tarif n'est fixé (décision métier en attente, docs/ABONNEMENTS.md).
+ * modifiée depuis le Super Admin. Aucun tarif n'est fixé (décision métier en attente).
+ *
+ * Nomenclature livrée : Découverte / Essentiel / Professionnel / Entreprise
+ * (équivalents métier possibles Business≈Professionnel, Premium≈Entreprise — sans renommage forcé).
  */
 final class InstallDefaultPlans extends Command
 {
@@ -19,6 +22,7 @@ final class InstallDefaultPlans extends Command
 
     /**
      * Limites PROVISOIRES, à valider par le métier. null = illimité.
+     * Seed optionnel inactif : ne pas publier de nouveaux tarifs sans validation (R-MKT-04 / R-ABO-08).
      *
      * @var list<array<string, mixed>>
      */
