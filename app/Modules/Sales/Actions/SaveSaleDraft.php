@@ -46,7 +46,8 @@ final readonly class SaveSaleDraft
             }
 
             $company = $this->currentCompany->getOrFail();
-            $currency = $sale?->currency ?? $company->currency;
+            // Nouvelle vente : devise entreprise ; mise à jour : conserve la devise du brouillon.
+            $currency = $sale !== null ? $sale->currency : $company->currency;
             $subtotal = 0;
             $normalized = [];
 
