@@ -11,17 +11,20 @@ import AppLayout from '@/Layouts/AppLayout.vue';
 import { denominationLabel, formatMoney } from '@/composables/money';
 import { useFormat } from '@/composables/useFormat';
 import type { Money } from '@/types';
-import type { CashSession, Denominations } from '@/types/cash';
+import type { CashSession, ClosureSummary, Denominations } from '@/types/cash';
 import { Link, useForm } from '@inertiajs/vue3';
 
 const props = defineProps<{
     session: CashSession;
     expected: Money | null;
-    can: { close: boolean; validate: boolean };
+    closure: ClosureSummary;
+    can: { close: boolean; validate: boolean; export: boolean; report: boolean };
 }>();
 
 const { dateTime } = useFormat();
 const validation = useForm<{ note: string | null }>({ note: '' });
+
+const reportType = props.session.status === 'open' ? 'X' : 'Z';
 
 function entries(denominations: Denominations | null): [string, number][] {
     return denominations ? Object.entries(denominations) : [];
@@ -56,6 +59,29 @@ function validate(): void {
                     data-testid="session-status"
                 />
                 <AppButton
+                    v-if="can.report"
+                    variant="secondary"
+                    :href="route('hardware.reports.show', session.uuid)"
+                    data-testid="report-xz"
+                    >Rapport {{ reportType }}</AppButton
+                >
+                <AppButton
+                    v-if="can.export"
+                    native
+                    variant="secondary"
+                    :href="route('cash.sessions.report-pdf', session.uuid)"
+                    data-testid="export-pdf"
+                    >PDF</AppButton
+                >
+                <AppButton
+                    v-if="can.export"
+                    native
+                    variant="secondary"
+                    :href="route('cash.sessions.report-excel', session.uuid)"
+                    data-testid="export-excel"
+                    >Excel</AppButton
+                >
+                <AppButton
                     v-if="can.close"
                     :href="route('cash.sessions.close-form', session.uuid)"
                     data-testid="close-session"
@@ -84,7 +110,7 @@ function validate(): void {
                         </dd>
                     </div>
                     <div v-if="session.opening_reference_amount" class="flex justify-between gap-2">
-                        <dt class="text-slate-500">Clôture précédente</dt>
+                        <dt class="text-slate-500">Clôture précédente (report)</dt>
                         <dd class="tabular">{{ session.opening_reference_amount.formatted }}</dd>
                     </div>
                     <div class="flex justify-between gap-2">
@@ -112,11 +138,30 @@ function validate(): void {
             </AppCard>
 
             <AppCard title="Clôture">
-                <div v-if="session.status === 'open'" class="text-sm text-slate-600">
+                <div v-if="session.status === 'open'" class="space-y-3 text-sm text-slate-600">
                     <p>Session en cours.</p>
-                    <p v-if="expected" class="mt-2">
-                        Solde théorique actuel : <span class="font-semibold tabular">{{ expected.formatted }}</span>
-                    </p>
+                    <dl class="space-y-2">
+                        <div class="flex justify-between gap-2">
+                            <dt class="text-slate-500">Solde initial</dt>
+                            <dd class="tabular">{{ closure.opening.formatted }}</dd>
+                        </div>
+                        <div class="flex justify-between gap-2">
+                            <dt class="text-slate-500">Entrées espèces</dt>
+                            <dd class="text-emerald-700 tabular" data-testid="cash-inflows">
+                                {{ closure.cash_inflows.formatted }}
+                            </dd>
+                        </div>
+                        <div class="flex justify-between gap-2">
+                            <dt class="text-slate-500">Sorties espèces</dt>
+                            <dd class="text-red-700 tabular" data-testid="cash-outflows">
+                                {{ closure.cash_outflows.formatted }}
+                            </dd>
+                        </div>
+                        <div class="flex justify-between gap-2 font-semibold">
+                            <dt>Solde théorique</dt>
+                            <dd class="text-brand-800 tabular">{{ expected?.formatted }}</dd>
+                        </div>
+                    </dl>
                 </div>
                 <dl v-else class="space-y-2 text-sm">
                     <div class="flex justify-between gap-2">
@@ -126,6 +171,14 @@ function validate(): void {
                     <div class="flex justify-between gap-2">
                         <dt class="text-slate-500">Par</dt>
                         <dd>{{ session.closed_by?.name }}</dd>
+                    </div>
+                    <div class="flex justify-between gap-2">
+                        <dt class="text-slate-500">Entrées espèces</dt>
+                        <dd class="tabular" data-testid="cash-inflows">{{ closure.cash_inflows.formatted }}</dd>
+                    </div>
+                    <div class="flex justify-between gap-2">
+                        <dt class="text-slate-500">Sorties espèces</dt>
+                        <dd class="tabular" data-testid="cash-outflows">{{ closure.cash_outflows.formatted }}</dd>
                     </div>
                     <div class="flex justify-between gap-2">
                         <dt class="text-slate-500">Solde théorique</dt>
@@ -140,6 +193,10 @@ function validate(): void {
                         <dd data-testid="session-difference">
                             <DifferenceAmount :value="session.closing_difference" />
                         </dd>
+                    </div>
+                    <div class="flex justify-between gap-2 border-t border-slate-100 pt-2 font-medium text-brand-800">
+                        <dt>Report du fonds</dt>
+                        <dd class="tabular" data-testid="float-carry">{{ closure.float_carry?.formatted }}</dd>
                     </div>
                     <div v-if="session.closing_note">
                         <dt class="text-slate-500">Justification</dt>
@@ -159,6 +216,38 @@ function validate(): void {
                         </li>
                     </ul>
                 </details>
+            </AppCard>
+
+            <AppCard
+                v-if="closure.payment_methods.length"
+                title="Rapprochement par moyen de paiement"
+                class="lg:col-span-2"
+            >
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm">
+                        <thead>
+                            <tr class="border-b border-slate-100 text-left text-slate-500">
+                                <th class="py-2 pr-2 font-medium">Moyen</th>
+                                <th class="py-2 pr-2 text-right font-medium">Entrées</th>
+                                <th class="py-2 pr-2 text-right font-medium">Sorties</th>
+                                <th class="py-2 text-right font-medium">Net</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr
+                                v-for="row in closure.payment_methods"
+                                :key="row.method"
+                                class="border-b border-slate-50"
+                                data-testid="payment-recon-row"
+                            >
+                                <td class="py-2 pr-2">{{ row.label }}</td>
+                                <td class="py-2 pr-2 text-right tabular">{{ row.inflows.formatted }}</td>
+                                <td class="py-2 pr-2 text-right tabular">{{ row.outflows.formatted }}</td>
+                                <td class="py-2 text-right font-medium tabular">{{ row.net.formatted }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
             </AppCard>
 
             <AppCard v-if="session.status === 'validated'" title="Validation" class="lg:col-span-2">

@@ -25,3 +25,5 @@ Route::get('/sessions/{session}', [CashSessionController::class, 'show'])->name(
 Route::get('/sessions/{session}/cloture', [CashSessionController::class, 'closeForm'])->name('cash.sessions.close-form');
 Route::post('/sessions/{session}/cloture', [CashSessionController::class, 'close'])->name('cash.sessions.close');
 Route::post('/sessions/{session}/validation', [CashSessionController::class, 'validateSession'])->name('cash.sessions.validate');
+Route::get('/sessions/{session}/rapport.pdf', [CashSessionController::class, 'exportPdf'])->name('cash.sessions.report-pdf');
+Route::get('/sessions/{session}/rapport.xls', [CashSessionController::class, 'exportExcel'])->name('cash.sessions.report-excel');

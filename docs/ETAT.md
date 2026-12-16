@@ -80,3 +80,14 @@ Landing `/` → `SiteController@home` (plus de redirect login anonyme). CMS `/su
 - Pages légales seedées en **brouillon** — publication après validation métier.
 - Pas de merge `main` / pas de prod.
 - Doublons PR LOT 03 / SMTP à consolider avant merge.
+
+## LOT 03 — en cours (branche `lot-03-clotures`, PR #14)
+
+| Domaine | État |
+|---|---|
+| Billetage / solde théorique vs physique | ClosureSummary |
+| Rapports X/Z PDF/Excel | Présent sur branche |
+| Report du fonds | Présent |
+| Règles R-CLO | Documentées |
+| Scénario SC-03-01 | Présent |
+

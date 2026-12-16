@@ -15,13 +15,17 @@ use App\Modules\Cash\Http\Requests\CashCountRequest;
 use App\Modules\Cash\Models\CashRegister;
 use App\Modules\Cash\Models\CashSession;
 use App\Modules\Cash\Queries\CashQueries;
-use App\Modules\Cash\Services\CashBalanceCalculator;
 use App\Modules\Cash\Services\CashSessionExport;
+use App\Modules\Cash\Services\ClosureSummary;
+use App\Modules\Cash\Services\SessionReportExcel;
+use App\Modules\Cash\Services\SessionReportPdf;
 use App\Modules\Core\Authorization\Permission;
 use App\Modules\Core\Support\Money;
 use App\Modules\Core\Tenancy\CurrentCompany;
+use App\Modules\Hardware\Enums\PaperWidth;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -113,22 +117,27 @@ final class CashSessionController extends Controller
         return to_route('cash.sessions.show', $session)->with('success', 'La session '.$session->reference().' est ouverte.');
     }
 
-    public function show(Request $request, CashSession $session, CashBalanceCalculator $calculator): Response
+    public function show(Request $request, CashSession $session, ClosureSummary $summary): Response
     {
         $session->load(['register', 'opener', 'closer', 'validator']);
         Gate::authorize('view', $session);
 
+        $closure = $summary->for($session);
+
         return Inertia::render('Cash/Sessions/Show', [
             'session' => CashPresenter::session($session),
-            'expected' => $session->isOpen() ? $calculator->expected($session) : null,
+            'expected' => $session->isOpen() ? $closure['expected'] : null,
+            'closure' => self::presentClosure($closure),
             'can' => [
                 'close' => Gate::allows('close', $session),
                 'validate' => Gate::allows('validate', $session),
+                'export' => $this->current->can(Permission::ReportsExport),
+                'report' => Gate::allows('view', $session),
             ],
         ]);
     }
 
-    public function closeForm(CashSession $session, CashBalanceCalculator $calculator): Response|RedirectResponse
+    public function closeForm(CashSession $session, ClosureSummary $summary): Response|RedirectResponse
     {
         $session->load(['register', 'opener']);
         Gate::authorize('view', $session);
@@ -138,15 +147,89 @@ final class CashSessionController extends Controller
         }
         Gate::authorize('close', $session);
 
+        $closure = $summary->for($session);
+
         return Inertia::render('Cash/Sessions/Close', [
             'session' => CashPresenter::session($session),
             'denominations' => $session->currency->denominations(),
-            'expected' => $calculator->expected($session),
+            'expected' => $closure['expected'],
             'breakdown' => array_map(
                 fn (array $line): array => ['key' => $line['key'], 'label' => $line['label'], 'amount' => $line['amount']],
-                $calculator->breakdown($session),
+                $closure['breakdown'],
             ),
+            'closure' => self::presentClosure($closure),
         ]);
+    }
+
+    /** Rapport X/Z en PDF (R-CLO-03). */
+    public function exportPdf(CashSession $session, SessionReportPdf $pdf): HttpResponse
+    {
+        $session->load(['register', 'opener', 'closer', 'validator']);
+        Gate::authorize('view', $session);
+        abort_unless($this->current->can(Permission::ReportsExport), 403);
+
+        $company = $this->current->getOrFail();
+        $type = $session->isOpen() ? 'x' : 'z';
+        $binary = $pdf->render($session, $company, PaperWidth::Mm80);
+
+        return response($binary, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="kori-rapport-'.$type.'-'.$session->reference().'.pdf"',
+        ]);
+    }
+
+    /** Rapport X/Z en Excel SpreadsheetML (R-CLO-03). */
+    public function exportExcel(CashSession $session, SessionReportExcel $excel): HttpResponse
+    {
+        $session->load(['register', 'opener', 'closer', 'validator']);
+        Gate::authorize('view', $session);
+        abort_unless($this->current->can(Permission::ReportsExport), 403);
+
+        $company = $this->current->getOrFail();
+        $type = $session->isOpen() ? 'x' : 'z';
+        $xml = $excel->render($session, $company);
+
+        return response($xml, 200, [
+            'Content-Type' => 'application/vnd.ms-excel',
+            'Content-Disposition' => 'attachment; filename="kori-rapport-'.$type.'-'.$session->reference().'.xls"',
+        ]);
+    }
+
+    /**
+     * @param  array{
+     *     opening: Money,
+     *     cash_inflows: Money,
+     *     cash_outflows: Money,
+     *     expected: Money,
+     *     counted: Money|null,
+     *     difference: Money|null,
+     *     float_carry: Money|null,
+     *     breakdown: list<array{key: string, label: string, amount: Money}>,
+     *     payment_methods: list<array{method: string, label: string, inflows: Money, outflows: Money, net: Money}>
+     * }  $closure
+     * @return array<string, mixed>
+     */
+    private static function presentClosure(array $closure): array
+    {
+        return [
+            'opening' => $closure['opening'],
+            'cash_inflows' => $closure['cash_inflows'],
+            'cash_outflows' => $closure['cash_outflows'],
+            'expected' => $closure['expected'],
+            'counted' => $closure['counted'],
+            'difference' => $closure['difference'],
+            'float_carry' => $closure['float_carry'],
+            'payment_methods' => array_map(
+                fn (array $row): array => [
+                    'method' => $row['method'],
+                    'label' => $row['label'],
+                    'inflows' => $row['inflows'],
+                    'outflows' => $row['outflows'],
+                    'net' => $row['net'],
+                ],
+                $closure['payment_methods'],
+            ),
+        ];
     }
 
     public function close(CashCountRequest $request, CashSession $session, CloseCashSession $action): RedirectResponse

@@ -62,3 +62,23 @@ export interface MemberOption {
     role: string;
     role_label: string;
 }
+
+/** Synthèse clôture (ClosureSummary) — LOT 03. */
+export interface ClosurePaymentLine {
+    method: string;
+    label: string;
+    inflows: Money;
+    outflows: Money;
+    net: Money;
+}
+
+export interface ClosureSummary {
+    opening: Money;
+    cash_inflows: Money;
+    cash_outflows: Money;
+    expected: Money;
+    counted: Money | null;
+    difference: Money | null;
+    float_carry: Money | null;
+    payment_methods: ClosurePaymentLine[];
+}

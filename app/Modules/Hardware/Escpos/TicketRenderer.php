@@ -16,9 +16,9 @@ final class TicketRenderer
     /**
      * @return list<string>
      */
-    public function preview(Ticket $ticket, PaperWidth $width): array
+    public function preview(Ticket $ticket, PaperWidth $width, ?int $columns = null): array
     {
-        $cols = $width->columns();
+        $cols = $columns ?? $width->columns();
         $out = [];
         if ($ticket->duplicate) {
             $out[] = self::center('*** DUPLICATA ***', $cols);

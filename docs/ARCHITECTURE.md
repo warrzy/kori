@@ -20,7 +20,7 @@ permettront d'extraire un module si nécessaire.
 | `Core` | Noyau partagé : `Money`, `Currency`, `OhadaCountry`, tenancy (`BelongsToCompany`, `CurrentCompany`), rôles/permissions, audit, contrats | 01 |
 | `Tenancy` | Entreprises, membres, sélection de l'entreprise active, paramètres | 01 |
 | `Identity` | Authentification, inscription, mot de passe, profil | 01 |
-| `Cash` | Caisses, affectations, sessions, billetage | 01 |
+| `Cash` | Caisses, affectations, sessions, billetage, clôtures X/Z | 01 / 03 |
 | `Dashboard` | Tableau de bord | 01 |
 | `Audit` | Consultation du journal d'audit | 01 |
 | `Billing` | Offres, abonnements, limites | 01.2 |
@@ -102,6 +102,9 @@ le backend reste l'unique garant.
   services taggés `kori.cash_balance_providers` (interface `CashBalanceProvider`).
   Le LOT 02 enregistre `MovementsCashBalanceProvider` (espèces uniquement ;
   Mobile Money / banque exclus du solde de session).
+- LOT 03 clôtures : `DetailedCashFlowProvider` (entrées/sorties),
+  `PaymentReconciliationProvider` (rapprochement par moyen), `ClosureSummary`,
+  exports PDF/Excel des rapports X/Z (`SessionReportPdf`, `SessionReportExcel`).
 - Événements `CashSessionOpened|Closed|Validated` : la comptabilité (LOT 09)
   s'y abonnera pour générer les écritures (compte 57x de la caisse).
 

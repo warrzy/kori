@@ -82,6 +82,23 @@ supprime pas : elle se marque **abrogée** avec la date et le lot.
   une seconde requête avec la même référence renvoie la session existante (idempotence, préparation hors connexion).
 - **R-SES-11** — Billetage : coupures autorisées selon la devise ; quantités entières de 0 à 100 000.
 
+## Clôtures enrichies (CLO) — LOT 03
+
+- **R-CLO-01** — À la clôture, le solde théorique détaille : solde initial (fonds d'ouverture),
+  entrées espèces, sorties espèces, puis solde théorique = initial + entrées − sorties
+  (via `DetailedCashFlowProvider` / `CashBalanceProvider`).
+- **R-CLO-02** — Écart de clôture = montant physique compté (billetage multi-devise) − solde
+  théorique. Un écart non nul (+ ou −) exige une justification (≥ 5 caractères) ; la validation
+  reste séparée (R-SES-07) et l'historique des sessions reste consultable.
+- **R-CLO-03** — Rapport X : état intermédiaire d'une session ouverte, sans effet sur la session.
+  Rapport Z : état de clôture d'une session clôturée ou validée. Exports PDF et Excel (SpreadsheetML)
+  réservés aux rôles ayant `reports.export`.
+- **R-CLO-04** — Le rapprochement par moyen de paiement (espèces, Mobile Money, banque) présente
+  entrées, sorties et net pour chaque moyen journalisé sur la session.
+- **R-CLO-05** — Le report du fonds est le montant compté à la clôture ; il sert de référence
+  d'ouverture de la session suivante (R-SES-03). Sur une session ouverte, le report prévisionnel
+  égale le solde théorique.
+
 ## Mouvements de caisse (MOV) — LOT 02
 
 - **R-MOV-01** — Un mouvement en espèces n'est possible que sur une session de caisse **ouverte**.

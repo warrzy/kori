@@ -347,6 +347,30 @@
       "attendu": "Écriture inverse créée ; journal à jour ; ressource étrangère en 404."
     },
     {
+      "id": "SC-03-01",
+      "lot": "03",
+      "titre": "A — Clôture avec billetage, écart, report et rapports X/Z",
+      "acteur": "Caissier puis comptable",
+      "regles": [
+        "R-CLO-01",
+        "R-CLO-02",
+        "R-CLO-03",
+        "R-CLO-04",
+        "R-CLO-05",
+        "R-SES-05",
+        "R-SES-07"
+      ],
+      "etapes": [
+        "Ouvrir une session avec fonds initial",
+        "Enregistrer des entrées et sorties espèces (et éventuellement MoMo)",
+        "Consulter le solde théorique (initial + entrées − sorties) et le rapprochement par moyen",
+        "Clôturer avec billetage différent du théorique sans puis avec justification",
+        "Exporter les rapports X (avant) / Z (après) en PDF et Excel",
+        "Valider la session par un responsable distinct ; vérifier le report du fonds à la réouverture"
+      ],
+      "attendu": "Écart justifié enregistré ; session validée immuable ; report du fonds = montant compté ; exports PDF/Excel disponibles ; isolation préservée."
+    },
+    {
       "id": "SC-14-01",
       "lot": "01.4",
       "titre": "Pages marketing publiques accessibles",

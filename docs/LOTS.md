@@ -11,7 +11,8 @@ du produit** avant le démarrage du suivant. Les scénarios détaillés sont dan
 | 01.3 | Refonte UI/UX émeraude · KORI CAISSE | 01.2 | Livré (design system) |
 | 01.4 | Site commercial (landing, CMS, souscription) | 01.2 / 01.3 | En cours (`lot-01.4-landing-page`) |
 | 02 | Mouvements de caisse et brouillard | 01 | En cours (`lot-02-mouvements`) |
-| 03 | Référentiels commerciaux (tiers, articles, taxes) | 01 | À faire |
+| 03 | Clôtures enrichies (X/Z, écarts, report fonds) | 01, 02 | En cours (`lot-03-clotures`) |
+| 03.b | Référentiels commerciaux (tiers, articles, taxes) | 01 | À faire (reporté) |
 | 04 | Ventes, facturation et encaissements | 02, 03 | À faire |
 | 05 | Achats, dépenses et décaissements | 02, 03 | À faire |
 | 06 | Gestion des stocks | 03, 04, 05 | À faire |
@@ -122,7 +123,18 @@ sans paiement réel), les formulaires leads et le SEO préprod.
 - Plafonds de caisse et seuil d'alerte, interdiction du solde négatif.
 - Transferts entre caisses de la même entreprise.
 
-## LOT 03 — Référentiels commerciaux
+## LOT 03 — Clôtures de caisse (enrichies)
+
+> Note roadmap historique : « référentiels commerciaux » est reporté ; le LOT 03 livré ici
+> couvre les **clôtures** (autorisé mission autonome). Les référentiels suivront sous un lot dédié.
+
+- Billetage multi-devise, solde initial / entrées / sorties espèces, théorique vs physique, écarts +/−.
+- Justification d'écart, validation séparée (R-SES-07), historique des sessions.
+- Rapports X et Z, export PDF / Excel.
+- Report du fonds, rapprochement par moyen de paiement.
+- Scénarios `SC-03-*`, règles `R-CLO-*`.
+
+## LOT 03.b — Référentiels commerciaux (reporté)
 - Clients et fournisseurs (tiers), comptes collectifs SYSCOHADA (411, 401).
 - Articles et services, unités, catégories, prix de vente, codes-barres.
 - Taxes (TVA par pays, AIB/précompte selon pays), paramétrage fiscal par entreprise.
