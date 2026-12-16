@@ -1,3 +1,7 @@
+<?php
+
+declare(strict_types=1);
+
 namespace App\Modules\CashMovements\Actions;
 
 use App\Models\User;
