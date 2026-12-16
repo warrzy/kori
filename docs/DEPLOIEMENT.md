@@ -148,21 +148,46 @@ du contrôle, **retour automatique** à la release précédente.
 ## 6. Déploiement automatique (GitHub Actions)
 
 `.github/workflows/deploy-staging.yml` déploie chaque commit d'une branche `lot-*`
-dont la CI est verte, ou à la demande (onglet Actions, avec option de validation complète).
-Il reste inactif tant que ces secrets (Settings → Secrets → Actions, environnement `recette`) manquent :
+dont la CI est verte (`workflow_run`), ou à la demande (onglet Actions).
+Chaîne : **backup → deploy SHA → migrations → `/up` → verify-server → smokes HTTPS / landing /connexion**.
+Anti double-déploiement : concurrency GitHub `deploy-staging` + verrou `flock` `.deploy.lock` sur le VPS.
+Basic Auth préprod **conservé** ; secrets uniquement via l'environnement GitHub `recette`
+(jamais exposés aux PR non fiables). Production : **hors scope** (LOT 13, validation humaine).
 
-| Secret | Valeur |
+### Intervention propriétaire unique
+
+Procédure **à faire une seule fois** (root sur le VPS). Le script est idempotent et n'agit
+que sur KORI (`kori-deploy`, sudoers dédié, `/var/www/kori`) — aucune autre app du VPS.
+
+```bash
+# Sur le VPS, après un checkout contenant le script :
+cd /var/www/kori
+sudo bash deploy/setup-github-deploy.sh
+# Optionnel : forcer l'IP affichée / régénérer la clé
+# sudo KORI_DEPLOY_HOST=147.79.118.212 KORI_ROTATE_DEPLOY_KEY=1 bash deploy/setup-github-deploy.sh
+```
+
+Le script :
+
+1. Crée l'utilisateur système **`kori-deploy`** (hors groupe `docker`).
+2. Génère une clé ed25519 dédiée et l'ajoute à `authorized_keys`.
+3. Installe un sudoers restreint : `sudo -u kori` (toutes commandes **en tant que** `kori`)
+   + `setup-preprod-https.sh` en root uniquement.
+4. Affiche `ssh-keyscan` (`STAGING_KNOWN_HOSTS`) et les valeurs à coller dans GitHub.
+
+Ensuite, dans **GitHub → Settings → Environments → `recette`**, créer les secrets :
+
+| Secret | Source |
 |---|---|
-| `STAGING_HOST` | `147.79.118.212` |
-| `STAGING_USER` | utilisateur SSH (idéalement un utilisateur de déploiement dédié, sudo limité à `sudo -u kori`) |
-| `STAGING_SSH_KEY` | clé privée **dédiée** (générée pour l'occasion, ajoutée à `authorized_keys` du serveur) |
-| `STAGING_KNOWN_HOSTS` | sortie de `ssh-keyscan -t ed25519 147.79.118.212` |
-| `STAGING_PREPROD_URL` | optionnel — `https://preprod.koricaisse.com` (smoke HTTPS) |
-| `STAGING_BASIC_USER` / `STAGING_BASIC_PASS` | optionnel — HTTP Basic Auth préprod (smoke) |
+| `STAGING_HOST` | IP/FQDN du VPS (affiché par le script) |
+| `STAGING_USER` | `kori-deploy` |
+| `STAGING_SSH_KEY` | clé **privée** affichée (jamais committer) |
+| `STAGING_KNOWN_HOSTS` | sortie `ssh-keyscan` affichée |
+| `STAGING_PREPROD_URL` | optionnel — `https://preprod.koricaisse.com` |
+| `STAGING_BASIC_USER` / `STAGING_BASIC_PASS` | optionnel — depuis `/root/.kori-preprod-basic-auth` |
 
-Sans les quatre secrets SSH, le workflow **ne déploie pas** (notice + succès no-op). Le déploiement
-**production** n’existe pas dans ce workflow : validation humaine obligatoire avant toute
-prod / merge `main` (LOT 13).
+Sans les quatre secrets SSH, le workflow **ne déploie pas** (notice + succès no-op).
+Ne jamais coller ces valeurs dans une issue, une PR ou le dépôt.
 
 Déploiement manuel Actions : *Actions → Déploiement recette → Run workflow* avec `ref=lot-01.2`,
 `verify=true`, et éventuellement `setup_preprod_https=true` (relance idempotente de
