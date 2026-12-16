@@ -50,7 +50,7 @@ function unpublish(): void {
 <template>
     <PlatformLayout title="Accueil du site">
         <div class="mx-auto max-w-3xl px-4 py-6 sm:px-6">
-            <PageHeader title="Accueil" subtitle="Héro, extrait et SEO de la page d'accueil publique">
+            <PageHeader title="Accueil" subtitle="Héro, extrait et contenu affichés sur / — slug home verrouillé">
                 <template #actions>
                     <div class="flex flex-wrap items-center gap-2">
                         <StatusBadge

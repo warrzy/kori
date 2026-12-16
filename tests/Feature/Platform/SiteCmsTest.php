@@ -47,7 +47,7 @@ it('met à jour l’accueil en brouillon puis publie [R-MKT-02]', function () {
         'body' => [
             'hero_title' => 'Titre héro test',
             'hero_subtitle' => 'Sous-titre test',
-            'content' => 'Contenu test',
+            'content' => 'Contenu complémentaire CMS',
         ],
         'seo_title' => 'SEO test',
         'seo_description' => 'Description SEO test',
@@ -55,12 +55,93 @@ it('met à jour l’accueil en brouillon puis publie [R-MKT-02]', function () {
 
     $home = SitePage::query()->where('slug', 'home')->firstOrFail();
     expect($home->status)->toBe(PageStatus::Draft)
-        ->and($home->body['hero_title'] ?? null)->toBe('Titre héro test');
+        ->and($home->body['hero_title'] ?? null)->toBe('Titre héro test')
+        ->and($home->body['content'] ?? null)->toBe('Contenu complémentaire CMS')
+        ->and($home->excerpt)->toBe('Extrait test');
 
     $this->post('/super-admin/site/pages/'.$home->uuid.'/publication')->assertRedirect();
     expect($home->fresh()->status)->toBe(PageStatus::Published);
 
     expect(PlatformAuditLog::query()->where('action', 'platform.site_home_updated')->exists())->toBeTrue();
+});
+
+it('refuse de créer ou renommer une page avec le slug home réservé', function () {
+    actingAsPlatformAdmin();
+
+    $this->post('/super-admin/site/pages', [
+        'slug' => 'home',
+        'title' => 'Intrus',
+        'status' => PageStatus::Draft->value,
+        'excerpt' => null,
+        'body' => ['hero_title' => 'X', 'hero_subtitle' => 'Y', 'content' => ''],
+    ])->assertSessionHasErrors('slug');
+
+    $other = SitePage::query()->create([
+        'slug' => 'a-propos-cms',
+        'title' => 'À propos CMS',
+        'status' => PageStatus::Draft,
+        'body' => [],
+    ]);
+
+    $this->put('/super-admin/site/pages/'.$other->uuid, [
+        'slug' => 'home',
+        'title' => 'À propos CMS',
+        'status' => PageStatus::Draft->value,
+        'excerpt' => null,
+        'body' => ['hero_title' => '', 'hero_subtitle' => '', 'content' => ''],
+    ])->assertSessionHasErrors('slug');
+
+    expect(SitePage::query()->where('slug', 'home')->count())->toBeLessThanOrEqual(1);
+});
+
+it('affiche sur / les champs CMS accueil publiés (héro, extrait, contenu)', function () {
+    SitePage::query()->updateOrCreate(
+        ['slug' => 'home'],
+        [
+            'title' => 'Accueil',
+            'status' => PageStatus::Published,
+            'excerpt' => 'Extrait public CMS',
+            'body' => [
+                'hero_title' => 'Héro public CMS',
+                'hero_subtitle' => 'Sous-titre public CMS',
+                'content' => 'Bloc contenu public CMS',
+            ],
+            'published_at' => now(),
+        ],
+    );
+
+    $this->get('/')->assertOk()->assertInertia(fn ($page) => $page
+        ->component('Marketing/Site/Home')
+        ->where('cms.body.hero_title', 'Héro public CMS')
+        ->where('cms.body.hero_subtitle', 'Sous-titre public CMS')
+        ->where('cms.body.content', 'Bloc contenu public CMS')
+        ->where('cms.excerpt', 'Extrait public CMS'));
+});
+
+it('ne recrée pas l’accueil avec des défauts si la page home existe déjà', function () {
+    actingAsPlatformAdmin();
+
+    SitePage::query()->updateOrCreate(
+        ['slug' => 'home'],
+        [
+            'title' => 'Accueil édité',
+            'status' => PageStatus::Published,
+            'excerpt' => 'Ne pas écraser',
+            'body' => [
+                'hero_title' => 'Titre conservé',
+                'hero_subtitle' => 'Sous-titre conservé',
+                'content' => 'Contenu conservé',
+            ],
+            'published_at' => now(),
+        ],
+    );
+
+    $this->get('/super-admin/site/accueil')->assertOk()->assertInertia(fn ($page) => $page
+        ->where('page.body.hero_title', 'Titre conservé')
+        ->where('page.excerpt', 'Ne pas écraser'));
+
+    expect(SitePage::query()->where('slug', 'home')->count())->toBe(1)
+        ->and(SitePage::query()->where('slug', 'home')->value('title'))->toBe('Accueil édité');
 });
 
 it('crée une FAQ et marque un contact comme traité', function () {

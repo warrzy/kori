@@ -20,7 +20,7 @@ interface PageRow {
     body: { hero_title?: string; hero_subtitle?: string; content?: string };
 }
 
-const props = defineProps<{ pages: PageRow[] }>();
+const props = defineProps<{ pages: PageRow[]; homeEditorUrl?: string }>();
 const editing = ref<PageRow | null>(null);
 
 const form = useForm({
@@ -78,11 +78,20 @@ function unpublish(page: PageRow): void {
 <template>
     <PlatformLayout title="Pages du site">
         <div class="mx-auto max-w-6xl px-4 py-6 sm:px-6">
-            <PageHeader title="Pages" subtitle="Brouillon · aperçu · publication">
+            <PageHeader title="Pages" subtitle="Brouillon · aperçu · publication (hors accueil)">
                 <template #actions>
                     <AppButton variant="secondary" @click="openCreate">Nouvelle page</AppButton>
                 </template>
             </PageHeader>
+
+            <p
+                v-if="homeEditorUrl"
+                class="mb-4 rounded-lg bg-brand-50 px-4 py-3 text-sm text-brand-900 ring-1 ring-brand-100"
+            >
+                La page d'accueil (slug <code class="font-mono">home</code>) s'édite uniquement depuis
+                <Link :href="homeEditorUrl" class="font-semibold underline">Site → Accueil</Link>
+                — le slug n'est pas renommable.
+            </p>
 
             <div class="grid gap-8 lg:grid-cols-2">
                 <ul class="space-y-3">
