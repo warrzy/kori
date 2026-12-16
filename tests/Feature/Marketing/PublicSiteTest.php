@@ -73,6 +73,9 @@ it('sert les meta SEO dans le HTML initial (sans SSR)', function () {
         ->toContain('property="og:title"')
         ->toContain('property="og:type"')
         ->toContain('rel="canonical"')
+        ->toContain('data-inertia="canonical"')
+        ->toContain('data-inertia="og:title"')
+        ->toContain('data-inertia="robots"')
         ->toContain('application/ld+json')
         ->not->toContain('"price":"0"')
         ->not->toContain('"price": "0"');
