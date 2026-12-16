@@ -26,7 +26,8 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 
 beforeEach(function () {
-    expect(config('mail.default'))->toBe('array');
+    // CI : array ; Recette Docker : mailpit (sandbox) peut déjà être le défaut.
+    expect(config('mail.default'))->toBeIn(['array', 'log', 'mailpit']);
 });
 
 it('met les notifications critiques en file d\'attente (R-MSG-01)', function () {

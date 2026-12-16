@@ -65,11 +65,12 @@ function actingAsPlatformAdmin(?User $user = null): User
 }
 
 /**
- * Vérifie qu'un e-mail transactionnel a été envoyé via le mailer array (R-MSG-01).
+ * Vérifie qu'un e-mail transactionnel a été historisé (R-MSG-01).
+ * Mailer sandbox autorisés : array (CI), log, mailpit (Recette Docker).
  */
 function expectMailSent(string $recipient, string $subject, ?string $type = null): MailLog
 {
-    expect(config('mail.default'))->toBe('array');
+    expect(config('mail.default'))->toBeIn(['array', 'log', 'mailpit']);
 
     $query = MailLog::query()->where('recipient', $recipient)->where('subject', $subject);
     if ($type !== null) {
