@@ -12,11 +12,17 @@ step() {
 }
 in_app_test() { kc run --rm --no-deps -e APP_ENV=testing -e DB_DATABASE=kori_test kori-app "$@"; }
 
-# config('app.debug') via Artisan (kc est une fonction shell : pas de bash -c).
+# Runtime Laravel (kc = fonction shell : pas de bash -c).
+# Pas de tinker : sortie PsySH non-TTY peu fiable ; « about » affiche « Debug Mode … OFF ».
 assert_app_debug_off() {
-    local val
-    val="$(kc exec -T kori-app php artisan tinker --execute='echo json_encode((bool) config("app.debug"));' 2>/dev/null | tr -d '\r' | grep -E '^(true|false)$' | tail -1 || true)"
-    [ "$val" = "false" ]
+    local out
+    out="$(kc exec -T kori-app php artisan about --only=environment 2>/dev/null | tr -d '\r' || true)"
+    if echo "$out" | grep -qiE 'Debug Mode[[:space:].]*OFF'; then
+        return 0
+    fi
+    log "Debug Mode attendu OFF — extrait :"
+    echo "$out" | grep -iE 'Debug|Environment' || echo "(vide)"
+    return 1
 }
 assert_internal_ports_unpublished() {
     local c ports
