@@ -1,57 +1,69 @@
 # État d'avancement KORI
 
-_Mis à jour le 16/12/2026 (LOT 02 — restack sur tip après merge PR #11)._
+_Mis à jour le **16/12/2026** (~00:12 UTC). Constat factuel — pas de pourcentages inventés._
 
 | Élément | Valeur |
 |---|---|
-| Lot en cours | **LOT 02** — mouvements de caisse et brouillard (`lot-02-mouvements`, PR #12) |
-| Tip `lot-01.2` | **`4eb0393`** (merge PR #11 smoke préprod) |
-| Socle | LOT 01.2 + UI émeraude + site commercial (PR #9) |
+| Branche de référence | `lot-01.2` |
+| Tip `origin/lot-01.2` | **`5f22034`** (merge PR **#12** LOT 02) |
+| Jalon CI 4/4 post-landing | **`d2877d0`** (LOOP 1/2/3 + Recette Docker **success**) |
+| Landing marketing | **Dans tip** (PR #9 → `7a808ba`) |
+| LOT 02 mouvements | **Mergé** dans tip (`5f22034`) — CI LOOP1/2/3 + Recette verts avant merge |
+| Déploiement VPS tip | **Non exécuté** depuis agent (SSH Permission denied + secrets `STAGING_*` absents) |
+| Préprod HTTPS | `https://preprod.koricaisse.com` → **401 Basic Auth** (actif) |
 | Production / `main` | **Non** — pas de merge `main`, pas de prod |
 | Marque UI | **KORI CAISSE** · design émeraude |
 
-## Base / merge
+Mémoire détaillée : `docs/HANDOVER.md` · file de tâches : `docs/AUTONOMOUS-TASKS.json`.
 
-- PR [#9](https://github.com/warrzy/kori/pull/9) mergée → tip `7a808ba` (landing).
-- PR [#11](https://github.com/warrzy/kori/pull/11) mergée → tip **`4eb0393`** (smoke landing préprod).
-- PR [#10](https://github.com/warrzy/kori/pull/10) Super Admin CMS : **ouverte** (restack LOT 02 sans l’attendre).
-- PR [#12](https://github.com/warrzy/kori/pull/12) LOT 02 : restack + fix Prettier LOOP 1.
+## Pull requests
 
-## LOT 02 — périmètre
+| PR | État | Détail |
+|---|---|---|
+| [#9](https://github.com/warrzy/kori/pull/9) | **Mergée** | LOT 01.4 landing |
+| [#11](https://github.com/warrzy/kori/pull/11) | **Mergée** | Smoke landing + workflow prêt `STAGING_*` |
+| [#12](https://github.com/warrzy/kori/pull/12) | **Mergée** | LOT 02 mouvements / brouillard / CashBalanceProvider |
+| [#10](https://github.com/warrzy/kori/pull/10) | **Ouverte** | Super Admin CMS (LOT 01.5) — CI en cours |
+| [#13](https://github.com/warrzy/kori/pull/13) | **Ouverte** | Automatisation deploy GHA + `setup-github-deploy.sh` |
+| [#14](https://github.com/warrzy/kori/pull/14) / [#18](https://github.com/warrzy/kori/pull/18) | **Ouvertes** | LOT 03 clôtures (doublon — préférer #14 plus complet) |
+| [#16](https://github.com/warrzy/kori/pull/16) / [#19](https://github.com/warrzy/kori/pull/19) | **Ouvertes** | SMTP / messaging |
+| [#17](https://github.com/warrzy/kori/pull/17) | **Ouverte** | Handover + AUTONOMOUS-TASKS |
+
+## LOT 02 — dans tip
 
 | Domaine | État |
 |---|---|
 | Encaissements / décaissements | Module `CashMovements` |
-| Journal + brouillard journalier | `/mouvements`, `/brouillard` |
-| Catégories / tiers / justificatifs | `/categories-mouvements`, `/tiers` |
+| Journal + brouillard | `/mouvements`, `/brouillard` |
+| Catégories / tiers / justificatifs | Présent |
 | `CashBalanceProvider` espèces | `MovementsCashBalanceProvider` |
-| Séparation espèces / MoMo / banque | R-MOV-03 |
-| Contre-passation | R-MOV-05 |
-| Transferts entre caisses | R-MOV-11 |
-| Bons PDF 58/80 mm | `/mouvements/{uuid}/bon.pdf` |
-| Isolation `company_id` | Tests Feature + Isolation |
-| Scénarios SC-02-01…04 (A/B/C/D) | `contracts/scenarios.json` + tests |
+| Bons PDF 58/80 mm | Présent |
+| Scénarios SC-02 | Présents + tests |
 
 ## LOT 01.4 — rappel
 
-Site commercial mergé dans `lot-01.2` via PR #9 (`7a808ba`).
+Landing `/` → `SiteController@home` (plus de redirect login anonyme). CMS `/super-admin/site/*`, souscription, leads, SEO noindex.
 
 ## Boucles
 
-| # | Loop | État |
+| # | Loop | État constaté |
 |---|---|---|
-| 1–3 | Makefile / CI | Fix Prettier LOOP 1 sur #12 ; re-CI après restack |
-| 9 | UI/UX | Conservé |
-| 10 | Marketing | Conservé |
+| 1–3 + Recette | CI | Verts sur `d2877d0` ; verts sur PR #12 avant merge |
+| 9 | UI/UX | Script présent |
+| 10 | Marketing | Script présent |
 
 ## Blocages
 
-1. SSH agent cloud : Permission denied vers le VPS — pas de deploy depuis l'agent.
-2. Secrets GitHub `STAGING_*` (env `recette`) absents — workflow deploy = no-op hors secrets.
-3. Recette VPS LOT 02 : à exécuter après CI verte (`make deploy-staging` / `make verify-server`).
+1. **SSH agent cloud** : port 22 ouvert, **Permission denied** — pas de deploy direct.
+2. **Secrets GitHub `STAGING_*`** (env `recette`) **absents** — workflow deploy = **no-op**.
+3. **Basic Auth préprod** : smokes authentifiés nécessitent credentials VPS ou `STAGING_BASIC_*`.
+4. **Hostinger MCP VPS** : timeouts list VM — ops non fiables via ce canal.
+
+**Intervention propriétaire unique** : sur le VPS après pull tip, `sudo bash deploy/setup-github-deploy.sh` (PR #13) puis coller les secrets dans GitHub → Environments → `recette`.
 
 ## Dette / vigilance
 
 - Tarifs offres non fixés (R-ABO-08) — volontaire.
 - Pages légales seedées en **brouillon**.
 - Pas de merge `main` / pas de prod.
+- Doublons PR LOT 03 / SMTP à consolider avant merge.
