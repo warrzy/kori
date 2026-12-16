@@ -54,6 +54,9 @@ enum Role: string
                 Permission::ExpensesSubmit,
                 Permission::ExpensesApprove,
                 Permission::ExpensesExecute,
+                Permission::SalesView,
+                Permission::SalesOperate,
+                Permission::SalesManage,
             ],
             self::Cashier => [
                 Permission::RegistersView,
@@ -63,6 +66,8 @@ enum Role: string
                 Permission::MovementsOperate,
                 Permission::ExpensesView,
                 Permission::ExpensesSubmit,
+                Permission::SalesView,
+                Permission::SalesOperate,
             ],
             self::Accountant => [
                 Permission::RegistersView,
@@ -74,6 +79,7 @@ enum Role: string
                 Permission::ExpensesView,
                 Permission::ExpensesApprove,
                 Permission::ExpensesExecute,
+                Permission::SalesView,
             ],
         };
     }

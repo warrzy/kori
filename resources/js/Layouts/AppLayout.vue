@@ -85,6 +85,13 @@ const groups: NavGroup[] = [
                 icon: 'audit',
                 permission: 'expenses.view',
             },
+            {
+                label: 'Ventes',
+                route: 'sales.invoices.index',
+                match: 'sales.invoices.*',
+                icon: 'audit',
+                permission: 'sales.view',
+            },
         ],
     },
     {

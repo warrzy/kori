@@ -14,6 +14,7 @@ use App\Modules\Integrations\Providers\IntegrationsServiceProvider;
 use App\Modules\Marketing\Providers\MarketingServiceProvider;
 use App\Modules\Messaging\Providers\MessagingServiceProvider;
 use App\Modules\Platform\Providers\PlatformServiceProvider;
+use App\Modules\Sales\Providers\SalesServiceProvider;
 use App\Modules\Tenancy\Providers\TenancyServiceProvider;
 
 /*
@@ -35,6 +36,7 @@ return [
         'cash' => ['provider' => CashServiceProvider::class, 'lot' => '01', 'enabled' => true, 'routes' => true],
         'cash_movements' => ['provider' => CashMovementsServiceProvider::class, 'lot' => '02', 'enabled' => true, 'routes' => true],
         'expenses' => ['provider' => ExpensesServiceProvider::class, 'lot' => '04', 'enabled' => true, 'routes' => true],
+        'sales' => ['provider' => SalesServiceProvider::class, 'lot' => '04', 'enabled' => true, 'routes' => true],
         'dashboard' => ['provider' => DashboardServiceProvider::class, 'lot' => '01', 'enabled' => true, 'routes' => true],
         'audit' => ['provider' => AuditServiceProvider::class, 'lot' => '01', 'enabled' => true, 'routes' => true],
         'messaging' => ['provider' => MessagingServiceProvider::class, 'lot' => '01.2', 'enabled' => true, 'routes' => true],
@@ -44,7 +46,7 @@ return [
         'integrations' => ['provider' => IntegrationsServiceProvider::class, 'lot' => '01.2', 'enabled' => true, 'routes' => true],
         // Super Admin : routes propres (/super-admin, hors groupe « company »), chargées par son provider.
         'platform' => ['provider' => PlatformServiceProvider::class, 'lot' => '01.2', 'enabled' => true, 'routes' => false],
-        // 'sales' => LOT 04, 'mobile_money' => LOT 07, 'accounting' => LOT 09, 'sync' => LOT 11
+        // 'mobile_money' => LOT 07, 'accounting' => LOT 09, 'sync' => LOT 11
     ],
 
     // Mot de passe des comptes de démonstration (généré aléatoirement en recette).
