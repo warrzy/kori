@@ -7,11 +7,13 @@
 # Usage :
 #   sudo bash deploy/disable-preprod-basic-auth.sh           # apply
 #   sudo bash deploy/disable-preprod-basic-auth.sh apply
-#   sudo bash deploy/disable-preprod-basic-auth.sh revert    # restaure dernier backup
+#   sudo bash deploy/disable-preprod-basic-auth.sh revert    # restaure backup pré-public
 #   sudo KORI_ROTATE_DEMO_PASSWORDS=1 bash deploy/disable-preprod-basic-auth.sh
 #
 # Effets (apply) :
 #   - backup Nginx KORI uniquement (sites-available/enabled + conf.d map + htpasswd)
+#   - le marqueur de revert pointe vers le PREMIER backup encore avec Basic Auth
+#     (re-apply n'écrase pas ce point de restauration)
 #   - vhost public SANS auth_basic (template dépôt)
 #   - rotation du secret Basic Auth technique (invalide les anciens mots de passe)
 #   - nginx -t puis reload (autres apps intactes)
@@ -47,6 +49,14 @@ rnd_alnum() {
   printf '%s' "${hex:0:$n}"
 }
 
+php_single_quoted() {
+  # Escape for PHP single-quoted string: \ and '
+  local s="$1"
+  s="${s//\\/\\\\}"
+  s="${s//\'/\\\'}"
+  printf "%s" "$s"
+}
+
 [ "$(id -u)" -eq 0 ] || fail "à lancer en root (sudo bash deploy/disable-preprod-basic-auth.sh)"
 [ -d "$DIR" ] || fail "dossier introuvable : $DIR"
 have nginx || fail "nginx absent"
@@ -78,19 +88,49 @@ env_set() {
   chmod 600 "$DIR/.env"
 }
 
+vhost_has_basic_auth() {
+  local f="$1"
+  [ -f "$f" ] || return 1
+  grep -Eq '^\s*auth_basic\s+' "$f"
+}
+
+# Backup KORI nginx. Le marqueur de revert ne change QUE si le vhost live
+# a encore auth_basic (premier apply). Un re-apply crée un backup annexe
+# mais conserve le point de restauration pré-public.
 backup_kori_nginx() {
   local dest="${BACKUP_ROOT}/${STAMP}"
+  local preserve_marker=0
   log "Backup Nginx KORI → $dest"
   mkdir -p "$dest"
   [ -f "$SITE_AVAILABLE" ] && cp -a "$SITE_AVAILABLE" "$dest/"
-  [ -L "$SITE_ENABLED" ] || [ -f "$SITE_ENABLED" ] && cp -a "$SITE_ENABLED" "$dest/sites-enabled-${DOMAIN}" 2>/dev/null || true
+  { [ -L "$SITE_ENABLED" ] || [ -f "$SITE_ENABLED" ]; } && cp -a "$SITE_ENABLED" "$dest/sites-enabled-${DOMAIN}" 2>/dev/null || true
   [ -f "$MAP_CONF" ] && cp -a "$MAP_CONF" "$dest/"
   [ -f "$BASIC_FILE" ] && cp -a "$BASIC_FILE" "$dest/"
   [ -f "$BASIC_SECRET_FILE" ] && cp -a "$BASIC_SECRET_FILE" "$dest/"
-  # Snapshot complet conf.d / sites pour revert sûr (fichiers KORI seulement déjà copiés ;
-  # on archive aussi le vhost live tel quel).
-  printf '%s\n' "$dest" > "$MARKER_FILE"
-  chmod 600 "$MARKER_FILE"
+
+  if [ -f "$MARKER_FILE" ]; then
+    local prev
+    prev="$(tr -d '[:space:]' < "$MARKER_FILE" || true)"
+    if [ -n "$prev" ] && [ -d "$prev" ] && vhost_has_basic_auth "${prev}/${DOMAIN}"; then
+      preserve_marker=1
+      log "Marqueur revert conservé → $prev (Basic Auth d'origine)"
+    fi
+  fi
+
+  if [ "$preserve_marker" -eq 0 ]; then
+    if vhost_has_basic_auth "$SITE_AVAILABLE"; then
+      printf '%s\n' "$dest" > "$MARKER_FILE"
+      chmod 600 "$MARKER_FILE"
+      log "Marqueur revert (pré-public) → $dest"
+    elif [ ! -f "$MARKER_FILE" ]; then
+      # Pas de Basic Auth live et pas de marqueur : enregistrer quand même.
+      printf '%s\n' "$dest" > "$MARKER_FILE"
+      chmod 600 "$MARKER_FILE"
+      log "Marqueur revert (état courant, sans Basic Auth) → $dest"
+    else
+      log "Marqueur revert inchangé ($(cat "$MARKER_FILE"))"
+    fi
+  fi
   echo "$dest"
 }
 
@@ -103,7 +143,6 @@ install_public_vhost() {
   map_src="$SCRIPT_DIR/nginx/kori-preprod-map.conf"
   [ -f "$map_src" ] && install -m 644 "$map_src" "$MAP_CONF"
   sed -e "s#127.0.0.1:8080#127.0.0.1:${port}#g" "$template" > "$SITE_AVAILABLE"
-  # Garantir absence d'auth_basic sur le site (défense en profondeur).
   if grep -Eiq '^\s*auth_basic\s+' "$SITE_AVAILABLE"; then
     fail "auth_basic encore présent dans $SITE_AVAILABLE après génération — abandon"
   fi
@@ -142,13 +181,15 @@ rotate_demo_passwords_if_requested() {
     return 0
   }
   [ -f "$DIR/.env" ] || fail ".env absent"
-  local new_pass creds
+  local new_pass creds php_pass
   new_pass="$(rnd_alnum 8)-$(rnd_alnum 8)-$(rnd_alnum 8)"
+  php_pass="$(php_single_quoted "$new_pass")"
   log "Rotation KORI_DEMO_PASSWORD + hash *@kori.test (sans wipe DB)"
   env_set KORI_DEMO_PASSWORD "$new_pass"
+  # Injecter le MDP en clair dans tinker (le conteneur peut encore avoir l'ancien env/cache).
   kc exec -T kori-app php artisan tinker --execute="
-\$p = config('kori.demo_password');
-abort_if(!is_string(\$p) || \$p === '', 'KORI_DEMO_PASSWORD vide');
+\$p = '${php_pass}';
+abort_if(\$p === '', 'mot de passe démo vide');
 \$n = 0;
 foreach (\\App\\Models\\User::query()->where('email', 'like', '%@kori.test')->cursor() as \$u) {
     \$u->forceFill(['password' => \$p])->save();
@@ -171,22 +212,29 @@ echo \"updated=\$n\";
   } > "$creds"
   chown kori:kori "$creds" 2>/dev/null || true
   chmod 600 "$creds"
-  # Recreate app pour recharger env (volumes conservés)
+  # Recharger l'env dans les services (volumes conservés).
   kc up -d --no-deps --force-recreate kori-app kori-worker kori-scheduler >/dev/null || true
+  kc exec -T kori-app php artisan config:clear >/dev/null 2>&1 || true
   log "MDP démo rotaté → $creds (ne pas committer)"
 }
 
 smoke_public() {
-  local base="https://${DOMAIN}" code
+  local base="https://${DOMAIN}" code tmp headers
   log "Smoke public sans -u"
   code="$(curl -s -o /dev/null -w '%{http_code}' "${base}/")"
   [ "$code" = "200" ] || fail "/ → $code (attendu 200)"
-  curl -fsSI "${base}/" | tr -d '\r' | grep -qi '^www-authenticate:' \
-    && fail "WWW-Authenticate encore présent"
-  curl -fsS -L "${base}/" | grep -qE 'Marketing\\?/Site\\?/Home' \
-    || fail "Marketing/Site/Home introuvable sur /"
-  curl -fsSI "${base}/" | tr -d '\r' | grep -qi 'x-robots-tag:.*noindex' \
-    || fail "noindex manquant"
+
+  headers="$(mktemp)"
+  tmp="$(mktemp)"
+  trap 'rm -f "$headers" "$tmp"' RETURN
+
+  curl -fsSI "${base}/" | tr -d '\r' > "$headers"
+  grep -qi '^www-authenticate:' "$headers" && fail "WWW-Authenticate encore présent"
+  grep -qi 'x-robots-tag:.*noindex' "$headers" || fail "noindex manquant"
+
+  # Écrire le corps puis greper (évite SIGPIPE sous pipefail).
+  curl -fsS -L -o "$tmp" "${base}/"
+  grep -qE 'Marketing\\?/Site\\?/Home' "$tmp" || fail "Marketing/Site/Home introuvable sur /"
   log "✓ / → 200 Marketing/Site/Home (sans Basic Auth, noindex OK)"
 }
 
@@ -201,27 +249,24 @@ do_apply() {
   systemctl reload nginx
   log "Nginx rechargé (gracieux) — autres apps intactes"
   rotate_demo_passwords_if_requested
-  # Attendre un instant puis smoke
   sleep 1
   smoke_public
-  log "Apply OK. Backup : $bak"
+  log "Apply OK. Backup session : $bak"
+  log "Revert pointe vers : $(cat "$MARKER_FILE" 2>/dev/null || echo '?')"
   log "Revert : sudo bash $SCRIPT_DIR/disable-preprod-basic-auth.sh revert"
 }
 
 do_revert() {
   local bak
   [ -f "$MARKER_FILE" ] || fail "aucun marqueur de backup ($MARKER_FILE)"
-  bak="$(cat "$MARKER_FILE")"
+  bak="$(tr -d '[:space:]' < "$MARKER_FILE")"
   [ -d "$bak" ] || fail "backup introuvable : $bak"
   log "Revert depuis $bak"
-  [ -f "$bak/${DOMAIN}" ] || [ -f "$bak/preprod.koricaisse.com.conf" ] \
-    || [ -f "$SITE_AVAILABLE" ] || true
   if [ -f "${bak}/${DOMAIN}" ]; then
     cp -a "${bak}/${DOMAIN}" "$SITE_AVAILABLE"
   elif [ -f "${bak}/$(basename "$SITE_AVAILABLE")" ]; then
     cp -a "${bak}/$(basename "$SITE_AVAILABLE")" "$SITE_AVAILABLE"
   else
-    # Fichier sauvegardé sous le nom du domaine
     local f
     f="$(find "$bak" -maxdepth 1 -type f -name "*${DOMAIN}*" ! -name 'sites-enabled-*' | head -1 || true)"
     [ -n "$f" ] || fail "vhost absent dans $bak"
@@ -233,7 +278,7 @@ do_revert() {
   ln -sfn "$SITE_AVAILABLE" "$SITE_ENABLED"
   nginx -t || fail "nginx -t échoué après revert"
   systemctl reload nginx
-  log "Revert OK — Basic Auth restauré tel qu'avant apply (si présent dans le backup)"
+  log "Revert OK — état Nginx restauré depuis $bak"
 }
 
 case "$ACTION" in

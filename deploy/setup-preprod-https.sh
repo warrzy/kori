@@ -175,13 +175,11 @@ HAVE_CERT=0
 [ -f "${LE_LIVE}/fullchain.pem" ] && [ -f "${LE_LIVE}/privkey.pem" ] && HAVE_CERT=1
 
 install_http_only_vhost() {
+  # Phase ACME uniquement : pas de proxy applicatif en clair.
+  # Si Certbot échoue, le site reste 503 (pas d'HTTP public sans TLS).
   cat > "$SITE_AVAILABLE" <<EOF
-# Préprod KORI — phase HTTP (ACME). Généré ${STAMP}.
-# Pas de auth_basic sur le site public.
-upstream kori_preprod_upstream {
-    server 127.0.0.1:${PORT};
-    keepalive 8;
-}
+# Préprod KORI — phase HTTP ACME uniquement. Généré ${STAMP}.
+# Pas de proxy app tant que le certificat n'est pas obtenu.
 server {
     listen 80;
     listen [::]:80;
@@ -194,17 +192,8 @@ server {
         default_type "text/plain";
     }
     location / {
-        proxy_http_version 1.1;
-        proxy_set_header Connection "";
-        proxy_set_header Host              \$host;
-        proxy_set_header X-Real-IP         \$remote_addr;
-        proxy_set_header X-Forwarded-For   \$proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto \$scheme;
-        proxy_set_header X-Forwarded-Host  \$host;
-        proxy_set_header X-Forwarded-Port  \$server_port;
-        proxy_set_header Authorization \$http_authorization;
-        proxy_pass http://kori_preprod_upstream;
         add_header X-Robots-Tag "noindex, nofollow" always;
+        return 503;
     }
 }
 EOF
@@ -241,7 +230,7 @@ if [ "$HAVE_CERT" -eq 1 ]; then
   log "Certificat Let's Encrypt déjà présent — vhost HTTPS complet"
   install_full_vhost
 else
-  log "Pas encore de certificat — vhost HTTP (ACME + proxy)"
+  log "Pas encore de certificat — vhost HTTP ACME seul (503 hors challenge)"
   install_http_only_vhost
 fi
 

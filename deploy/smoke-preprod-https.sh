@@ -1,5 +1,9 @@
 #!/usr/bin/env bash
 # Smokes HTTPS préprod publics — sans HTTP Basic Auth.
+# Exit codes :
+#   0 = OK (public)
+#   2 = Basic Auth encore actif (migration owner pending) — GHA traite comme skip
+#   1 = échec réel
 # Usage :
 #   bash deploy/smoke-preprod-https.sh
 set -euo pipefail
@@ -20,6 +24,14 @@ check() {
 }
 
 log "Cible : $BASE (sans Basic Auth)"
+
+root_code="$(curl -s -o /dev/null -w '%{http_code}' "${BASE}/" || true)"
+root_headers="$(curl -sSI "${BASE}/" 2>/dev/null | tr -d '\r' || true)"
+if [ "$root_code" = "401" ] && echo "$root_headers" | grep -qi '^www-authenticate:'; then
+  log "! Basic Auth encore actif sur / (401) — migration owner pending"
+  log "  Sur le VPS : sudo bash deploy/disable-preprod-basic-auth.sh"
+  exit 2
+fi
 
 check "HTTP → HTTPS (301/302)" \
   bash -c "code=\$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: ${DOMAIN}' 'http://${DOMAIN}/connexion'); [ \"\$code\" = 301 ] || [ \"\$code\" = 302 ]"
@@ -42,8 +54,11 @@ check "X-Robots-Tag noindex" \
 check "HTTPS /connexion (Inertia data-page)" \
   bash -c "curl -fsS '${BASE}/connexion' | grep -q 'data-page'"
 
+tmp="$(mktemp)"
+trap 'rm -f "$tmp"' EXIT
+curl -fsS "${BASE}/connexion" -o "$tmp"
 check "Pas de mixed content http:// dans /connexion" \
-  bash -c "! curl -fsS '${BASE}/connexion' | grep -qE 'http://[^/]|src=\"http://|href=\"http://'"
+  bash -c "! grep -qE 'http://[^/]|src=\"http://|href=\"http://' '$tmp'"
 
 echo
 if [ "$fail" -ne 0 ]; then

@@ -142,8 +142,18 @@ jobs:
           export KORI_PREPROD_DOMAIN="${PREPROD_URL#https://}"
           export KORI_PREPROD_DOMAIN="${KORI_PREPROD_DOMAIN#http://}"
           export KORI_PREPROD_DOMAIN="${KORI_PREPROD_DOMAIN%%/*}"
+          set +e
           bash deploy/smoke-preprod-https.sh
-          echo 'SMOKE_HTTPS=ok' >> "$GITHUB_ENV"
+          rc=$?
+          set -e
+          if [ "$rc" -eq 0 ]; then
+            echo 'SMOKE_HTTPS=ok' >> "$GITHUB_ENV"
+          elif [ "$rc" -eq 2 ]; then
+            echo '::notice::Basic Auth encore actif — lancer sudo bash deploy/disable-preprod-basic-auth.sh sur le VPS. Deploy app OK.'
+            echo 'SMOKE_HTTPS=pending-owner-migration' >> "$GITHUB_ENV"
+          else
+            exit "$rc"
+          fi
 
       - name: Smoke landing / public (Marketing/Site/Home)
         if: env.HAS_SECRETS == 'true' && env.PREPROD_URL != '' && env.SMOKE_LANDING == 'true'
@@ -153,8 +163,18 @@ jobs:
           export KORI_PREPROD_DOMAIN="${PREPROD_URL#https://}"
           export KORI_PREPROD_DOMAIN="${KORI_PREPROD_DOMAIN#http://}"
           export KORI_PREPROD_DOMAIN="${KORI_PREPROD_DOMAIN%%/*}"
+          set +e
           bash deploy/smoke-preprod-landing.sh
-          echo 'SMOKE_LANDING_RESULT=ok' >> "$GITHUB_ENV"
+          rc=$?
+          set -e
+          if [ "$rc" -eq 0 ]; then
+            echo 'SMOKE_LANDING_RESULT=ok' >> "$GITHUB_ENV"
+          elif [ "$rc" -eq 2 ]; then
+            echo '::notice::Landing smoke skip — Basic Auth encore actif (owner : disable-preprod-basic-auth.sh).'
+            echo 'SMOKE_LANDING_RESULT=pending-owner-migration' >> "$GITHUB_ENV"
+          else
+            exit "$rc"
+          fi
 
       - name: Rapport de sortie
         if: always()
