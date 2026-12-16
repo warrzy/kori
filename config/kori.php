@@ -109,6 +109,7 @@ return [
         'cash.session_validated' => ['label' => 'Clôture validée', 'category' => 'caisse', 'configurable' => true, 'default' => true, 'status' => 'implemented'],
         'billing.subscription_suspended' => ['label' => 'Suspension de l\'abonnement', 'category' => 'abonnement', 'configurable' => false, 'default' => true, 'status' => 'implemented'],
         'platform.smtp_test' => ['label' => 'Test d\'envoi', 'category' => 'plateforme', 'configurable' => false, 'default' => true, 'status' => 'implemented'],
+        'platform.company_registered' => ['label' => 'Nouvelle inscription entreprise (admin)', 'category' => 'plateforme', 'configurable' => false, 'default' => true, 'status' => 'implemented'],
         'marketing.lead_received' => ['label' => 'Demande site (contact / démo / devis)', 'category' => 'marketing', 'configurable' => false, 'default' => true, 'status' => 'implemented'],
         'marketing.subscription_intent' => ['label' => 'Demande de souscription', 'category' => 'marketing', 'configurable' => false, 'default' => true, 'status' => 'implemented'],
         'sales.receipt_pdf' => ['label' => 'Reçu PDF', 'category' => 'ventes', 'configurable' => true, 'default' => true, 'status' => 'planned'],

@@ -5,11 +5,10 @@ declare(strict_types=1);
 namespace App\Modules\Marketing\Actions;
 
 use App\Modules\Billing\Models\Plan;
-use App\Modules\Marketing\Models\SiteSetting;
 use App\Modules\Marketing\Models\SubscriptionIntent;
 use App\Modules\Marketing\Notifications\SubscriptionIntentSubmittedNotification;
+use App\Modules\Messaging\Services\AdminMailNotifier;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Notification;
 use InvalidArgumentException;
 
 /**
@@ -17,6 +16,8 @@ use InvalidArgumentException;
  */
 final class AdvanceSubscriptionIntent
 {
+    public function __construct(private readonly AdminMailNotifier $adminMail) {}
+
     public function start(?string $ip = null): SubscriptionIntent
     {
         return SubscriptionIntent::query()->create([
@@ -77,11 +78,8 @@ final class AdvanceSubscriptionIntent
             $intent->save();
 
             if ($intent->status === 'submitted') {
-                $notifyTo = SiteSetting::getValue('leads_notify_email');
-                if (is_string($notifyTo) && filter_var($notifyTo, FILTER_VALIDATE_EMAIL)) {
-                    Notification::route('mail', $notifyTo)
-                        ->notify(new SubscriptionIntentSubmittedNotification($intent));
-                }
+                // R-MSG-08 — souscription 9 étapes.
+                $this->adminMail->notify(new SubscriptionIntentSubmittedNotification($intent));
             }
 
             return $intent->refresh();

@@ -133,6 +133,13 @@ function statusTone(status: string): 'success' | 'warning' | 'danger' | 'neutral
             <code class="font-mono text-xs">MAIL_ALLOW_REAL_SMTP</code>.
         </div>
 
+        <p class="mb-4 text-sm text-slate-600">
+            CLI sécurisée (préprod) :
+            <code class="font-mono text-xs">php artisan kori:mail:configure|test|diagnose</code>
+            — le mot de passe SMTP se saisit en invite secrète ou via
+            <code class="font-mono text-xs">MAIL_PASSWORD</code>, jamais en argument.
+        </p>
+
         <div class="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
             <div class="rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
                 <p class="text-xs text-slate-500">Envoyés (24 h)</p>

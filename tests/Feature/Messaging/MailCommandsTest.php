@@ -1,0 +1,127 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Models\User;
+use App\Modules\Marketing\Models\SiteSetting;
+use App\Modules\Messaging\Models\MailLog;
+use App\Modules\Messaging\Notifications\SmtpTestNotification;
+use App\Modules\Messaging\Services\MailSettings;
+use App\Modules\Platform\Models\PlatformSetting;
+use Illuminate\Support\Facades\Notification;
+
+it('[SC-MSG-07] enregistre les commandes kori:mail:configure|test|diagnose', function () {
+    $this->artisan('list', ['--raw' => true])
+        ->expectsOutputToContain('kori:mail:configure')
+        ->expectsOutputToContain('kori:mail:test')
+        ->expectsOutputToContain('kori:mail:diagnose')
+        ->assertSuccessful();
+});
+
+it('[SC-MSG-07] configure le SMTP via CLI sans argument mot de passe (R-MSG-04)', function () {
+    putenv('MAIL_PASSWORD=SecretSmtpCli2026!');
+    $_ENV['MAIL_PASSWORD'] = 'SecretSmtpCli2026!';
+
+    try {
+        $this->artisan('kori:mail:configure', [
+            '--provider' => 'mailpit',
+            '--host' => 'mailpit',
+            '--port' => '1025',
+            '--encryption' => 'none',
+            '--from-address' => 'no-reply@kori.test',
+            '--from-name' => 'KORI CAISSE',
+            '--username' => 'kori',
+            '--enabled' => '1',
+            '--sandbox' => '1',
+            '--force' => true,
+        ])->assertSuccessful();
+    } finally {
+        putenv('MAIL_PASSWORD');
+        unset($_ENV['MAIL_PASSWORD']);
+    }
+
+    $settings = app(MailSettings::class)->all();
+    expect($settings['host'])->toBe('mailpit')
+        ->and($settings['password_set'])->toBeTrue()
+        ->and(array_key_exists('password', $settings))->toBeFalse();
+
+    $setting = PlatformSetting::query()->where('key', 'mail')->firstOrFail();
+    expect($setting->getAttributes()['secret'] ?? null)->not->toBe('SecretSmtpCli2026!')
+        ->and($setting->getAttributes()['secret'] ?? null)->not->toBeNull();
+});
+
+it('[SC-MSG-07] refuse un hôte hors liste via kori:mail:configure', function () {
+    $this->artisan('kori:mail:configure', [
+        '--provider' => 'hostinger',
+        '--host' => 'smtp.evil.example',
+        '--port' => '465',
+        '--encryption' => 'smtps',
+        '--from-address' => 'no-reply@kori.test',
+        '--from-name' => 'KORI CAISSE',
+        '--force' => true,
+    ])->assertFailed();
+});
+
+it('[SC-MSG-07] envoie un e-mail de test via kori:mail:test', function () {
+    Notification::fake();
+    $admin = User::factory()->create([
+        'email' => 'smtp-cli@kori.test',
+        'is_platform_admin' => true,
+    ]);
+
+    $this->artisan('kori:mail:test', [
+        '--send' => true,
+        '--to' => $admin->email,
+        '--force' => true,
+    ])->assertSuccessful();
+
+    Notification::assertSentTo($admin, SmtpTestNotification::class);
+});
+
+it('[SC-MSG-07] diagnostique sans fuite de secret', function () {
+    app(MailSettings::class)->save([
+        'enabled' => true,
+        'sandbox' => true,
+        'provider' => 'mailpit',
+        'host' => 'mailpit',
+        'port' => 1025,
+        'encryption' => 'none',
+        'from_address' => 'no-reply@kori.test',
+        'from_name' => 'KORI CAISSE',
+        'username' => 'kori',
+    ], 'SecretSmtpDiagnose!');
+
+    SiteSetting::putValue('leads_notify_email', 'leads@koricaisse.test');
+
+    $this->artisan('kori:mail:diagnose')
+        ->expectsOutputToContain('mailpit')
+        ->expectsOutputToContain('défini (chiffré)')
+        ->expectsOutputToContain('leads@koricaisse.test')
+        ->doesntExpectOutputToContain('SecretSmtpDiagnose!')
+        ->assertSuccessful();
+});
+
+it('[SC-MSG-08] notifie l\'admin à l\'inscription entreprise', function () {
+    SiteSetting::putValue('leads_notify_email', 'ops@koricaisse.test');
+
+    $this->post('/inscription', [
+        'name' => 'Awa Koné',
+        'email' => 'awa.inscription@exemple.ci',
+        'password' => 'MotDePasse123',
+        'password_confirmation' => 'MotDePasse123',
+        'company_name' => 'Boutique Awa',
+        'country' => 'CI',
+        'terms' => true,
+    ])->assertRedirect();
+
+    expectMailSent('awa.inscription@exemple.ci', 'Bienvenue sur KORI CAISSE', 'account.welcome');
+    expectMailSent('ops@koricaisse.test', 'Nouvelle inscription — Boutique Awa', 'platform.company_registered');
+
+    $adminLog = MailLog::query()
+        ->where('type', 'platform.company_registered')
+        ->where('recipient', 'ops@koricaisse.test')
+        ->latest('id')
+        ->first();
+    expect($adminLog)->not->toBeNull()
+        ->and((string) $adminLog->error)->not->toContain('MotDePasse');
+});

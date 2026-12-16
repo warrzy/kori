@@ -30,7 +30,7 @@ Mémoire : `docs/HANDOVER.md` · tâches : `docs/AUTONOMOUS-TASKS.json`.
 | Expenses | 04 (mission) / 05 (docs) | Workflow validation + GED |
 | Sales | 04 | Brouillon → finalisation VTE, encaissement espèces |
 | Platform / Marketing / Billing | 01.4–01.5 | Landing, CMS, offres |
-| Messaging | 01.6 | SMTP sandbox + historique |
+| Messaging | 01.6 | SMTP sandbox + historique + CLI `kori:mail:*` (PR KOR-26) |
 
 ## Blocages
 
