@@ -8,12 +8,6 @@ import TextareaField from '@/Components/ui/TextareaField.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import { Link, useForm } from '@inertiajs/vue3';
 
-interface LineDraft {
-    label: string;
-    quantity: number;
-    unit_price: number;
-}
-
 const props = defineProps<{
     sale: {
         uuid: string;
