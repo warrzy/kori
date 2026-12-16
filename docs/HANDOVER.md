@@ -46,14 +46,17 @@ Fichier Basic Auth sur VPS (hors git) : `/root/.kori-preprod-basic-auth` (voir `
 
 Une seule action humaine débloque le déploiement autonome et les smokes préprod :
 
-1. Configurer les secrets GitHub de l’environnement **`recette`** :  
+1. Sur le VPS (root) : `cd /var/www/kori && sudo bash deploy/setup-github-deploy.sh`  
+   (crée `kori-deploy`, wrappers `/usr/local/lib/kori/gha-*.sh`, sudoers sans root,
+   affiche secrets ; `ssh-keyscan` en échec → arrêt).
+2. Coller dans GitHub → Environments → **`recette`** :  
    `STAGING_HOST`, `STAGING_USER`, `STAGING_SSH_KEY`, `STAGING_KNOWN_HOSTS`  
-   (détail : `docs/DEPLOIEMENT.md` §6 / `.github/workflows/deploy-staging.yml`).
-2. Optionnel mais utile pour smoke HTTPS :  
-   `STAGING_PREPROD_URL`, `STAGING_BASIC_USER`, `STAGING_BASIC_PASS`  
-   (credentials Basic Auth préprod).
+   (détail : `docs/DEPLOIEMENT.md` §6).
+3. Optionnel smoke HTTPS/landing :  
+   `STAGING_PREPROD_URL`, `STAGING_BASIC_USER`, `STAGING_BASIC_PASS`.
+4. HTTPS préprod (hors GHA) : `sudo bash deploy/setup-preprod-https.sh`.
 
-Sans cela : `make deploy-staging` / workflow GHA restent no-op depuis les agents ; SSH agent reste refusé.
+Sans cela : workflow GHA = no-op ; SSH agent reste refusé.
 
 ## 6. Boucles de vérification
 
