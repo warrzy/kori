@@ -34,9 +34,20 @@ function submit(): void {
         <div class="grid gap-6 lg:grid-cols-2">
             <AppCard title="Nouveau tiers">
                 <form class="space-y-4" @submit.prevent="submit">
-                    <SelectField id="type" v-model="form.type" label="Type" :options="types" :error="form.errors.type" />
+                    <SelectField
+                        id="type"
+                        v-model="form.type"
+                        label="Type"
+                        :options="types"
+                        :error="form.errors.type"
+                    />
                     <TextField id="name" v-model="form.name" label="Nom" required :error="form.errors.name" />
-                    <TextField id="reference" v-model="form.reference" label="Référence" :error="form.errors.reference" />
+                    <TextField
+                        id="reference"
+                        v-model="form.reference"
+                        label="Référence"
+                        :error="form.errors.reference"
+                    />
                     <TextField id="phone" v-model="form.phone" label="Téléphone" :error="form.errors.phone" />
                     <TextField id="email" v-model="form.email" label="E-mail" type="email" :error="form.errors.email" />
                     <AppButton type="submit" :disabled="form.processing">Enregistrer</AppButton>

@@ -68,7 +68,9 @@ function submit(): void {
             </AppCard>
             <div class="flex justify-end gap-2">
                 <AppButton variant="secondary" :href="route('cash.movements.index')">Annuler</AppButton>
-                <AppButton type="submit" :disabled="form.processing" data-testid="submit-transfer">Transférer</AppButton>
+                <AppButton type="submit" :disabled="form.processing" data-testid="submit-transfer"
+                    >Transférer</AppButton
+                >
             </div>
         </form>
     </AppLayout>
