@@ -133,10 +133,10 @@ verify-e2e-vps: check-target ## Playwright VPS seul (GREP=… PROJECT=desktop|ta
 setup-preprod-https: check-target ## Bascule HTTPS préprod (root sur le VPS, idempotent)
 	$(REMOTE) "cd $(KORI_REMOTE_DIR) && sudo -E bash deploy/setup-preprod-https.sh"
 
-smoke-preprod-https: ## Smokes HTTPS publics (Bearer/redirect) ; Basic Auth si KORI_PREPROD_BASIC_PASS
+smoke-preprod-https: ## Smokes HTTPS publics (sans Basic Auth)
 	bash deploy/smoke-preprod-https.sh
 
-smoke-preprod-landing: ## Prouve / = Marketing/Site/Home (exige KORI_PREPROD_BASIC_PASS)
+smoke-preprod-landing: ## Prouve / = Marketing/Site/Home (public, sans -u)
 	bash deploy/smoke-preprod-landing.sh
 
 logs: check-target ## Logs de la recette (SERVICE=kori-app pour filtrer, ERRORS=1 pour les erreurs)

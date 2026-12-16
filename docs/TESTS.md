@@ -31,7 +31,7 @@
 | Poste de dev | `make verify-fast` / `verify-feature` / `verify` / `verify-ui` / `verify-marketing` | LOOP 1 / 2 / 3 / 9 / 10 |
 | GitHub Actions (chaque push) | `.github/workflows/ci.yml` | Qualité (+ contrôles marketing), Pest + migrations, Playwright |
 | VPS de recette | `make verify-server` | Pint, PHPStan, migrations sur `kori_test`, Pest, Playwright conteneurisé sur `kori_e2e`, logs |
-| Préprod HTTPS | `sudo bash deploy/setup-preprod-https.sh` (smoke inclus) | `/up`, `/connexion`, Basic Auth, Bearer skip, redirect HTTPS, noindex — **sans envoi mail réel** |
+| Préprod HTTPS | `sudo bash deploy/setup-preprod-https.sh` (smoke inclus) | `/`, `/up`, `/connexion` publics (pas de Basic Auth), redirect HTTPS, noindex — **sans envoi mail réel** |
 | Secrets bootstrap | `bash deploy/test-bootstrap-rnd.sh` | Non-régression Broken pipe (`set -o pipefail`) |
 
 ### LOOP 9 — UI/UX
@@ -55,7 +55,7 @@
 Sur VPS, `deploy/verify-server.sh` couvre la validation technique complète après déploiement.
 La bascule HTTPS ajoute les smokes documentés dans `deploy/setup-preprod-https.sh`.
 
-Playwright sur le VPS **ne passe pas** par `preprod.koricaisse.com` ni Basic Auth : conteneur
+Playwright sur le VPS **ne passe pas** par `preprod.koricaisse.com` : conteneur
 `kori-playwright` → `E2E_BASE_URL=http://kori-e2e-server:8000` (réseau `kori-net`, base `kori_e2e`).
 Le `.env` préprod (`SESSION_SECURE_COOKIE=true`) est surchargé dans Compose pour ce service.
 Relance ciblée : `make verify-e2e-vps` / `bash deploy/verify-e2e.sh` (`--grep`, `--project`) ;

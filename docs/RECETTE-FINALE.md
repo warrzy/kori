@@ -23,7 +23,7 @@ Document court, factuel. Une fonctionnalité n’est **jamais** déclarée valid
 - [ ] `make deploy-staging REF=<sha>` (ou workflow `deploy-staging.yml`) exécuté **réellement**.
 - [ ] `make verify-server` vert ; conserver la sortie / log CI.
 - [ ] Isolation respectée : uniquement `docker compose -p kori` ; pas de wipe de la base `kori`.
-- [ ] Préprod HTTPS (si dans le périmètre) : Basic Auth actif ; smoke `make smoke-preprod-https` avec credentials.
+- [ ] Préprod HTTPS (si dans le périmètre) : site public sans Basic Auth ; smoke `make smoke-preprod-https` + `make smoke-preprod-landing` (sans `-u`).
 - [ ] Route `/` : landing `SiteController@home` pour anonyme (pas de redirect login involontaire).
 
 ## Après validation

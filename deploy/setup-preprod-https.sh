@@ -10,11 +10,15 @@
 #   KORI_DIR                  (défaut /var/www/kori)
 #   KORI_PREPROD_DOMAIN       (défaut preprod.koricaisse.com)
 #   KORI_HTTP_PORT            (défaut lu dans .env, sinon 8080)
-#   KORI_PREPROD_BASIC_USER   (défaut preprod)
-#   KORI_PREPROD_BASIC_PASS   (sinon généré une fois et stocké hors git)
+#   KORI_PREPROD_BASIC_USER   (défaut preprod) — secret technique hors site public
+#   KORI_PREPROD_BASIC_PASS   (sinon généré / conservé hors git)
+#   KORI_PREPROD_ROTATE_BASIC=1  force rotation du secret technique
 #   KORI_CERTBOT_EMAIL        (défaut admin@koricaisse.com)
 #   KORI_SKIP_CERTBOT=1       (nginx + .env seulement, sans Let's Encrypt)
 #   KORI_SKIP_VERIFY=1        (pas de smoke HTTPS en fin de script)
+#
+# Accès public : le vhost n'applique PAS auth_basic sur les pages du site.
+# Le fichier htpasswd est conservé/rotaté pour usage technique éventuel uniquement.
 set -euo pipefail
 
 DOMAIN="${KORI_PREPROD_DOMAIN:-preprod.koricaisse.com}"
@@ -110,13 +114,14 @@ cp -a /etc/nginx/conf.d "${BACKUP_ROOT}/${STAMP}/" 2>/dev/null || true
 [ -f "$BASIC_FILE" ] && cp -a "$BASIC_FILE" "${BACKUP_ROOT}/${STAMP}/"
 
 # ---------------------------------------------------------------------------
-# 2. HTTP Basic Auth (idempotent — ne rotate PAS le mot de passe à chaque run)
+# 2. Secret Basic Auth technique (hors site public) — rotation optionnelle
 # ---------------------------------------------------------------------------
-# Priorité : KORI_PREPROD_BASIC_PASS (explicite) >
-#            secret existant /root/.kori-preprod-basic-auth >
-#            génération une seule fois.
-# Forcer une rotation : KORI_PREPROD_ROTATE_BASIC=1 (+ optionnellement nouveau PASS).
-log "HTTP Basic Auth (${BASIC_USER})"
+# Le site préprod est PUBLIC : auth_basic n'est PAS appliqué sur location /.
+# On conserve / régénère htpasswd hors git pour un usage technique éventuel
+# (ne doit jamais être réactivé sur les pages publiques par ce script).
+# Priorité : KORI_PREPROD_BASIC_PASS > fichier existant > génération.
+# Rotation : KORI_PREPROD_ROTATE_BASIC=1 (+ optionnellement nouveau PASS).
+log "Secret Basic Auth technique (${BASIC_USER}) — non appliqué au vhost public"
 if ! have htpasswd; then
   if have apt-get; then
     DEBIAN_FRONTEND=noninteractive apt-get install -y -qq apache2-utils >/dev/null
@@ -129,29 +134,30 @@ ROTATE="${KORI_PREPROD_ROTATE_BASIC:-0}"
 BASIC_PASS=""
 if [ -n "${KORI_PREPROD_BASIC_PASS:-}" ]; then
   BASIC_PASS="$KORI_PREPROD_BASIC_PASS"
-  log "Mot de passe Basic Auth fourni via KORI_PREPROD_BASIC_PASS"
+  log "Mot de passe technique fourni via KORI_PREPROD_BASIC_PASS"
 elif [ "$ROTATE" = "1" ]; then
   BASIC_PASS="$(rnd_alnum 24)"
-  log "Rotation Basic Auth demandée (KORI_PREPROD_ROTATE_BASIC=1)"
+  log "Rotation secret technique demandée (KORI_PREPROD_ROTATE_BASIC=1)"
 elif [ -f "$BASIC_SECRET_FILE" ]; then
   BASIC_PASS="$(grep -E '^PASSWORD=' "$BASIC_SECRET_FILE" | cut -d= -f2-)"
   [ -n "$BASIC_PASS" ] || fail "PASSWORD vide dans $BASIC_SECRET_FILE"
-  log "Mot de passe Basic Auth conservé ($BASIC_SECRET_FILE)"
+  log "Mot de passe technique conservé ($BASIC_SECRET_FILE)"
 elif [ -f "$BASIC_FILE" ]; then
-  # htpasswd présent mais secret root perdu : ne pas écraser — exiger une rotation explicite.
   fail "htpasswd présent ($BASIC_FILE) sans $BASIC_SECRET_FILE — fournir KORI_PREPROD_BASIC_PASS ou KORI_PREPROD_ROTATE_BASIC=1"
 else
   BASIC_PASS="$(rnd_alnum 24)"
-  log "Mot de passe Basic Auth généré (première installation)"
+  log "Mot de passe technique généré (première installation)"
 fi
 
 umask 077
 cat > "$BASIC_SECRET_FILE" <<EOF
-# Identifiants HTTP Basic Auth préprod KORI — chmod 600, ne pas versionner
+# Secret HTTP Basic Auth TECHNIQUE préprod KORI — chmod 600, ne pas versionner
+# NON utilisé sur les pages publiques (landing, auth Laravel, assets).
 USER=${BASIC_USER}
 PASSWORD=${BASIC_PASS}
 DOMAIN=${DOMAIN}
 UPDATED=${STAMP}
+SITE_BASIC_AUTH=disabled
 EOF
 chmod 600 "$BASIC_SECRET_FILE"
 
@@ -159,9 +165,9 @@ htpasswd -bBc "$BASIC_FILE" "$BASIC_USER" "$BASIC_PASS" >/dev/null
 chmod 640 "$BASIC_FILE"
 chown root:www-data "$BASIC_FILE" 2>/dev/null || chown root:nginx "$BASIC_FILE" 2>/dev/null || true
 # ---------------------------------------------------------------------------
-# 3. Map Bearer + vhost (phase HTTP seule si pas encore de certificat)
+# 3. Map (compat) + vhost public sans Basic Auth
 # ---------------------------------------------------------------------------
-log "Installation map Basic Auth / Bearer"
+log "Installation map préprod (compat technique) + vhost public"
 install -m 644 "$SCRIPT_DIR/nginx/kori-preprod-map.conf" "$MAP_CONF"
 
 LE_LIVE="/etc/letsencrypt/live/${DOMAIN}"
@@ -169,12 +175,11 @@ HAVE_CERT=0
 [ -f "${LE_LIVE}/fullchain.pem" ] && [ -f "${LE_LIVE}/privkey.pem" ] && HAVE_CERT=1
 
 install_http_only_vhost() {
+  # Phase ACME uniquement : pas de proxy applicatif en clair.
+  # Si Certbot échoue, le site reste 503 (pas d'HTTP public sans TLS).
   cat > "$SITE_AVAILABLE" <<EOF
-# Préprod KORI — phase HTTP (ACME). Généré ${STAMP}.
-upstream kori_preprod_upstream {
-    server 127.0.0.1:${PORT};
-    keepalive 8;
-}
+# Préprod KORI — phase HTTP ACME uniquement. Généré ${STAMP}.
+# Pas de proxy app tant que le certificat n'est pas obtenu.
 server {
     listen 80;
     listen [::]:80;
@@ -183,24 +188,12 @@ server {
     error_log  /var/log/nginx/preprod.koricaisse.com.error.log;
     client_max_body_size 12m;
     location ^~ /.well-known/acme-challenge/ {
-        auth_basic off;
         root /var/www/html;
         default_type "text/plain";
     }
     location / {
-        auth_basic           \$kori_preprod_basic_realm;
-        auth_basic_user_file ${BASIC_FILE};
-        proxy_http_version 1.1;
-        proxy_set_header Connection "";
-        proxy_set_header Host              \$host;
-        proxy_set_header X-Real-IP         \$remote_addr;
-        proxy_set_header X-Forwarded-For   \$proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto \$scheme;
-        proxy_set_header X-Forwarded-Host  \$host;
-        proxy_set_header X-Forwarded-Port  \$server_port;
-        proxy_set_header Authorization \$http_authorization;
-        proxy_pass http://kori_preprod_upstream;
         add_header X-Robots-Tag "noindex, nofollow" always;
+        return 503;
     }
 }
 EOF
@@ -237,7 +230,7 @@ if [ "$HAVE_CERT" -eq 1 ]; then
   log "Certificat Let's Encrypt déjà présent — vhost HTTPS complet"
   install_full_vhost
 else
-  log "Pas encore de certificat — vhost HTTP (ACME + proxy)"
+  log "Pas encore de certificat — vhost HTTP ACME seul (503 hors challenge)"
   install_http_only_vhost
 fi
 
@@ -279,6 +272,9 @@ if [ "${KORI_SKIP_CERTBOT:-0}" != "1" ]; then
   certbot renew --dry-run || fail "certbot renew --dry-run en échec"
 else
   log "KORI_SKIP_CERTBOT=1 — étape Let's Encrypt ignorée"
+  if [ "$HAVE_CERT" -eq 0 ]; then
+    fail "KORI_SKIP_CERTBOT=1 sans certificat existant — le vhost ACME resterait en 503 hors challenge. Obtenir le cert (sans SKIP) ou fournir fullchain/privkey d'abord."
+  fi
 fi
 
 # ---------------------------------------------------------------------------
@@ -347,19 +343,18 @@ if [ "${KORI_SKIP_VERIFY:-0}" != "1" ]; then
   check "Pas de route /login publique" bash -c "code=\$(curl -s -o /dev/null -w '%{http_code}' 'http://127.0.0.1:${PORT}/login'); [ \"\$code\" = 404 ] || [ \"\$code\" = 302 ]"
 
   if [ "$HAVE_CERT" -eq 1 ]; then
-    check "HTTPS /up (Basic Auth)" \
-      curl -fsS -o /dev/null -u "${BASIC_USER}:${BASIC_PASS}" "https://${DOMAIN}/up"
+    check "HTTPS /up public (200)" \
+      curl -fsS -o /dev/null "https://${DOMAIN}/up"
+    check "HTTPS / public (200)" \
+      bash -c "code=\$(curl -s -o /dev/null -w '%{http_code}' 'https://${DOMAIN}/'); [ \"\$code\" = 200 ]"
     check "HTTPS redirect HTTP→HTTPS" \
       bash -c "code=\$(curl -s -o /dev/null -w '%{http_code}' -H 'Host: ${DOMAIN}' 'http://127.0.0.1/'); [ \"\$code\" = 301 ] || [ \"\$code\" = 302 ]"
-    check "HTTPS /connexion" \
-      bash -c "curl -fsS -u '${BASIC_USER}:${BASIC_PASS}' 'https://${DOMAIN}/connexion' | grep -q 'data-page'"
+    check "HTTPS /connexion sans Basic Auth" \
+      bash -c "curl -fsS 'https://${DOMAIN}/connexion' | grep -q 'data-page'"
     check "noindex X-Robots-Tag" \
-      bash -c "curl -fsSI -u '${BASIC_USER}:${BASIC_PASS}' 'https://${DOMAIN}/connexion' | grep -qi 'x-robots-tag:.*noindex'"
-    check "Basic Auth exigée sans credentials" \
-      bash -c "code=\$(curl -s -o /dev/null -w '%{http_code}' 'https://${DOMAIN}/connexion'); [ \"\$code\" = 401 ]"
-    # Bearer → realm nginx « off » : /up doit répondre 200 sans challenge Basic.
-    check "Bearer saute Basic Auth (/up)" \
-      bash -c "code=\$(curl -s -o /dev/null -w '%{http_code}' -H 'Authorization: Bearer smoke-token' 'https://${DOMAIN}/up'); [ \"\$code\" = 200 ]"
+      bash -c "curl -fsSI 'https://${DOMAIN}/connexion' | grep -qi 'x-robots-tag:.*noindex'"
+    check "Pas de challenge WWW-Authenticate sur /" \
+      bash -c "! curl -fsSI 'https://${DOMAIN}/' | grep -qi 'www-authenticate:'"
   fi
 
   echo
@@ -367,7 +362,7 @@ if [ "${KORI_SKIP_VERIFY:-0}" != "1" ]; then
   printf '%s\n' "${results[@]}" | grep -q '^✗' && fail "au moins un smoke test a échoué"
 fi
 
-log "Terminé. URL : https://${DOMAIN}/connexion"
-log "Basic Auth user=${BASIC_USER} (secret : ${BASIC_SECRET_FILE})"
+log "Terminé. URL publique : https://${DOMAIN}/"
+log "Basic Auth site : DÉSACTIVÉ (secret technique : ${BASIC_SECRET_FILE})"
 log "Backup Nginx : ${BACKUP_ROOT}/${STAMP}"
 log "Rappel : verify-server complet → sudo -u kori bash $DIR/deploy/verify-server.sh"

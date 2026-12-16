@@ -102,24 +102,20 @@ sudo bash deploy/setup-preprod-https.sh
 ```
 
 Effets : backup Nginx → vhost dédié (ne touche pas tme-machinery / wendyam-finance) →
-proxy `127.0.0.1:8080` → Certbot Let's Encrypt + dry-run renew → HTTP Basic Auth
-(compatible `Authorization: Bearer` pour l’API) → `noindex` → `.env` (`APP_URL=https://…`,
-`SESSION_SECURE_COOKIE=true`, `APP_DEBUG=false`, Mailpit) **sans** régénérer `APP_KEY` →
-recreate des services `kori-*` **sans** wipe des volumes.
+proxy `127.0.0.1:8080` → Certbot Let's Encrypt + dry-run renew → **site public sans Basic Auth**
+→ `noindex` → `.env` (`APP_URL=https://…`, `SESSION_SECURE_COOKIE=true`, `APP_DEBUG=false`,
+Mailpit) **sans** régénérer `APP_KEY` → recreate des services `kori-*` **sans** wipe des volumes.
 
-Identifiants Basic Auth : `/root/.kori-preprod-basic-auth` (chmod 600, hors git).  
-**Idempotence** : un second run **ne régénère pas** le mot de passe (sauf `KORI_PREPROD_BASIC_PASS=…`
-ou `KORI_PREPROD_ROTATE_BASIC=1`).
+Un secret Basic Auth technique peut exister dans `/root/.kori-preprod-basic-auth` (hors git) :
+il **n'est pas** appliqué aux pages publiques. Pour retirer un ancien challenge 401 encore
+actif sur le live : `sudo bash deploy/disable-preprod-basic-auth.sh` (réversible).
 
-Smokes publics (sans SSH) :
+Smokes publics (sans SSH, **sans** `-u`) :
 
 ```bash
 make smoke-preprod-https
-# avec Basic Auth :
-KORI_PREPROD_BASIC_PASS="$(sudo grep ^PASSWORD= /root/.kori-preprod-basic-auth | cut -d= -f2-)" \
-  make smoke-preprod-https
-# Landing guest (après tip LOT 01.4) — attendu : 200 + Marketing/Site/Home
-KORI_PREPROD_BASIC_PASS='…' make smoke-preprod-landing
+# Landing guest — attendu : 200 + Marketing/Site/Home (pas de WWW-Authenticate)
+make smoke-preprod-landing
 ```
 
 Super Admin absent :  
@@ -151,8 +147,9 @@ du contrôle, **retour automatique** à la release précédente.
 dont la CI est verte (`workflow_run`), ou à la demande (onglet Actions).
 Chaîne : **backup → deploy SHA → migrations → `/up` → verify-server → smokes HTTPS / landing /connexion**.
 Anti double-déploiement : concurrency GitHub `deploy-staging` + verrou `flock` `.deploy.lock` sur le VPS.
-Basic Auth préprod **conservé** ; secrets uniquement via l'environnement GitHub `recette`
-(jamais exposés aux PR non fiables). Production : **hors scope** (LOT 13, validation humaine).
+Basic Auth site **désactivé** ; smokes HTTPS/landing publics sans credentials.
+Secrets uniquement via l'environnement GitHub `recette` (jamais exposés aux PR non fiables).
+Production : **hors scope** (LOT 13, validation humaine).
 
 ### Intervention propriétaire unique
 
@@ -189,8 +186,8 @@ Ensuite, dans **GitHub → Settings → Environments → `recette`**, créer les
 | `STAGING_USER` | `kori-deploy` |
 | `STAGING_SSH_KEY` | clé **privée** affichée (jamais committer) |
 | `STAGING_KNOWN_HOSTS` | sortie `ssh-keyscan` affichée |
-| `STAGING_PREPROD_URL` | optionnel — `https://preprod.koricaisse.com` |
-| `STAGING_BASIC_USER` / `STAGING_BASIC_PASS` | optionnel — depuis `/root/.kori-preprod-basic-auth` |
+| `STAGING_PREPROD_URL` | optionnel — `https://preprod.koricaisse.com` (smokes publics) |
+| `STAGING_BASIC_*` | obsolètes — Basic Auth site désactivé |
 
 Sans les quatre secrets SSH, le workflow **ne déploie pas** (notice + succès no-op).
 Ne jamais coller ces valeurs dans une issue, une PR ou le dépôt.
