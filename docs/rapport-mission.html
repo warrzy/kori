@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex,nofollow" />
+  <title>KORI CAISSE — Rapport de synthèse mission autonome</title>
+  <style>
+    :root {
+      --brand-50: #f0fdfa;
+      --brand-100: #ccfbf1;
+      --brand-200: #99f6e4;
+      --brand-400: #2dd4bf;
+      --brand-500: #14b8a6;
+      --brand-600: #0d9488;
+      --brand-700: #0f766e;
+      --brand-800: #115e59;
+      --brand-900: #134e4a;
+      --brand-950: #042f2e;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --surface: #f8fafc;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --ok: #047857;
+      --partial: #a16207;
+      --todo: #475569;
+      --border: #e2e8f0;
+      --shadow: 0 18px 50px rgba(4, 47, 46, 0.12);
+      --radius: 18px;
+      --font: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+      --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      font-family: var(--font);
+      background:
+        radial-gradient(1200px 600px at 10% -10%, rgba(45, 212, 191, 0.22), transparent 55%),
+        radial-gradient(900px 500px at 100% 0%, rgba(15, 118, 110, 0.18), transparent 50%),
+        linear-gradient(180deg, #ecfdf8 0%, var(--surface) 35%, #eef2f7 100%);
+      line-height: 1.55;
+    }
+
+    a { color: var(--brand-700); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+    a:hover { color: var(--brand-900); }
+
+    .hero {
+      position: relative;
+      overflow: hidden;
+      color: #fff;
+      background:
+        linear-gradient(160deg, #0f766e 0%, #115e59 45%, #042f2e 100%);
+      padding: 3.25rem 1.25rem 2.75rem;
+    }
+    .hero::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.05) 1px, transparent 1px);
+      background-size: 42px 42px;
+      mask-image: linear-gradient(180deg, rgba(0,0,0,0.45), transparent 85%);
+      pointer-events: none;
+    }
+    .hero-inner {
+      position: relative;
+      z-index: 1;
+      max-width: 960px;
+      margin: 0 auto;
+    }
+    .brand {
+      font-size: 0.8rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      font-weight: 700;
+      color: var(--brand-100);
+      margin: 0 0 0.75rem;
+    }
+    .hero h1 {
+      margin: 0;
+      font-size: clamp(1.75rem, 4vw, 2.55rem);
+      line-height: 1.15;
+      font-weight: 750;
+      letter-spacing: -0.02em;
+    }
+    .hero p {
+      margin: 1rem 0 0;
+      max-width: 42rem;
+      color: rgba(240, 253, 250, 0.9);
+      font-size: 1.05rem;
+    }
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.55rem;
+      margin-top: 1.4rem;
+    }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.35rem 0.7rem;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.12);
+      border: 1px solid rgba(255,255,255,0.18);
+      font-size: 0.82rem;
+      color: #ecfdf8;
+      font-family: var(--mono);
+    }
+
+    main {
+      max-width: 960px;
+      margin: -1.5rem auto 3rem;
+      padding: 0 1.25rem;
+      position: relative;
+      z-index: 2;
+    }
+
+    section {
+      background: rgba(255,255,255,0.92);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 1.35rem 1.4rem 1.5rem;
+      margin-bottom: 1.1rem;
+      backdrop-filter: blur(8px);
+    }
+    section h2 {
+      margin: 0 0 0.85rem;
+      font-size: 1.15rem;
+      color: var(--brand-900);
+      letter-spacing: -0.01em;
+    }
+    section h3 {
+      margin: 1.1rem 0 0.45rem;
+      font-size: 0.95rem;
+      color: var(--brand-800);
+    }
+    p.lead { margin: 0 0 0.85rem; color: var(--muted); }
+
+    .grid-urls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 0.75rem;
+    }
+    .url-card {
+      border: 1px solid var(--brand-100);
+      background: linear-gradient(180deg, #fff, var(--brand-50));
+      border-radius: 14px;
+      padding: 0.9rem 1rem;
+    }
+    .url-card .label {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--brand-700);
+      font-weight: 700;
+      margin: 0 0 0.35rem;
+    }
+    .url-card a, .url-card code {
+      word-break: break-all;
+      font-size: 0.9rem;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.92rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 0.55rem 0.45rem;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      font-weight: 700;
+    }
+    tr:last-child td { border-bottom: 0; }
+
+    .badge {
+      display: inline-block;
+      padding: 0.15rem 0.5rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+    .badge-ok { background: #d1fae5; color: var(--ok); }
+    .badge-partial { background: #fef3c7; color: var(--partial); }
+    .badge-todo { background: #e2e8f0; color: var(--todo); }
+    .badge-merged { background: #ccfbf1; color: var(--brand-800); }
+    .badge-open { background: #e0f2fe; color: #075985; }
+    .badge-block { background: #fee2e2; color: #991b1b; }
+
+    .blocker {
+      background: var(--warn-bg);
+      border: 1px solid #fcd34d;
+      border-radius: 14px;
+      padding: 1rem 1.1rem;
+    }
+    .blocker strong { color: var(--warn); }
+    .blocker ol { margin: 0.55rem 0 0; padding-left: 1.2rem; }
+    .blocker li { margin: 0.25rem 0; }
+
+    .shots {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 0.75rem;
+    }
+    figure {
+      margin: 0;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      background: #0f172a;
+    }
+    figure img {
+      display: block;
+      width: 100%;
+      height: auto;
+      background: #111827;
+    }
+    figcaption {
+      padding: 0.55rem 0.7rem 0.7rem;
+      background: #fff;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    figcaption code {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      color: var(--brand-800);
+    }
+    .note {
+      margin-top: 0.85rem;
+      padding: 0.75rem 0.9rem;
+      border-radius: 12px;
+      background: var(--brand-50);
+      border: 1px solid var(--brand-100);
+      font-size: 0.88rem;
+      color: var(--brand-900);
+    }
+
+    .mono { font-family: var(--mono); font-size: 0.86rem; }
+    .muted { color: var(--muted); }
+    ul.compact { margin: 0.35rem 0 0; padding-left: 1.15rem; }
+    ul.compact li { margin: 0.2rem 0; }
+
+    footer {
+      max-width: 960px;
+      margin: 0 auto 2.5rem;
+      padding: 0 1.25rem;
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    @media print {
+      body { background: #fff; }
+      .hero { box-shadow: none; }
+      section { box-shadow: none; break-inside: avoid; }
+      a { text-decoration: none; color: inherit; }
+    }
+  </style>
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-inner">
+      <p class="brand">KORI CAISSE</p>
+      <h1>Rapport de synthèse — mission autonome</h1>
+      <p>
+        Constat factuel au <strong>16/12/2026</strong> (UTC). Sources&nbsp;:
+        tip <span class="mono">origin/lot-01.2</span>, historique GitHub PR,
+        documentation dépôt, sonde HTTPS préprod. Aucun pourcentage inventé.
+        SHA VPS réel&nbsp;: <strong>inconnu</strong> (pas de lecture SSH depuis l’agent).
+      </p>
+      <div class="meta">
+        <span class="chip">branche lot-01.2</span>
+        <span class="chip">tip 9a3ed00</span>
+        <span class="chip">9a3ed00f54645bd13f474c36c506be96cd71ac60</span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section id="urls">
+      <h2>1. URLs préprod</h2>
+      <p class="lead">
+        Hôte public&nbsp;: <strong>https://preprod.koricaisse.com</strong>
+        (HTTPS Let’s Encrypt + Basic Auth realm «&nbsp;Préprod KORI CAISSE&nbsp;»).
+        Sans credentials Basic Auth, les réponses constatées depuis l’agent sont en <strong>401</strong>.
+      </p>
+      <div class="grid-urls">
+        <div class="url-card">
+          <p class="label">Landing marketing</p>
+          <a href="https://preprod.koricaisse.com/">https://preprod.koricaisse.com/</a>
+          <p class="muted" style="margin:0.4rem 0 0;font-size:0.82rem">Route code&nbsp;: <span class="mono">SiteController@home</span></p>
+        </div>
+        <div class="url-card">
+          <p class="label">Connexion</p>
+          <a href="https://preprod.koricaisse.com/connexion">https://preprod.koricaisse.com/connexion</a>
+          <p class="muted" style="margin:0.4rem 0 0;font-size:0.82rem">Auth métier (pas <span class="mono">/login</span>)</p>
+        </div>
+        <div class="url-card">
+          <p class="label">Super Admin</p>
+          <a href="https://preprod.koricaisse.com/super-admin">https://preprod.koricaisse.com/super-admin</a>
+          <p class="muted" style="margin:0.4rem 0 0;font-size:0.82rem">Plateforme · CMS · e-mails</p>
+        </div>
+        <div class="url-card">
+          <p class="label">Espace entreprise</p>
+          <a href="https://preprod.koricaisse.com/tableau-de-bord">https://preprod.koricaisse.com/tableau-de-bord</a>
+          <p class="muted" style="margin:0.4rem 0 0;font-size:0.82rem">Aussi <span class="mono">/caisses</span>, sessions, mouvements</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="modules">
+      <h2>2. Modules — terminés / partiels / restants</h2>
+      <p class="lead">Statuts issus du tip Git et des PR (pas d’estimation chiffrée).</p>
+
+      <h3><span class="badge badge-ok">Terminés dans tip lot-01.2</span></h3>
+      <table>
+        <thead>
+          <tr><th>Lot / domaine</th><th>Preuve</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>LOT 01 / 01.1 — Socle, caisses, sessions, tenancy, audit</td>
+            <td>Socle historique + suites CI documentées</td>
+          </tr>
+          <tr>
+            <td>LOT 01.2 — Plateforme SaaS (Super Admin, API, PWA prep, POS sim., intégrations)</td>
+            <td>Branche consolidée <span class="mono">lot-01.2</span> (PR #1, #2…)</td>
+          </tr>
+          <tr>
+            <td>LOT 01.3 — UI/UX émeraude KORI CAISSE</td>
+            <td>PR <strong>#3</strong> mergée</td>
+          </tr>
+          <tr>
+            <td>LOT 01.4 — Site commercial (landing, CMS routes, souscription, SEO noindex)</td>
+            <td>PR <strong>#9</strong> mergée (<span class="mono">7a808ba</span>)</td>
+          </tr>
+          <tr>
+            <td>LOT 02 — Mouvements, brouillard, <span class="mono">CashBalanceProvider</span>, bons PDF</td>
+            <td>PR <strong>#12</strong> mergée (<span class="mono">5f22034</span>)</td>
+          </tr>
+          <tr>
+            <td>Préprod HTTPS + Basic Auth (infra Nginx/Certbot)</td>
+            <td>PR <strong>#5</strong> mergée ; 401 constaté en sonde</td>
+          </tr>
+          <tr>
+            <td>Mémoire handover + file tâches autonomes</td>
+            <td>PR <strong>#17</strong> mergée → tip <span class="mono">9a3ed00</span></td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3><span class="badge badge-partial">Partiels</span></h3>
+      <table>
+        <thead>
+          <tr><th>Sujet</th><th>État factuel</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>SMTP / Messaging</td>
+            <td>Architecture + UI <span class="mono">/super-admin/emails</span> + Mailpit Docker dans le code ; validation runtime préprod <strong>en attente</strong> (deploy bloqué). PR ouvertes #16 / #19.</td>
+          </tr>
+          <tr>
+            <td>Super Admin CMS enrichi (LOT 01.5)</td>
+            <td>Routes CMS déjà dans tip via #9 ; enrichissements bootstrap/CMS en PR <strong>#10 ouverte</strong>.</td>
+          </tr>
+          <tr>
+            <td>Automatisation deploy GHA</td>
+            <td>Workflow prêt (PR #11 mergée) ; script propriétaire PR <strong>#13 ouverte</strong>. Secrets <span class="mono">STAGING_*</span> absents → deploy = no-op.</td>
+          </tr>
+          <tr>
+            <td>Landing visible derrière Basic Auth</td>
+            <td>Code landing OK ; preuve visuelle post-auth <strong>non obtenue</strong> sans <span class="mono">STAGING_BASIC_*</span>.</td>
+          </tr>
+          <tr>
+            <td>Déploiement tip sur VPS</td>
+            <td><strong>Non exécuté</strong> depuis agent (SSH Permission denied). SHA déployé sur VPS&nbsp;: <strong>inconnu</strong>.</td>
+          </tr>
+          <tr>
+            <td>LOT 03 — Clôtures / rapports X·Z</td>
+            <td>PR ouvertes #14 / #18 (doublon à consolider) — <strong>pas dans tip</strong>.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3><span class="badge badge-todo">Restants (hors tip)</span></h3>
+      <ul class="compact">
+        <li>Lots métier <strong>03 → 13</strong> (référentiels, ventes, achats, stocks, Mobile Money, banque, compta SYSCOHADA, offline, multi-sites, durcissement prod) — à faire selon <span class="mono">docs/LOTS.md</span>.</li>
+        <li>Merge vers <span class="mono">main</span> / mise en production — non démarrée.</li>
+        <li>Paiement réel / PSP — hors périmètre actuel.</li>
+        <li>Tarifs offres non fixés (R-ABO-08) — volontaire.</li>
+      </ul>
+    </section>
+
+    <section id="prs">
+      <h2>3. Pull requests</h2>
+      <h3>Mergées (jalons mission)</h3>
+      <table>
+        <thead>
+          <tr><th>PR</th><th>Titre</th><th>État</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><a href="https://github.com/warrzy/kori/pull/9">#9</a></td>
+            <td>LOT 01.4 — site commercial KORI CAISSE</td>
+            <td><span class="badge badge-merged">Mergée</span></td>
+          </tr>
+          <tr>
+            <td><a href="https://github.com/warrzy/kori/pull/11">#11</a></td>
+            <td>Smoke landing préprod + workflow prêt <span class="mono">STAGING_*</span></td>
+            <td><span class="badge badge-merged">Mergée</span></td>
+          </tr>
+          <tr>
+            <td><a href="https://github.com/warrzy/kori/pull/12">#12</a></td>
+            <td>LOT 02 — mouvements, brouillard, CashBalanceProvider</td>
+            <td><span class="badge badge-merged">Mergée</span></td>
+          </tr>
+          <tr>
+            <td><a href="https://github.com/warrzy/kori/pull/17">#17</a></td>
+            <td>Handover + mémoire mission autonome</td>
+            <td><span class="badge badge-merged">Mergée</span> → tip actuel</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3>Autres PR mergées connues (historique lot-01.2)</h3>
+      <p class="muted" style="margin-top:0">#1 (reprise 01.2), #2 (Mailpit/docs), #3 (UI 01.3), #5 (HTTPS préprod), #6 / #8 (Playwright VPS).</p>
+
+      <h3>Ouvertes (constatées)</h3>
+      <ul class="compact">
+        <li><a href="https://github.com/warrzy/kori/pull/10">#10</a> — Super Admin CMS (LOT 01.5)</li>
+        <li><a href="https://github.com/warrzy/kori/pull/13">#13</a> — Automatisation deploy GHA</li>
+        <li><a href="https://github.com/warrzy/kori/pull/14">#14</a> / <a href="https://github.com/warrzy/kori/pull/18">#18</a> — LOT 03 clôtures (doublon)</li>
+        <li><a href="https://github.com/warrzy/kori/pull/16">#16</a> / <a href="https://github.com/warrzy/kori/pull/19">#19</a> — SMTP / messaging</li>
+      </ul>
+    </section>
+
+    <section id="tip">
+      <h2>4. Tip SHA <span class="mono">lot-01.2</span></h2>
+      <table>
+        <thead>
+          <tr><th>Réf.</th><th>SHA</th><th>Rôle</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Tip <span class="mono">origin/lot-01.2</span></td>
+            <td class="mono"><strong>9a3ed00</strong><br />9a3ed00f54645bd13f474c36c506be96cd71ac60</td>
+            <td>Merge PR #17 (handover) — lu après <span class="mono">git fetch origin lot-01.2</span></td>
+          </tr>
+          <tr>
+            <td>Merge LOT 02</td>
+            <td class="mono">5f22034</td>
+            <td>Merge PR #12</td>
+          </tr>
+          <tr>
+            <td>Merge smoke / workflow</td>
+            <td class="mono">4eb0393</td>
+            <td>Merge PR #11</td>
+          </tr>
+          <tr>
+            <td>Jalon CI 4/4 post-landing</td>
+            <td class="mono">d2877d0</td>
+            <td>LOOP 1/2/3 + Recette Docker success (documenté)</td>
+          </tr>
+          <tr>
+            <td>Merge landing</td>
+            <td class="mono">7a808ba</td>
+            <td>Merge PR #9</td>
+          </tr>
+          <tr>
+            <td>SHA déployé VPS</td>
+            <td>—</td>
+            <td><strong>Inconnu</strong> (pas d’accès SSH agent)</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="blocage">
+      <h2>5. Blocage ops — intervention unique propriétaire</h2>
+      <div class="blocker">
+        <p style="margin:0">
+          <span class="badge badge-block">Bloquant</span>
+          <strong> Secrets GitHub <span class="mono">STAGING_*</span> (env «&nbsp;recette&nbsp;») + Basic Auth préprod</strong>
+        </p>
+        <p style="margin:0.65rem 0 0">
+          Sans cette intervention, le workflow deploy reste un <strong>no-op</strong>,
+          l’agent cloud reçoit <strong>Permission denied</strong> en SSH, et les smokes
+          authentifiés (landing réelle, Mailpit runtime) restent inaccessibles.
+        </p>
+        <ol>
+          <li>
+            Configurer dans GitHub → Environments → <strong>recette</strong>&nbsp;:
+            <span class="mono">STAGING_HOST</span>,
+            <span class="mono">STAGING_USER</span>,
+            <span class="mono">STAGING_SSH_KEY</span>,
+            <span class="mono">STAGING_KNOWN_HOSTS</span>
+            (voir <span class="mono">docs/DEPLOIEMENT.md</span> ; script
+            <span class="mono">deploy/setup-github-deploy.sh</span> via PR #13).
+          </li>
+          <li>
+            Optionnel pour smokes HTTPS&nbsp;:
+            <span class="mono">STAGING_PREPROD_URL</span>,
+            <span class="mono">STAGING_BASIC_USER</span>,
+            <span class="mono">STAGING_BASIC_PASS</span>
+            (fichier VPS hors git&nbsp;: <span class="mono">/root/.kori-preprod-basic-auth</span>).
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="captures">
+      <h2>6. Captures préprod (artefacts agent)</h2>
+      <p class="lead">
+        Chemins absolus agent&nbsp;: <span class="mono">/opt/cursor/artifacts/preprod-proof/*.png</span>
+        — <strong>hors dépôt Git</strong> (artefacts agent). Liens relatifs ci-dessous
+        (<span class="mono">preprod-proof/…</span>) résolus depuis la copie
+        <span class="mono">/opt/cursor/artifacts/rapport-mission-kori.html</span>.
+      </p>
+      <div class="shots">
+        <figure>
+          <img src="preprod-proof/01_root_basic_auth.png" alt="Basic Auth dialog sur /" />
+          <figcaption>Dialog Basic Auth — racine<br /><code>/opt/cursor/artifacts/preprod-proof/01_root_basic_auth.png</code></figcaption>
+        </figure>
+        <figure>
+          <img src="preprod-proof/02_root_401_after_cancel.png" alt="Page 401 nginx après annulation sur /" />
+          <figcaption>401 après annulation — /<br /><code>/opt/cursor/artifacts/preprod-proof/02_root_401_after_cancel.png</code></figcaption>
+        </figure>
+        <figure>
+          <img src="preprod-proof/03_connexion_basic_auth.png" alt="Basic Auth dialog sur /connexion" />
+          <figcaption>Dialog Basic Auth — /connexion<br /><code>/opt/cursor/artifacts/preprod-proof/03_connexion_basic_auth.png</code></figcaption>
+        </figure>
+        <figure>
+          <img src="preprod-proof/04_connexion_401_after_cancel.png" alt="Page 401 nginx après annulation sur /connexion" />
+          <figcaption>401 après annulation — /connexion<br /><code>/opt/cursor/artifacts/preprod-proof/04_connexion_401_after_cancel.png</code></figcaption>
+        </figure>
+      </div>
+      <div class="note">
+        Vidéo associée (artefact agent)&nbsp;:
+        <span class="mono">/opt/cursor/artifacts/preprod-proof/preprod_koricaisse_basic_auth_401_root_et_connexion.mp4</span>.
+        Copie locale du rapport&nbsp;:
+        <span class="mono">/opt/cursor/artifacts/rapport-mission-kori.html</span>.
+      </div>
+    </section>
+
+    <section id="infra">
+      <h2>7. État SMTP, HTTPS, Docker CI</h2>
+      <table>
+        <thead>
+          <tr><th>Composant</th><th>Constat</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>SMTP</strong></td>
+            <td>
+              Architecture documentée (<span class="mono">docs/SMTP.md</span>)&nbsp;:
+              Super Admin <span class="mono">/super-admin/emails</span>, secrets chiffrés,
+              Mailpit conteneur <span class="mono">kori-mailpit</span> en recette Docker
+              (ports non publiés). Envoi réel Hostinger/prod hors périmètre.
+              Validation runtime préprod <strong>en attente</strong> du déblocage deploy.
+            </td>
+          </tr>
+          <tr>
+            <td><strong>HTTPS préprod</strong></td>
+            <td>
+              Actif sur <span class="mono">preprod.koricaisse.com</span>
+              (redirect HTTP→HTTPS, HSTS, <span class="mono">x-robots-tag: noindex</span>,
+              Basic Auth sauf Bearer). Sonde agent&nbsp;: <strong>HTTP/2 401</strong>.
+            </td>
+          </tr>
+          <tr>
+            <td><strong>Docker CI</strong></td>
+            <td>
+              Job «&nbsp;Recette Docker&nbsp;» vert documenté sur jalon
+              <span class="mono">d2877d0</span> et sur PR #12 avant merge.
+              CI tip post-#17&nbsp;: à vérifier sur GitHub Checks (non affirmé ici sans lecture live).
+            </td>
+          </tr>
+          <tr>
+            <td><strong>SHA VPS</strong></td>
+            <td><strong>Inconnu</strong> — ne pas confondre tip Git et release déployée.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="suite">
+      <h2>8. Prochaine action utile</h2>
+      <ol>
+        <li>Intervention propriétaire&nbsp;: secrets <span class="mono">STAGING_*</span> (+ Basic Auth smoke).</li>
+        <li>Déployer tip <span class="mono">9a3ed00</span> (ou ultérieur) via workflow / <span class="mono">make deploy-staging</span>.</li>
+        <li><span class="mono">make verify-server</span> + smokes HTTPS / landing authentifiés.</li>
+        <li>Consolider doublons PR LOT 03 (#14/#18) et SMTP (#16/#19) avant merge.</li>
+      </ol>
+      <p class="muted" style="margin-bottom:0">
+        Mémoire détaillée&nbsp;: <span class="mono">docs/HANDOVER.md</span> ·
+        file tâches&nbsp;: <span class="mono">docs/AUTONOMOUS-TASKS.json</span> ·
+        état&nbsp;: <span class="mono">docs/ETAT.md</span>.
+      </p>
+    </section>
+  </main>
+
+  <footer>
+    KORI CAISSE · rapport autonome · généré pour consultation interne · design émeraude marque
+    (#0f766e / #115e59 / #042f2e) · ne contient aucun secret.
+  </footer>
+</body>
+</html>

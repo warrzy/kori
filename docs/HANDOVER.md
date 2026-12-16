@@ -95,3 +95,13 @@ Sans credentials Basic Auth, seules les réponses 401 sont accessibles :
 - Headers : `HTTP/2 401`, realm `Préprod KORI CAISSE`, HSTS, `x-robots-tag: noindex`
 
 La landing Marketing/Site/Home **dans le code** est correcte (`public-routes.php`) ; la vérification post-Basic Auth attend `STAGING_BASIC_*` ou lecture de `/root/.kori-preprod-basic-auth` via SSH.
+
+## 10. Rapport HTML de synthèse
+
+| Élément | Valeur |
+|---|---|
+| Fichier dépôt | [`docs/rapport-mission.html`](rapport-mission.html) (standalone, FR, émeraude KORI) |
+| Copie artefact agent | `/opt/cursor/artifacts/rapport-mission-kori.html` |
+| Contenu | URLs préprod, modules terminés/partiels/restants, PR #9/#11/#12/#17 (+ historiques), tip SHA, blocage `STAGING_*` + Basic Auth, captures `preprod-proof/*.png`, état SMTP/HTTPS/Docker CI |
+| Tip référencé à la rédaction | `9a3ed00` (`origin/lot-01.2` après merge #17) — **pas** le SHA VPS (inconnu) |
+| Règle | Aucun pourcentage inventé ; SHA VPS non affirmé |
