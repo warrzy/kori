@@ -60,7 +60,8 @@ supprime pas : elle se marque **abrogée** avec la date et le lot.
 - **R-CAI-01** — Le code d'une caisse est unique dans l'entreprise (lettres majuscules, chiffres, tirets ; 2 à 20 caractères).
 - **R-CAI-02** — Chaque caisse porte un compte de trésorerie SYSCOHADA de la classe 57
   (`57` suivi de 0 à 6 chiffres ; par défaut `571`).
-- **R-CAI-03** — Une caisse désactivée ne peut pas être ouverte.
+- **R-CAI-03** — Une caisse désactivée ne peut pas être ouverte, ni recevoir de mouvement
+  (espèces, Mobile Money ou banque), ni participer à un transfert.
 - **R-CAI-04** — Une caisse ayant une session ouverte ne peut pas être désactivée.
 - **R-CAI-05** — Un caissier n'agit que sur les caisses auxquelles il est affecté.
   Seuls des membres actifs de l'entreprise peuvent être affectés.
@@ -114,8 +115,11 @@ supprime pas : elle se marque **abrogée** avec la date et le lot.
   le `CashBalanceProvider` du solde théorique de session (R-SES-04).
 - **R-MOV-04** — Le solde espèces théorique d'une session ne peut pas devenir négatif.
 - **R-MOV-05** — L'annulation d'un mouvement se fait exclusivement par **contre-passation**
-  (écriture inverse) ; aucune suppression.
-- **R-MOV-06** — Aucun mouvement ni contre-passation sur une session clôturée ou validée (R-SES-08).
+  (écriture inverse) ; aucune suppression. La contre-passation espèces est soumise aux mêmes
+  contrôles de solde et de plafond (R-MOV-04, R-MOV-10).
+- **R-MOV-06** — Aucun mouvement espèces ni contre-passation espèces sur une session clôturée
+  ou validée (R-SES-08). Les mouvements Mobile Money / banque (et leur contre-passation) restent
+  possibles hors session ouverte.
 - **R-MOV-07** — Les catégories de mouvements appartiennent à l'entreprise ; code unique ;
   sens `encaissement`, `décaissement` ou `les deux`.
 - **R-MOV-08** — Les tiers (client, fournisseur, autre) appartiennent à l'entreprise.
@@ -124,6 +128,8 @@ supprime pas : elle se marque **abrogée** avec la date et le lot.
   l'encaissement qui le dépasserait.
 - **R-MOV-11** — Un transfert d'espèces entre deux caisses de la même entreprise exige une session
   ouverte sur chacune et crée un décaissement source + un encaissement destination liés.
+  La contre-passation d'une jambe annule atomiquement les deux jambes ; la contre-passation
+  unitaire d'une seule jambe est interdite.
 - **R-MOV-12** — Toute saisie, contre-passation et transfert est journalisée (audit).
 
 ## GED justificatifs (GED) — LOT 04

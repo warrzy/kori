@@ -23,8 +23,15 @@ final readonly class SaveParty
             'reference' => self::nullable($data['reference'] ?? null),
             'phone' => self::nullable($data['phone'] ?? null),
             'email' => self::nullable($data['email'] ?? null),
-            'is_active' => (bool) ($data['is_active'] ?? true),
         ];
+
+        if ($party === null) {
+            $payload['is_active'] = array_key_exists('is_active', $data)
+                ? (bool) $data['is_active']
+                : true;
+        } elseif (array_key_exists('is_active', $data)) {
+            $payload['is_active'] = (bool) $data['is_active'];
+        }
 
         if ($party === null) {
             $party = new Party($payload);
@@ -33,7 +40,10 @@ final readonly class SaveParty
         } else {
             $before = $party->only(['type', 'name', 'reference', 'phone', 'email', 'is_active']);
             $party->fill($payload)->save();
-            $this->audit->log('party.updated', $party, ['before' => $before, 'after' => $payload]);
+            $this->audit->log('party.updated', $party, [
+                'before' => $before,
+                'after' => $party->only(['type', 'name', 'reference', 'phone', 'email', 'is_active']),
+            ]);
         }
 
         return $party;

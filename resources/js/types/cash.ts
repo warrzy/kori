@@ -15,6 +15,8 @@ export interface CashRegister {
     description: string | null;
     account_code: string;
     currency: CurrencyCode;
+    cash_ceiling: number | null;
+    cash_alert_threshold: number | null;
     is_active: boolean;
     open_session: {
         uuid: string;

@@ -24,7 +24,7 @@ final readonly class SaveCashRegister
     ) {}
 
     /**
-     * @param  array{code: string, name: string, description?: string|null, account_code?: string|null, cashier_ids?: list<int>}  $data
+     * @param  array{code: string, name: string, description?: string|null, account_code?: string|null, cash_ceiling?: int|null, cash_alert_threshold?: int|null, cashier_ids?: list<int>}  $data
      */
     public function create(array $data): CashRegister
     {
@@ -37,6 +37,8 @@ final readonly class SaveCashRegister
                 'description' => $data['description'] ?? null,
                 'account_code' => $data['account_code'] ?? CashRegister::DEFAULT_ACCOUNT,
                 'currency' => $this->currentCompany->getOrFail()->currency,
+                'cash_ceiling' => $data['cash_ceiling'] ?? null,
+                'cash_alert_threshold' => $data['cash_alert_threshold'] ?? null,
                 'is_active' => true,
             ]);
             $register->save();
@@ -52,17 +54,25 @@ final readonly class SaveCashRegister
     }
 
     /**
-     * @param  array{code: string, name: string, description?: string|null, account_code?: string|null, cashier_ids?: list<int>}  $data
+     * @param  array{code: string, name: string, description?: string|null, account_code?: string|null, cash_ceiling?: int|null, cash_alert_threshold?: int|null, cashier_ids?: list<int>}  $data
      */
     public function update(CashRegister $register, array $data): CashRegister
     {
         return DB::transaction(function () use ($register, $data): CashRegister {
-            $register->fill([
+            $fill = [
                 'code' => $data['code'],
                 'name' => $data['name'],
                 'description' => $data['description'] ?? null,
                 'account_code' => $data['account_code'] ?? $register->account_code,
-            ]);
+            ];
+            // Clés omises = conserver ; null explicite = effacer le plafond/seuil.
+            if (array_key_exists('cash_ceiling', $data)) {
+                $fill['cash_ceiling'] = $data['cash_ceiling'];
+            }
+            if (array_key_exists('cash_alert_threshold', $data)) {
+                $fill['cash_alert_threshold'] = $data['cash_alert_threshold'];
+            }
+            $register->fill($fill);
             $changes = $register->getDirty();
             $register->save();
 

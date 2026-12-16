@@ -30,6 +30,8 @@ final class CashPresenter
             'description' => $register->description,
             'account_code' => $register->account_code,
             'currency' => $register->currency->value,
+            'cash_ceiling' => $register->cash_ceiling,
+            'cash_alert_threshold' => $register->cash_alert_threshold,
             'is_active' => $register->is_active,
             'open_session' => $open !== null ? [
                 'uuid' => $open->uuid,

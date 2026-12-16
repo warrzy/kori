@@ -46,10 +46,22 @@ final readonly class TransferCashBetweenRegisters
                 throw BusinessRuleViolation::of('R-MOV-11', 'to_register', 'Les deux caisses doivent partager la même devise.');
             }
 
+            // Deadlock : verrouiller les caisses dans un ordre UUID stable.
+            $ordered = CashRegister::query()
+                ->whereIn('id', [$from->id, $to->id])
+                ->orderBy('uuid')
+                ->lockForUpdate()
+                ->get()
+                ->keyBy('id');
+
             /** @var CashRegister $source */
-            $source = CashRegister::query()->whereKey($from->id)->lockForUpdate()->firstOrFail();
+            $source = $ordered->get($from->id);
             /** @var CashRegister $destination */
-            $destination = CashRegister::query()->whereKey($to->id)->lockForUpdate()->firstOrFail();
+            $destination = $ordered->get($to->id);
+
+            if (! $source->is_active || ! $destination->is_active) {
+                throw BusinessRuleViolation::of('R-CAI-03', 'register', 'Une des caisses est désactivée.');
+            }
 
             $amount = Money::of((int) $data['amount'], $source->currency);
             if ($amount->amount <= 0) {

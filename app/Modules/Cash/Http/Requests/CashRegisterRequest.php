@@ -25,11 +25,23 @@ final class CashRegisterRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        $this->merge([
+        $merge = [
             'code' => mb_strtoupper(trim((string) $this->input('code'))),
             'name' => trim((string) $this->input('name')),
             'account_code' => trim((string) ($this->input('account_code') ?: CashRegister::DEFAULT_ACCOUNT)),
-        ]);
+        ];
+
+        // Ne pas injecter null si la clé est absente (sinon update API efface plafond/seuil).
+        if ($this->exists('cash_ceiling')) {
+            $ceiling = $this->input('cash_ceiling');
+            $merge['cash_ceiling'] = ($ceiling === '' || $ceiling === null) ? null : $ceiling;
+        }
+        if ($this->exists('cash_alert_threshold')) {
+            $alert = $this->input('cash_alert_threshold');
+            $merge['cash_alert_threshold'] = ($alert === '' || $alert === null) ? null : $alert;
+        }
+
+        $this->merge($merge);
     }
 
     /**
@@ -54,6 +66,9 @@ final class CashRegisterRequest extends FormRequest
             'account_code' => ['required', 'string', 'regex:'.CashRegister::ACCOUNT_PATTERN],
             'cashier_ids' => ['sometimes', 'array'],
             'cashier_ids.*' => ['integer'],
+            // R-MOV-10 — plafond et seuil d'alerte (sometimes : absents = ne pas toucher).
+            'cash_ceiling' => ['sometimes', 'nullable', 'integer', 'min:0'],
+            'cash_alert_threshold' => ['sometimes', 'nullable', 'integer', 'min:0'],
         ];
     }
 
@@ -80,6 +95,8 @@ final class CashRegisterRequest extends FormRequest
             'description' => 'description',
             'account_code' => 'compte SYSCOHADA',
             'cashier_ids' => 'caissiers',
+            'cash_ceiling' => 'plafond de caisse',
+            'cash_alert_threshold' => 'seuil d\'alerte',
         ];
     }
 }

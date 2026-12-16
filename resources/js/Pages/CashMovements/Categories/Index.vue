@@ -7,7 +7,7 @@ import TextField from '@/Components/ui/TextField.vue';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import type { Option } from '@/types';
 import type { MovementCategory } from '@/types/movements';
-import { useForm } from '@inertiajs/vue3';
+import { router, useForm } from '@inertiajs/vue3';
 
 defineProps<{ categories: MovementCategory[]; directions: Option[] }>();
 
@@ -22,6 +22,19 @@ function submit(): void {
     form.post(route('cash.categories.store'), {
         onSuccess: () => form.reset('code', 'name'),
     });
+}
+
+function toggleActive(category: MovementCategory): void {
+    router.put(
+        route('cash.categories.update', category.uuid),
+        {
+            code: category.code,
+            name: category.name,
+            direction: category.direction,
+            is_active: !category.is_active,
+        },
+        { preserveScroll: true },
+    );
 }
 </script>
 
@@ -47,14 +60,14 @@ function submit(): void {
 
             <AppCard title="Liste">
                 <ul class="divide-y divide-slate-100 text-sm">
-                    <li v-for="c in categories" :key="c.uuid" class="flex justify-between gap-2 py-2">
+                    <li v-for="c in categories" :key="c.uuid" class="flex items-center justify-between gap-2 py-2">
                         <div>
                             <p class="font-medium text-slate-900">{{ c.code }} — {{ c.name }}</p>
                             <p class="text-xs text-slate-500">{{ c.direction_label }}</p>
                         </div>
-                        <span class="text-xs" :class="c.is_active ? 'text-emerald-700' : 'text-slate-400'">{{
-                            c.is_active ? 'Active' : 'Inactive'
-                        }}</span>
+                        <AppButton variant="secondary" size="sm" @click="toggleActive(c)">
+                            {{ c.is_active ? 'Désactiver' : 'Réactiver' }}
+                        </AppButton>
                     </li>
                 </ul>
             </AppCard>

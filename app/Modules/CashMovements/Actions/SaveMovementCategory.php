@@ -28,8 +28,16 @@ final readonly class SaveMovementCategory
             'code' => $code,
             'name' => trim($data['name']),
             'direction' => CategoryDirection::from($data['direction']),
-            'is_active' => (bool) ($data['is_active'] ?? true),
         ];
+
+        if ($category === null) {
+            $payload['is_active'] = array_key_exists('is_active', $data)
+                ? (bool) $data['is_active']
+                : true;
+        } elseif (array_key_exists('is_active', $data)) {
+            // Mise à jour partielle : ne toucher is_active que s'il est fourni (réactivation possible).
+            $payload['is_active'] = (bool) $data['is_active'];
+        }
 
         try {
             if ($category === null) {
@@ -39,7 +47,7 @@ final readonly class SaveMovementCategory
             } else {
                 $before = $category->only(['code', 'name', 'direction', 'is_active']);
                 $category->fill($payload)->save();
-                $this->audit->log('movement_category.updated', $category, ['before' => $before, 'after' => $payload]);
+                $this->audit->log('movement_category.updated', $category, ['before' => $before, 'after' => $category->only(['code', 'name', 'direction', 'is_active'])]);
             }
         } catch (UniqueConstraintViolationException) {
             throw BusinessRuleViolation::of('R-MOV-07', 'code', 'Ce code de catégorie existe déjà.');
