@@ -216,7 +216,6 @@ switch ($Command) {
     'smoke-preprod-security' {
         Invoke-Step 'Smoke sécurité préprod' { bash deploy/smoke-preprod-security.sh }
     }
-    }
     'logs' { Invoke-Remote ("bash deploy/logs.sh $Service " + $(if ($Errors) { '--errors' } else { '' })) -Tty }
     'backup' { Invoke-Remote 'bash deploy/backup.sh manuel' }
     'rollback' { Invoke-Remote ('bash deploy/rollback.sh ' + $(if ($WithDb) { '--with-db' } else { '' })) }
