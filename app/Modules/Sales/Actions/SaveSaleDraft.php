@@ -36,7 +36,7 @@ final readonly class SaveSaleDraft
             throw BusinessRuleViolation::of('R-SAL-04', 'status', 'Seule une vente brouillon peut être modifiée.');
         }
 
-        $lines = $data['lines'] ?? [];
+        $lines = $data['lines'];
         if ($lines === []) {
             throw BusinessRuleViolation::of('R-SAL-01', 'lines', 'Au moins une ligne de vente est obligatoire.');
         }

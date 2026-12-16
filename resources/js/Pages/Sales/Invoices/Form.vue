@@ -27,11 +27,11 @@ const props = defineProps<{
 const form = useForm({
     customer_label: props.sale?.customer_label ?? '',
     note: props.sale?.note ?? '',
-    lines: (props.sale?.lines.map((l) => ({
+    lines: props.sale?.lines.map((l) => ({
         label: l.label,
         quantity: l.quantity,
         unit_price: l.unit_price.amount,
-    })) ?? [{ label: '', quantity: 1, unit_price: 0 }]) as LineDraft[],
+    })) ?? [{ label: '', quantity: 1, unit_price: 0 }],
 });
 
 function addLine(): void {
