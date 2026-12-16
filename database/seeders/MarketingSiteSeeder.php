@@ -68,6 +68,24 @@ final class MarketingSiteSeeder extends Seeder
             FaqItem::query()->firstOrCreate(['question' => $faq['question']], $faq);
         }
 
+        // Accueil public — n'écrase pas un contenu déjà édité depuis le CMS.
+        SitePage::query()->firstOrCreate(
+            ['slug' => 'home'],
+            [
+                'title' => 'Accueil',
+                'status' => PageStatus::Published,
+                'excerpt' => 'Page d\'accueil du site commercial KORI CAISSE.',
+                'body' => [
+                    'hero_title' => "La caisse claire pour l'espace OHADA",
+                    'hero_subtitle' => "KORI CAISSE aide les entreprises d'Afrique de l'Ouest et Centrale à ouvrir, suivre et clôturer leurs caisses avec traçabilité.",
+                    'content' => '',
+                ],
+                'seo_title' => 'KORI CAISSE — Gestion de caisse OHADA',
+                'seo_description' => 'Solution SaaS de gestion de caisse pour les entreprises d\'Afrique de l\'Ouest et Centrale, conforme OHADA / SYSCOHADA.',
+                'published_at' => now(),
+            ],
+        );
+
         // Pages légales en brouillon — publication après validation métier.
         foreach ([
             ['slug' => 'mentions-legales', 'title' => 'Mentions légales'],

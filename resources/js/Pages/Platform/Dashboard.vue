@@ -54,6 +54,14 @@ const cards = computed(() => [
     { key: 'open_sessions', label: 'Sessions ouvertes', value: props.counters.open_sessions ?? 0 },
     { key: 'subscriptions_active', label: 'Abonnements actifs', value: props.counters.subscriptions_active ?? 0 },
     { key: 'terminals_active', label: 'Terminaux actifs', value: props.counters.terminals_active ?? 0 },
+    { key: 'leads_new', label: 'Leads site (nouveaux)', value: props.counters.leads_new ?? 0 },
+    { key: 'leads_demo_new', label: 'Demandes démo', value: props.counters.leads_demo_new ?? 0 },
+    {
+        key: 'subscription_intents_submitted',
+        label: 'Souscriptions soumises',
+        value: props.counters.subscription_intents_submitted ?? 0,
+    },
+    { key: 'site_pages_published', label: 'Pages publiées', value: props.counters.site_pages_published ?? 0 },
 ]);
 
 function serviceTone(status: string): 'success' | 'danger' | 'warning' | 'neutral' {

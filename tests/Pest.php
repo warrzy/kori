@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Models\User;
 use App\Modules\Core\Authorization\Role;
 use App\Modules\Core\Tenancy\CurrentCompany;
+use App\Modules\Platform\Http\Middleware\RequirePlatformSecondFactor;
 use App\Modules\Tenancy\Models\Company;
 use Database\Factories\CompanyFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -39,4 +40,30 @@ function actingAsMember(Role $role = Role::Owner, ?Company $company = null): arr
 function inCompany(Company $company, callable $callback): mixed
 {
     return app(CurrentCompany::class)->runAs($company, $callback);
+}
+
+/**
+ * Connecte un Super Admin avec 2FA déjà validée en session (R-PLA-01).
+ * Secret TOTP de démo local uniquement — jamais utiliséé en recette/prod.
+ */
+function actingAsPlatformAdmin(?User $user = null): User
+{
+    $user ??= User::factory()->create([
+        'email' => 'superadmin-test-'.uniqid('', true).'@kori.test',
+        'name' => 'Super Admin Test',
+    ]);
+    $user->forceFill([
+        'is_platform_admin' => true,
+        'email_verified_at' => now(),
+        'two_factor_secret' => 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP',
+        'two_factor_confirmed_at' => now(),
+    ])->save();
+
+    test()->actingAs($user);
+    test()->withSession([
+        RequirePlatformSecondFactor::SESSION_2FA => time(),
+        RequirePlatformSecondFactor::SESSION_CONFIRMED => time(),
+    ]);
+
+    return $user;
 }

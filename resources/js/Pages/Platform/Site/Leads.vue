@@ -19,21 +19,32 @@ interface LeadRow {
     created_at: string | null;
 }
 
-defineProps<{
+const props = defineProps<{
     leads: LeadRow[];
     filter: string;
     types: { value: string; label: string }[];
+    sectionTitle?: string;
+    sectionSubtitle?: string;
 }>();
 
 function handle(lead: LeadRow): void {
     router.post(route('platform.site.leads.handle', lead.uuid));
 }
+
+function filterHref(type: string): string {
+    if (type === 'contact') return route('platform.site.contacts');
+    if (type === 'demo') return route('platform.site.demo-requests');
+    return route('platform.site.leads', type ? { type } : {});
+}
 </script>
 
 <template>
-    <PlatformLayout title="Demandes site">
+    <PlatformLayout :title="props.sectionTitle || 'Demandes site'">
         <div class="mx-auto max-w-6xl px-4 py-6 sm:px-6">
-            <PageHeader title="Demandes" subtitle="Contact, démo, devis, partenariat" />
+            <PageHeader
+                :title="props.sectionTitle || 'Demandes'"
+                :subtitle="props.sectionSubtitle || 'Contact, démo, devis, partenariat'"
+            />
             <div class="mb-4 flex flex-wrap gap-2">
                 <Link
                     :href="route('platform.site.leads')"
@@ -44,7 +55,7 @@ function handle(lead: LeadRow): void {
                 <Link
                     v-for="t in types"
                     :key="t.value"
-                    :href="route('platform.site.leads', { type: t.value })"
+                    :href="filterHref(t.value)"
                     class="rounded-lg px-3 py-1.5 text-sm"
                     :class="filter === t.value ? 'bg-slate-900 text-white' : 'bg-white ring-1 ring-slate-200'"
                     >{{ t.label }}</Link

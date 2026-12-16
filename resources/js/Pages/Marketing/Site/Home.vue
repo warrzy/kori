@@ -36,13 +36,18 @@ const props = defineProps<{
     plans: PlanCard[];
     faqs: Faq[];
     comingSoonLabel: string;
-    cms?: { body?: { hero_title?: string; hero_subtitle?: string } } | null;
+    cms?: {
+        excerpt?: string | null;
+        body?: { hero_title?: string; hero_subtitle?: string; content?: string };
+    } | null;
 }>();
 
 const heroTitle = props.cms?.body?.hero_title || "La caisse claire pour l'espace OHADA";
 const heroSubtitle =
     props.cms?.body?.hero_subtitle ||
     "KORI CAISSE aide les entreprises d'Afrique de l'Ouest et Centrale à ouvrir, suivre et clôturer leurs caisses avec traçabilité.";
+const homeExcerpt = (props.cms?.excerpt || '').trim();
+const homeContent = (props.cms?.body?.content || '').trim();
 
 const pillars = [
     {
@@ -82,6 +87,7 @@ const roadmap = [
                     <p class="text-sm font-semibold tracking-wide text-brand-100 uppercase">KORI CAISSE</p>
                     <h1 class="mt-3 text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl">{{ heroTitle }}</h1>
                     <p class="mt-5 text-base leading-relaxed text-brand-50/90 sm:text-lg">{{ heroSubtitle }}</p>
+                    <p v-if="homeExcerpt" class="mt-3 text-sm leading-relaxed text-brand-50/80">{{ homeExcerpt }}</p>
                     <div class="mt-8 flex flex-wrap gap-3">
                         <AppButton size="lg" href="/souscription" class="!bg-white !text-brand-800 hover:!bg-brand-50">
                             Démarrer
@@ -110,6 +116,12 @@ const roadmap = [
                         </ul>
                     </div>
                 </div>
+            </div>
+        </section>
+
+        <section v-if="homeContent" class="border-b border-slate-200 bg-white py-12">
+            <div class="mx-auto max-w-3xl px-4 sm:px-6">
+                <p class="text-base leading-relaxed whitespace-pre-line text-slate-700">{{ homeContent }}</p>
             </div>
         </section>
 

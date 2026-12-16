@@ -28,6 +28,9 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 final class SiteCmsController extends Controller
 {
+    /** Slug réservé à l'éditeur `/super-admin/site/accueil` — non renommable via l'éditeur pages. */
+    public const string HOME_SLUG = 'home';
+
     public function __construct(private readonly PlatformAudit $audit) {}
 
     public function dashboard(): Response
@@ -38,22 +41,77 @@ final class SiteCmsController extends Controller
                 'pages_published' => SitePage::query()->where('status', PageStatus::Published)->count(),
                 'faqs' => FaqItem::query()->count(),
                 'leads_new' => SiteLead::query()->where('status', LeadStatus::New)->count(),
+                'contacts_new' => SiteLead::query()->where('type', LeadType::Contact)->where('status', LeadStatus::New)->count(),
+                'demos_new' => SiteLead::query()->where('type', LeadType::Demo)->where('status', LeadStatus::New)->count(),
                 'intents_submitted' => SubscriptionIntent::query()->where('status', 'submitted')->count(),
                 'media' => SiteMedia::query()->count(),
             ],
         ]);
     }
 
+    /**
+     * Édition de la page d'accueil publique (slug `home`) — brouillon / publication / aperçu.
+     */
+    public function home(): Response
+    {
+        $page = $this->homePage();
+
+        return Inertia::render('Platform/Site/Home', [
+            'page' => $page->toPresentation(),
+            'previewUrl' => route('platform.site.pages.preview', $page),
+        ]);
+    }
+
+    public function updateHome(Request $request): RedirectResponse
+    {
+        $page = $this->homePage();
+        $data = $request->validate([
+            'title' => ['required', 'string', 'min:2', 'max:160'],
+            'status' => ['required', Rule::enum(PageStatus::class)],
+            'excerpt' => ['nullable', 'string', 'max:500'],
+            'body' => ['nullable', 'array'],
+            'body.hero_title' => ['nullable', 'string', 'max:200'],
+            'body.hero_subtitle' => ['nullable', 'string', 'max:500'],
+            'body.content' => ['nullable', 'string', 'max:20000'],
+            'seo_title' => ['nullable', 'string', 'max:120'],
+            'seo_description' => ['nullable', 'string', 'max:320'],
+        ]);
+
+        $status = $data['status'] ?? null;
+        $isPublished = $status === PageStatus::Published || $status === PageStatus::Published->value;
+        if ($isPublished) {
+            $data['published_at'] = $page->published_at ?? now();
+        }
+
+        // Slug fixe pour l'accueil public — jamais modifié ici.
+        $data['slug'] = self::HOME_SLUG;
+        $page->update($data);
+        $this->audit->log('platform.site_home_updated', $page, ['changes' => array_keys($page->getChanges())]);
+
+        return back()->with('success', 'Page d\'accueil enregistrée.');
+    }
+
     public function pages(): Response
     {
+        // L'accueil s'édite uniquement via /super-admin/site/accueil (slug verrouillé).
+        $pages = SitePage::query()
+            ->where('slug', '!=', self::HOME_SLUG)
+            ->orderBy('slug')
+            ->get()
+            ->map(fn (SitePage $p) => $p->toPresentation())
+            ->all();
+
         return Inertia::render('Platform/Site/Pages', [
-            'pages' => SitePage::query()->orderBy('slug')->get()->map(fn (SitePage $p) => $p->toPresentation())->all(),
+            'pages' => $pages,
+            'homeEditorUrl' => route('platform.site.home'),
         ]);
     }
 
     public function storePage(Request $request): RedirectResponse
     {
         $data = $this->validatePage($request);
+        abort_if(($data['slug'] ?? null) === self::HOME_SLUG, 422, 'La page d\'accueil s\'édite depuis /super-admin/site/accueil.');
+
         $page = SitePage::query()->create($data);
         $this->audit->log('platform.site_page_created', $page);
 
@@ -62,7 +120,12 @@ final class SiteCmsController extends Controller
 
     public function updatePage(Request $request, SitePage $page): RedirectResponse
     {
-        $page->update($this->validatePage($request, $page));
+        abort_if($page->slug === self::HOME_SLUG, 422, 'La page d\'accueil s\'édite depuis /super-admin/site/accueil.');
+
+        $data = $this->validatePage($request, $page);
+        abort_if(($data['slug'] ?? null) === self::HOME_SLUG, 422, 'Le slug « home » est réservé à la page d\'accueil.');
+
+        $page->update($data);
         $this->audit->log('platform.site_page_updated', $page, ['changes' => array_keys($page->getChanges())]);
 
         return back()->with('success', 'Page « '.$page->title.' » mise à jour.');
@@ -70,9 +133,10 @@ final class SiteCmsController extends Controller
 
     public function publishPage(SitePage $page): RedirectResponse
     {
+        // Accueil : publication autorisée (boutons de /accueil) ; slug inchangé.
         $page->forceFill([
             'status' => PageStatus::Published,
-            'published_at' => now(),
+            'published_at' => $page->published_at ?? now(),
         ])->save();
         $this->audit->log('platform.site_page_published', $page);
 
@@ -173,11 +237,31 @@ final class SiteCmsController extends Controller
         return back()->with('success', 'Paramètres SEO enregistrés.');
     }
 
+    public function contacts(): Response
+    {
+        return $this->leadsIndex(LeadType::Contact->value, 'Contacts', 'Messages du formulaire contact');
+    }
+
+    public function demoRequests(): Response
+    {
+        return $this->leadsIndex(LeadType::Demo->value, 'Demandes de démonstration', 'Demandes démo du site commercial');
+    }
+
     public function leads(Request $request): Response
     {
         $type = $request->string('type')->toString();
+
+        return $this->leadsIndex(
+            $type !== '' && LeadType::tryFrom($type) ? $type : '',
+            'Demandes',
+            'Contact, démo, devis, partenariat',
+        );
+    }
+
+    private function leadsIndex(string $type, string $title, string $subtitle): Response
+    {
         $q = SiteLead::query()->orderByDesc('id');
-        if ($type !== '' && LeadType::tryFrom($type)) {
+        if ($type !== '') {
             $q->where('type', $type);
         }
 
@@ -185,7 +269,33 @@ final class SiteCmsController extends Controller
             'leads' => $q->limit(100)->get()->map(fn (SiteLead $l) => $l->toPresentation())->all(),
             'filter' => $type,
             'types' => array_map(fn (LeadType $t) => ['value' => $t->value, 'label' => $t->label()], LeadType::cases()),
+            'sectionTitle' => $title,
+            'sectionSubtitle' => $subtitle,
         ]);
+    }
+
+    /**
+     * Résout la page d'accueil sans jamais écraser un contenu déjà enregistré.
+     * firstOrCreate n'écrit les valeurs par défaut que si le slug `home` est absent.
+     */
+    private function homePage(): SitePage
+    {
+        return SitePage::query()->firstOrCreate(
+            ['slug' => self::HOME_SLUG],
+            [
+                'title' => 'Accueil',
+                'status' => PageStatus::Draft,
+                'excerpt' => null,
+                'body' => [
+                    'hero_title' => "La caisse claire pour l'espace OHADA",
+                    'hero_subtitle' => "KORI CAISSE aide les entreprises d'Afrique de l'Ouest et Centrale à ouvrir, suivre et clôturer leurs caisses avec traçabilité.",
+                    'content' => '',
+                ],
+                'seo_title' => 'KORI CAISSE — Gestion de caisse OHADA',
+                'seo_description' => 'Solution SaaS de gestion de caisse pour les entreprises d\'Afrique de l\'Ouest et Centrale, conforme OHADA / SYSCOHADA.',
+                'published_at' => null,
+            ],
+        );
     }
 
     public function markLeadHandled(SiteLead $lead): RedirectResponse
@@ -255,19 +365,27 @@ final class SiteCmsController extends Controller
     private function validatePage(Request $request, ?SitePage $page = null): array
     {
         $data = $request->validate([
-            'slug' => ['required', 'string', 'regex:/^[a-z0-9-]{2,80}$/', Rule::unique('site_pages', 'slug')->ignore($page?->id)],
+            'slug' => [
+                'required',
+                'string',
+                'regex:/^[a-z0-9-]{2,80}$/',
+                Rule::notIn([self::HOME_SLUG]),
+                Rule::unique('site_pages', 'slug')->ignore($page?->id),
+            ],
             'title' => ['required', 'string', 'min:2', 'max:160'],
             'status' => ['required', Rule::enum(PageStatus::class)],
             'excerpt' => ['nullable', 'string', 'max:500'],
             'body' => ['nullable', 'array'],
             'body.hero_title' => ['nullable', 'string', 'max:200'],
             'body.hero_subtitle' => ['nullable', 'string', 'max:500'],
+            'body.content' => ['nullable', 'string', 'max:20000'],
             'body.sections' => ['nullable', 'array'],
             'seo_title' => ['nullable', 'string', 'max:120'],
             'seo_description' => ['nullable', 'string', 'max:320'],
             'og_image_path' => ['nullable', 'string', 'max:255'],
         ], [
             'slug.regex' => 'Le slug ne contient que des minuscules, chiffres et tirets.',
+            'slug.not_in' => 'Le slug « home » est réservé — éditez l\'accueil depuis /super-admin/site/accueil.',
         ]);
 
         $status = $data['status'] ?? null;
