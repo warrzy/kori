@@ -38,9 +38,8 @@ defineProps<{ nav: NavLink[]; seo: Seo }>();
                 n'est pas encore livré, sans témoignages ni statistiques inventés.
             </p>
             <p class="text-slate-600">
-                Montants en unités mineures, isolation multi-entreprises, sessions de caisse immuables une fois
-                validées : le socle est pensé pour la traçabilité avant d’élargir vers ventes, Mobile Money et
-                comptabilité.
+                Montants en unités mineures, isolation multi-entreprises, sessions de caisse immuables une fois validées
+                : le socle est pensé pour la traçabilité avant d’élargir vers ventes, Mobile Money et comptabilité.
             </p>
             <div class="flex flex-wrap gap-3 pt-2">
                 <AppButton href="/souscription">Démarrer</AppButton>

@@ -42,7 +42,8 @@ test.describe('Site commercial LOT 01.4 @marketing', () => {
 
     test('landing : secteurs, product tour et écosystème', async ({ page }) => {
         await page.goto('/');
-        await expect(page.getByRole('heading', { name: /espace OHADA/i })).toBeVisible();
+        // h2 secteurs (le h1 hero contient aussi « espace OHADA » → strict mode)
+        await expect(page.getByRole('heading', { level: 2, name: /organisations de l.espace OHADA/i })).toBeVisible();
         await expect(page.getByText('Commerce de détail')).toBeVisible();
         await page.getByRole('tab', { name: 'API' }).click();
         await expect(page.getByRole('heading', { name: /Connecter votre SI/i })).toBeVisible();

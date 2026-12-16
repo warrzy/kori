@@ -64,11 +64,7 @@ const solutions = [
                 subtitle="Nous décrivons le socle livré. Les modules métier avancés arriveront lot par lot."
             />
             <div class="mt-12 grid gap-6 md:grid-cols-2">
-                <article
-                    v-for="s in solutions"
-                    :key="s.title"
-                    class="rounded-2xl bg-white p-6 ring-1 ring-slate-200"
-                >
+                <article v-for="s in solutions" :key="s.title" class="rounded-2xl bg-white p-6 ring-1 ring-slate-200">
                     <span class="grid size-10 place-items-center rounded-xl bg-brand-50 text-brand-700">
                         <component :is="s.icon" class="size-5" />
                     </span>
