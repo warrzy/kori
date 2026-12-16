@@ -69,21 +69,9 @@ const ogImageUrl = computed(() => {
     return origin.value ? `${origin.value}/favicon.svg` : '/favicon.svg';
 });
 
-const jsonLd = computed(() =>
-    JSON.stringify({
-        '@context': 'https://schema.org',
-        '@type': 'SoftwareApplication',
-        name: 'KORI CAISSE',
-        applicationCategory: 'BusinessApplication',
-        operatingSystem: 'Web',
-        description:
-            props.description ||
-            "Solution SaaS de gestion de caisse pour les entreprises d'Afrique de l'Ouest et Centrale, conçue pour OHADA / SYSCOHADA.",
-        url: origin.value || undefined,
-        inLanguage: 'fr-FR',
-        // Pas d'Offer avec prix inventé (R-ABO-08 / R-MKT-04) — tarifs via Super Admin seulement.
-    }),
-);
+// JSON-LD uniquement via Blade (`documentSeo` + JSON_HEX_TAG) : Inertia Head
+// injecte le corps script sans échappement — une description CMS avec balise
+// de fermeture de script ouvrirait un XSS stocké après hydratation.
 
 function onScroll(): void {
     scrolled.value = window.scrollY > 8;
@@ -117,8 +105,6 @@ const legal = [
         <meta head-key="twitter:card" name="twitter:card" content="summary" />
         <meta head-key="twitter:title" name="twitter:title" :content="title" />
         <meta v-if="description" head-key="twitter:description" name="twitter:description" :content="description" />
-        <!-- JSON-LD SoftwareApplication (pas de claim de certification OHADA) -->
-        <component :is="'script'" type="application/ld+json">{{ jsonLd }}</component>
     </Head>
 
     <div class="flex min-h-screen flex-col bg-surface text-slate-900">
