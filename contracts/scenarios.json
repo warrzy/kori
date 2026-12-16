@@ -347,6 +347,56 @@
       "attendu": "Écriture inverse créée ; journal à jour ; ressource étrangère en 404."
     },
     {
+      "id": "SC-03-01",
+      "lot": "03",
+      "titre": "A — Journée : fonds, mouvements, clôture avec écart",
+      "acteur": "Caissier",
+      "regles": [
+        "R-CLO-01",
+        "R-CLO-02",
+        "R-CLO-03",
+        "R-CLO-04",
+        "R-MOV-03"
+      ],
+      "etapes": [
+        "Ouvrir une session avec 100 000 FCFA de fonds",
+        "Saisir des encaissements et un décaissement espèces",
+        "Clôturer avec un montant compté de 169 500 FCFA et justifier l'écart"
+      ],
+      "attendu": "Solde théorique 170 000 FCFA ; montant compté 169 500 FCFA ; écart −500 FCFA enregistré et justifié."
+    },
+    {
+      "id": "SC-03-02",
+      "lot": "03",
+      "titre": "B — Rapport X puis Z après clôture",
+      "acteur": "Gestionnaire",
+      "regles": [
+        "R-CLO-06",
+        "R-POS-08"
+      ],
+      "etapes": [
+        "Consulter le rapport X sur une session ouverte avec mouvements",
+        "Clôturer la session",
+        "Consulter le rapport Z"
+      ],
+      "attendu": "Le rapport X affiche le solde théorique courant ; le rapport Z affiche solde théorique, montant compté et écart."
+    },
+    {
+      "id": "SC-03-03",
+      "lot": "03",
+      "titre": "C — Isolation entreprise sur écran de clôture",
+      "acteur": "Utilisateur entreprise A",
+      "regles": [
+        "R-ENT-01",
+        "R-ENT-02",
+        "R-CLO-01"
+      ],
+      "etapes": [
+        "Tenter d'afficher ou de clôturer la session ouverte d'une autre entreprise"
+      ],
+      "attendu": "HTTP 404 ; aucune modification de la session étrangère."
+    },
+    {
       "id": "SC-14-01",
       "lot": "01.4",
       "titre": "Pages marketing publiques accessibles",

@@ -14,9 +14,18 @@ import type { Money } from '@/types';
 import type { CashSession, Denominations } from '@/types/cash';
 import { Link, useForm } from '@inertiajs/vue3';
 
+type ClosureTotals = {
+    opening: Money;
+    cashInflows: Money;
+    cashOutflows: Money;
+    netCashFlow: Money;
+    theoretical: Money;
+};
+
 const props = defineProps<{
     session: CashSession;
     expected: Money | null;
+    closureTotals: ClosureTotals | null;
     can: { close: boolean; validate: boolean };
 }>();
 
@@ -114,7 +123,25 @@ function validate(): void {
             <AppCard title="Clôture">
                 <div v-if="session.status === 'open'" class="text-sm text-slate-600">
                     <p>Session en cours.</p>
-                    <p v-if="expected" class="mt-2">
+                    <dl v-if="closureTotals" class="mt-3 space-y-2">
+                        <div class="flex justify-between gap-2">
+                            <dt class="text-slate-500">Encaissements espèces</dt>
+                            <dd class="text-emerald-800 tabular">{{ closureTotals.cashInflows.formatted }}</dd>
+                        </div>
+                        <div class="flex justify-between gap-2">
+                            <dt class="text-slate-500">Décaissements espèces</dt>
+                            <dd class="text-red-800 tabular">− {{ closureTotals.cashOutflows.formatted }}</dd>
+                        </div>
+                        <div
+                            class="flex justify-between gap-2 border-t border-slate-100 pt-2 font-semibold text-slate-900"
+                        >
+                            <dt>Solde théorique</dt>
+                            <dd class="tabular" data-testid="live-theoretical">
+                                {{ closureTotals.theoretical.formatted }}
+                            </dd>
+                        </div>
+                    </dl>
+                    <p v-else-if="expected" class="mt-2">
                         Solde théorique actuel : <span class="font-semibold tabular">{{ expected.formatted }}</span>
                     </p>
                 </div>

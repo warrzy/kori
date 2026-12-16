@@ -1,10 +1,12 @@
 # État d'avancement KORI
 
-_Mis à jour le 16/12/2026 (LOT 02 — restack sur tip après merge PR #11)._
+_Mis à jour le 16/12/2026 (LOT 03 — clôtures et rapprochements, branche `cursor/lot-03-closures-4891`)._
 
 | Élément | Valeur |
 |---|---|
-| Lot en cours | **LOT 02** — mouvements de caisse et brouillard (`lot-02-mouvements`, PR #12) |
+| Lot en cours | **LOT 03** — clôtures et rapprochements espèces (fondations sur LOT 02) |
+| Branche | `cursor/lot-03-closures-4891` (base `lot-02-mouvements`) |
+| Lot précédent | **LOT 02** — mouvements (`lot-02-mouvements`, PR #12) |
 | Tip `lot-01.2` | **`4eb0393`** (merge PR #11 smoke préprod) |
 | Socle | LOT 01.2 + UI émeraude + site commercial (PR #9) |
 | Production / `main` | **Non** — pas de merge `main`, pas de prod |
@@ -17,7 +19,18 @@ _Mis à jour le 16/12/2026 (LOT 02 — restack sur tip après merge PR #11)._
 - PR [#10](https://github.com/warrzy/kori/pull/10) Super Admin CMS : **ouverte** (restack LOT 02 sans l’attendre).
 - PR [#12](https://github.com/warrzy/kori/pull/12) LOT 02 : restack + fix Prettier LOOP 1.
 
-## LOT 02 — périmètre
+## LOT 03 — périmètre (en cours)
+
+| Domaine | État |
+|---|---|
+| Règles `R-CLO-01` … `R-CLO-06` | `docs/REGLES.md` |
+| Scénarios `SC-03-01` … `SC-03-03` | `contracts/scenarios.json` + `CashClosureTest` |
+| Totaux espèces (entrées / sorties / théorique) | `CashMovementTotals`, `SessionClosureTotals` |
+| UI rapprochement clôture / session ouverte | `Close.vue`, `Show.vue` |
+| Rapports X / Z | Existants (`SessionReport`) — couverts SC-03-02 |
+| Isolation `company_id` | SC-03-03 (+ SC-01-14 existant) |
+
+## LOT 02 — périmètre (socle)
 
 | Domaine | État |
 |---|---|

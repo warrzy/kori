@@ -36,8 +36,8 @@ final readonly class CloseCashSession
             }
 
             $count = CashCount::from($locked->currency, $data['amount'] ?? null, $data['denominations'] ?? null, 'amount');
-            $expected = $this->calculator->expected($locked); // R-SES-04
-            $difference = $count->total->minus($expected);    // R-SES-05
+            $expected = $this->calculator->expected($locked); // R-SES-04 / R-CLO-01
+            $difference = $count->total->minus($expected);    // R-SES-05 / R-CLO-03
             $note = OpenCashSession::normalizeNote($data['note'] ?? null);
 
             if (! $difference->isZero() && mb_strlen($note ?? '') < OpenCashSession::MIN_NOTE_LENGTH) {

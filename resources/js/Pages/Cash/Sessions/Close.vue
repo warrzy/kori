@@ -13,10 +13,19 @@ import type { CashSession } from '@/types/cash';
 import { Link, useForm } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
+type ClosureTotals = {
+    opening: Money;
+    cashInflows: Money;
+    cashOutflows: Money;
+    netCashFlow: Money;
+    theoretical: Money;
+};
+
 const props = defineProps<{
     session: CashSession;
     denominations: Record<string, number>;
     expected: Money;
+    closureTotals: ClosureTotals;
     breakdown: { key: string; label: string; amount: Money }[];
 }>();
 
@@ -66,9 +75,29 @@ function submit(): void {
             </div>
 
             <div class="space-y-6">
-                <AppCard title="Solde théorique">
+                <AppCard title="Rapprochement espèces">
                     <dl class="space-y-2 text-sm">
-                        <div v-for="line in breakdown" :key="line.key" class="flex justify-between gap-2">
+                        <div class="flex justify-between gap-2">
+                            <dt class="text-slate-500">Fonds d'ouverture</dt>
+                            <dd class="tabular" data-testid="closure-opening">{{ closureTotals.opening.formatted }}</dd>
+                        </div>
+                        <div class="flex justify-between gap-2 text-emerald-800">
+                            <dt>Encaissements espèces</dt>
+                            <dd class="tabular" data-testid="closure-inflows">
+                                {{ closureTotals.cashInflows.formatted }}
+                            </dd>
+                        </div>
+                        <div class="flex justify-between gap-2 text-red-800">
+                            <dt>Décaissements espèces</dt>
+                            <dd class="tabular" data-testid="closure-outflows">
+                                − {{ closureTotals.cashOutflows.formatted }}
+                            </dd>
+                        </div>
+                        <div
+                            v-for="line in breakdown.filter((l) => l.key !== 'opening' && l.key !== 'movements')"
+                            :key="line.key"
+                            class="flex justify-between gap-2"
+                        >
                             <dt class="text-slate-500">{{ line.label }}</dt>
                             <dd class="tabular">{{ line.amount.formatted }}</dd>
                         </div>

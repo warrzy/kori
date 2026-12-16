@@ -82,6 +82,20 @@ supprime pas : elle se marque **abrogée** avec la date et le lot.
   une seconde requête avec la même référence renvoie la session existante (idempotence, préparation hors connexion).
 - **R-SES-11** — Billetage : coupures autorisées selon la devise ; quantités entières de 0 à 100 000.
 
+## Clôture et rapprochement (CLO) — LOT 03
+
+- **R-CLO-01** — **Solde théorique** = fonds d'ouverture + encaissements espèces − décaissements espèces
+  (+ autres flux fournis par les `CashBalanceProvider`, hors Mobile Money / banque). Identique à R-SES-04
+  une fois les mouvements LOT 02 actifs.
+- **R-CLO-02** — **Solde physique** = montant compté à la clôture (saisi ou issu du billetage, R-SES-02).
+- **R-CLO-03** — **Écart de rapprochement** = solde physique − solde théorique (= R-SES-05).
+- **R-CLO-04** — Un écart non nul exige une justification d'au moins 5 caractères (R-SES-05) ; la session
+  enregistre solde théorique, montant compté et écart en unités mineures.
+- **R-CLO-05** — Une session **validée** est immuable : aucune modification des montants de clôture ni des
+  mouvements (R-SES-08, R-MOV-06).
+- **R-CLO-06** — **Rapport X** : état intermédiaire d'une session ouverte (solde théorique et flux à date).
+  **Rapport Z** : état figé après clôture (théorique, physique, écart). Voir R-POS-08.
+
 ## Mouvements de caisse (MOV) — LOT 02
 
 - **R-MOV-01** — Un mouvement en espèces n'est possible que sur une session de caisse **ouverte**.

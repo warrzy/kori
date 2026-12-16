@@ -17,6 +17,7 @@ use App\Modules\Cash\Models\CashSession;
 use App\Modules\Cash\Queries\CashQueries;
 use App\Modules\Cash\Services\CashBalanceCalculator;
 use App\Modules\Cash\Services\CashSessionExport;
+use App\Modules\CashMovements\Services\SessionClosureTotals;
 use App\Modules\Core\Authorization\Permission;
 use App\Modules\Core\Support\Money;
 use App\Modules\Core\Tenancy\CurrentCompany;
@@ -113,7 +114,7 @@ final class CashSessionController extends Controller
         return to_route('cash.sessions.show', $session)->with('success', 'La session '.$session->reference().' est ouverte.');
     }
 
-    public function show(Request $request, CashSession $session, CashBalanceCalculator $calculator): Response
+    public function show(Request $request, CashSession $session, CashBalanceCalculator $calculator, SessionClosureTotals $closureTotals): Response
     {
         $session->load(['register', 'opener', 'closer', 'validator']);
         Gate::authorize('view', $session);
@@ -121,6 +122,7 @@ final class CashSessionController extends Controller
         return Inertia::render('Cash/Sessions/Show', [
             'session' => CashPresenter::session($session),
             'expected' => $session->isOpen() ? $calculator->expected($session) : null,
+            'closureTotals' => $session->isOpen() ? $this->presentClosureTotals($closureTotals->forSession($session)) : null,
             'can' => [
                 'close' => Gate::allows('close', $session),
                 'validate' => Gate::allows('validate', $session),
@@ -128,7 +130,7 @@ final class CashSessionController extends Controller
         ]);
     }
 
-    public function closeForm(CashSession $session, CashBalanceCalculator $calculator): Response|RedirectResponse
+    public function closeForm(CashSession $session, CashBalanceCalculator $calculator, SessionClosureTotals $closureTotals): Response|RedirectResponse
     {
         $session->load(['register', 'opener']);
         Gate::authorize('view', $session);
@@ -138,10 +140,13 @@ final class CashSessionController extends Controller
         }
         Gate::authorize('close', $session);
 
+        $totals = $closureTotals->forSession($session);
+
         return Inertia::render('Cash/Sessions/Close', [
             'session' => CashPresenter::session($session),
             'denominations' => $session->currency->denominations(),
-            'expected' => $calculator->expected($session),
+            'expected' => $totals['theoretical'],
+            'closureTotals' => $this->presentClosureTotals($totals),
             'breakdown' => array_map(
                 fn (array $line): array => ['key' => $line['key'], 'label' => $line['label'], 'amount' => $line['amount']],
                 $calculator->breakdown($session),
@@ -172,6 +177,21 @@ final class CashSessionController extends Controller
         $action->handle($session, $this->user($request), is_string($note) ? $note : null);
 
         return to_route('cash.sessions.show', $session)->with('success', 'La session est validée et verrouillée.');
+    }
+
+    /**
+     * @param  array{opening: Money, cash_inflows: Money, cash_outflows: Money, net_cash_flow: Money, theoretical: Money}  $totals
+     * @return array{opening: Money, cashInflows: Money, cashOutflows: Money, netCashFlow: Money, theoretical: Money}
+     */
+    private function presentClosureTotals(array $totals): array
+    {
+        return [
+            'opening' => $totals['opening'],
+            'cashInflows' => $totals['cash_inflows'],
+            'cashOutflows' => $totals['cash_outflows'],
+            'netCashFlow' => $totals['net_cash_flow'],
+            'theoretical' => $totals['theoretical'],
+        ];
     }
 
     private function user(Request $request): User
