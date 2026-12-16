@@ -43,6 +43,11 @@ supprime pas : elle se marque **abrogée** avec la date et le lot.
 | Saisir un mouvement | ✔ | ✔ | ✔ | ✔ (affectées) | |
 | Gérer catégories / tiers | ✔ | ✔ | ✔ | | |
 | Contre-passer un mouvement | ✔ | ✔ | ✔ | ✔ (affectées) | |
+| Voir les demandes de dépenses | ✔ | ✔ | ✔ | ✔ | ✔ |
+| Soumettre une demande de dépense | ✔ | ✔ | ✔ | ✔ | |
+| Valider / refuser une demande | ✔ | ✔ | ✔ | | ✔ |
+| Valider niveau senior (≥ seuil 1) | ✔ | ✔ | | | |
+| Exécuter un décaissement approuvé | ✔ | ✔ | ✔ | | ✔ |
 | Journal d'audit | ✔ | ✔ | | | ✔ |
 
 - **R-ROL-03** — Seul un propriétaire peut attribuer ou retirer le rôle propriétaire.
@@ -121,10 +126,33 @@ supprime pas : elle se marque **abrogée** avec la date et le lot.
   ouverte sur chacune et crée un décaissement source + un encaissement destination liés.
 - **R-MOV-12** — Toute saisie, contre-passation et transfert est journalisée (audit).
 
+## GED justificatifs (GED) — LOT 04
+
+- **R-GED-01** — Chaque justificatif de dépense est stocké hors web root, rattaché à l'entreprise, avec nom
+  d'origine, type MIME, taille et empreinte SHA-256 calculée à l'import.
+- **R-GED-02** — L'empreinte est revérifiée au téléchargement ; une altération refuse le fichier (HTTP 409).
+- **R-GED-03** — Si le paramètre entreprise l'exige, une demande ne peut pas être soumise sans au moins un
+  justificatif. Les justificatifs d'une demande soumise ne sont pas supprimables.
+
+## Workflow dépenses (WF) — LOT 04
+
+- **R-WF-01** — Les seuils de validation (`tier_one_threshold`, `tier_two_threshold`) sont configurables par
+  entreprise, en unités mineures (ex. recette : 10 000 et 100 000 FCFA).
+- **R-WF-02** — Séparation des responsabilités : le demandeur ne peut pas valider ni refuser sa propre demande
+  lorsque l'option est active (sauf entreprise à membre unique). Un montant ≥ seuil 2 exige deux validateurs
+  distincts ; entre seuil 1 et seuil 2, seul un administrateur ou propriétaire peut valider.
+- **R-WF-03** — Alias documentaire de l'interdiction d'auto-approbation (même règle que R-WF-02).
+- **R-WF-04** — États : `brouillon` → `soumise` → (`en attente 2e validation`) → `approuvée` / `refusée` → `exécutée`.
+  Seul un brouillon est modifiable ; une demande exécutée est liée à un mouvement de caisse.
+- **R-WF-05** — Libellé et montant obligatoires ; montants entiers positifs (R-GEN-02).
+- **R-WF-06** — Seul le demandeur peut soumettre son brouillon.
+- **R-WF-07** — Un refus exige un motif d'au moins 5 caractères.
+
 ## Audit (AUD)
 
 - **R-AUD-01** — Sont journalisés : connexion, inscription, modifications de l'entreprise,
-  des membres, des caisses, toutes les transitions de session, et les mouvements de caisse (LOT 02).
+  des membres, des caisses, toutes les transitions de session, les mouvements de caisse (LOT 02) et le
+  workflow des dépenses (LOT 04).
 - **R-AUD-02** — Une entrée d'audit contient : entreprise, auteur, action, objet, valeurs
   avant/après utiles, adresse IP, date. Elle n'est jamais modifiée ni supprimée par l'application.
 

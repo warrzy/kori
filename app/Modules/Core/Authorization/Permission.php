@@ -26,4 +26,9 @@ enum Permission: string
     case DrawerOpenManual = 'drawer.open_manual';
     case PrinterTest = 'printer.test';
     case TicketReprint = 'ticket.reprint';
+    case ExpensesView = 'expenses.view';
+    case ExpensesSubmit = 'expenses.submit';
+    case ExpensesApprove = 'expenses.approve';
+    case ExpensesApproveSenior = 'expenses.approve_senior';
+    case ExpensesExecute = 'expenses.execute';
 }

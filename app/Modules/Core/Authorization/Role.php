@@ -50,6 +50,10 @@ enum Role: string
                 Permission::MovementsOperateAll,
                 Permission::MovementsManage,
                 Permission::MovementsReverse,
+                Permission::ExpensesView,
+                Permission::ExpensesSubmit,
+                Permission::ExpensesApprove,
+                Permission::ExpensesExecute,
             ],
             self::Cashier => [
                 Permission::RegistersView,
@@ -57,6 +61,8 @@ enum Role: string
                 Permission::TicketReprint,
                 Permission::MovementsView,
                 Permission::MovementsOperate,
+                Permission::ExpensesView,
+                Permission::ExpensesSubmit,
             ],
             self::Accountant => [
                 Permission::RegistersView,
@@ -65,6 +71,9 @@ enum Role: string
                 Permission::AuditView,
                 Permission::ReportsExport,
                 Permission::MovementsView,
+                Permission::ExpensesView,
+                Permission::ExpensesApprove,
+                Permission::ExpensesExecute,
             ],
         };
     }

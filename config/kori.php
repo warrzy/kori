@@ -7,6 +7,7 @@ use App\Modules\Cash\Providers\CashServiceProvider;
 use App\Modules\CashMovements\Providers\CashMovementsServiceProvider;
 use App\Modules\Core\Providers\CoreServiceProvider;
 use App\Modules\Dashboard\Providers\DashboardServiceProvider;
+use App\Modules\Expenses\Providers\ExpensesServiceProvider;
 use App\Modules\Hardware\Providers\HardwareServiceProvider;
 use App\Modules\Identity\Providers\IdentityServiceProvider;
 use App\Modules\Integrations\Providers\IntegrationsServiceProvider;
@@ -33,6 +34,7 @@ return [
         'tenancy' => ['provider' => TenancyServiceProvider::class, 'lot' => '01', 'enabled' => true, 'routes' => true],
         'cash' => ['provider' => CashServiceProvider::class, 'lot' => '01', 'enabled' => true, 'routes' => true],
         'cash_movements' => ['provider' => CashMovementsServiceProvider::class, 'lot' => '02', 'enabled' => true, 'routes' => true],
+        'expenses' => ['provider' => ExpensesServiceProvider::class, 'lot' => '04', 'enabled' => true, 'routes' => true],
         'dashboard' => ['provider' => DashboardServiceProvider::class, 'lot' => '01', 'enabled' => true, 'routes' => true],
         'audit' => ['provider' => AuditServiceProvider::class, 'lot' => '01', 'enabled' => true, 'routes' => true],
         'messaging' => ['provider' => MessagingServiceProvider::class, 'lot' => '01.2', 'enabled' => true, 'routes' => false],
