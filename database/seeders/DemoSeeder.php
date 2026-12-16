@@ -86,8 +86,18 @@ class DemoSeeder extends Seeder
     public static function password(): string
     {
         $configured = config('kori.demo_password');
+        if (is_string($configured) && $configured !== '') {
+            return $configured;
+        }
 
-        return is_string($configured) && $configured !== '' ? $configured : self::PASSWORD;
+        // Défaut connu uniquement en local / tests — jamais en staging/production publique.
+        if (app()->environment(['local', 'testing', 'e2e'])) {
+            return self::PASSWORD;
+        }
+
+        throw new \RuntimeException(
+            'KORI_DEMO_PASSWORD requis hors local/testing/e2e (préprod publique : pas de MDP prévisible).'
+        );
     }
 
     private function company(string $name, OhadaCountry $country, string $rccm, string $address): Company

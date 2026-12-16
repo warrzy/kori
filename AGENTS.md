@@ -62,8 +62,9 @@ sous-agents). En cas de conflit, **CLAUDE.md** et les règles marquées **[BLOQU
 9. UI/UX visuelle (`verify-ui`, captures)
 10. Site commercial (`verify-marketing`, landing, CMS, souscription, SEO)
 
-Préprod : connexion via **`/connexion`** ; Basic Auth Nginx + Bearer API ; pas de mixed content
-(Vite/Inertia/Ziggy/Sanctum/PWA sous `APP_URL=https://preprod.koricaisse.com`).
+Préprod : connexion via **`/connexion`** ; site public **sans** Basic Auth Nginx ; auth Laravel +
+Bearer API ; pas de mixed content (Vite/Inertia/Ziggy/Sanctum/PWA sous
+`APP_URL=https://preprod.koricaisse.com`).
 
 ## Coordination multi-agents
 

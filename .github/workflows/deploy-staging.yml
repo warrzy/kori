@@ -8,9 +8,8 @@ name: Déploiement recette
 #   STAGING_SSH_KEY      clé privée SSH dédiée (jamais dans le dépôt)
 #   STAGING_KNOWN_HOSTS  sortie de : ssh-keyscan -t ed25519 <hôte>
 # Optionnel :
-#   STAGING_PREPROD_URL  https://preprod.koricaisse.com (smoke HTTPS après deploy)
-#   STAGING_BASIC_USER   user HTTP Basic Auth préprod
-#   STAGING_BASIC_PASS   pass HTTP Basic Auth préprod (secret)
+#   STAGING_PREPROD_URL  https://preprod.koricaisse.com (smoke HTTPS / landing après deploy)
+#   STAGING_BASIC_*      obsolètes (Basic Auth site désactivé) — ignorés par les smokes
 #
 # Activation propriétaire (UNE FOIS sur le VPS) :
 #   sudo bash /var/www/kori/deploy/setup-github-deploy.sh
@@ -41,7 +40,7 @@ on:
         type: boolean
         default: false
       smoke_landing:
-        description: Smoke landing / (Basic Auth + Marketing/Site/Home) après deploy
+        description: Smoke landing / public (Marketing/Site/Home, sans Basic Auth)
         type: boolean
         default: true
 
@@ -71,7 +70,7 @@ jobs:
         run: |
           echo '::notice::Secrets STAGING_* incomplets — déploiement ignoré (voir docs/DEPLOIEMENT.md § Intervention propriétaire unique).'
           echo 'Requis : STAGING_HOST, STAGING_USER, STAGING_SSH_KEY, STAGING_KNOWN_HOSTS (env GitHub « recette »).'
-          echo 'Optionnel préprod : STAGING_PREPROD_URL, STAGING_BASIC_USER, STAGING_BASIC_PASS.'
+          echo 'Optionnel préprod : STAGING_PREPROD_URL (smokes publics sans Basic Auth).'
           echo 'Activation VPS : sudo bash /var/www/kori/deploy/setup-github-deploy.sh'
           if [ '${{ github.event_name }}' = 'workflow_dispatch' ]; then
             echo '::error::Déploiement manuel demandé mais secrets STAGING_* absents.'
@@ -135,45 +134,25 @@ jobs:
         with:
           ref: ${{ env.REF }}
 
-      - name: Smoke HTTPS préprod (/up, /connexion, Basic Auth, HSTS)
+      - name: Smoke HTTPS préprod (/up, /connexion, HSTS, pas de Basic Auth)
         if: env.HAS_SECRETS == 'true' && env.PREPROD_URL != ''
         id: smoke_https
-        env:
-          BASIC_USER: ${{ secrets.STAGING_BASIC_USER }}
-          BASIC_PASS: ${{ secrets.STAGING_BASIC_PASS }}
         run: |
           set -euo pipefail
-          if [ -z "${BASIC_USER:-}" ] || [ -z "${BASIC_PASS:-}" ]; then
-            echo '::notice::STAGING_BASIC_USER / STAGING_BASIC_PASS absents — smoke HTTPS ignoré.'
-            echo 'SMOKE_HTTPS=skipped' >> "$GITHUB_ENV"
-            exit 0
-          fi
           export KORI_PREPROD_DOMAIN="${PREPROD_URL#https://}"
           export KORI_PREPROD_DOMAIN="${KORI_PREPROD_DOMAIN#http://}"
           export KORI_PREPROD_DOMAIN="${KORI_PREPROD_DOMAIN%%/*}"
-          export KORI_PREPROD_BASIC_USER="$BASIC_USER"
-          export KORI_PREPROD_BASIC_PASS="$BASIC_PASS"
           bash deploy/smoke-preprod-https.sh
           echo 'SMOKE_HTTPS=ok' >> "$GITHUB_ENV"
 
-      - name: Smoke landing / (Marketing/Site/Home)
+      - name: Smoke landing / public (Marketing/Site/Home)
         if: env.HAS_SECRETS == 'true' && env.PREPROD_URL != '' && env.SMOKE_LANDING == 'true'
         id: smoke_landing
-        env:
-          BASIC_USER: ${{ secrets.STAGING_BASIC_USER }}
-          BASIC_PASS: ${{ secrets.STAGING_BASIC_PASS }}
         run: |
           set -euo pipefail
-          if [ -z "${BASIC_USER:-}" ] || [ -z "${BASIC_PASS:-}" ]; then
-            echo '::notice::STAGING_BASIC_* absents — smoke landing ignoré.'
-            echo 'SMOKE_LANDING_RESULT=skipped' >> "$GITHUB_ENV"
-            exit 0
-          fi
           export KORI_PREPROD_DOMAIN="${PREPROD_URL#https://}"
           export KORI_PREPROD_DOMAIN="${KORI_PREPROD_DOMAIN#http://}"
           export KORI_PREPROD_DOMAIN="${KORI_PREPROD_DOMAIN%%/*}"
-          export KORI_PREPROD_BASIC_USER="$BASIC_USER"
-          export KORI_PREPROD_BASIC_PASS="$BASIC_PASS"
           bash deploy/smoke-preprod-landing.sh
           echo 'SMOKE_LANDING_RESULT=ok' >> "$GITHUB_ENV"
 
@@ -191,7 +170,7 @@ jobs:
           echo "Verify        : ${{ steps.verify.outcome || 'skipped' }}"
           echo "Smoke HTTPS   : ${SMOKE_HTTPS:-${{ steps.smoke_https.outcome || 'skipped' }}}"
           echo "Smoke landing : ${SMOKE_LANDING_RESULT:-${{ steps.smoke_landing.outcome || 'skipped' }}}"
-          echo "Basic Auth    : conservé (smokes avec STAGING_BASIC_* si présents)"
+          echo "Basic Auth    : désactivé sur pages publiques (smokes sans -u)"
           echo "Production    : NON — validation humaine avant main/prod"
           if [ '${{ job.status }}' = 'success' ]; then
             echo "Statut        : OK"

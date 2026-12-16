@@ -248,28 +248,18 @@ echo
 echo "── STAGING_KNOWN_HOSTS ─────────────────────────────────────────────"
 printf '%s\n' "$KNOWN_CONTENT"
 echo
-echo "── Optionnel (smoke HTTPS + landing) ───────────────────────────────"
+echo "── Optionnel (smoke HTTPS + landing publics, sans Basic Auth) ─────"
 echo "STAGING_PREPROD_URL="
 printf '%s\n' "$PREPROD_URL"
-if [ -n "$BASIC_PASS" ]; then
-  echo "STAGING_BASIC_USER="
-  printf '%s\n' "$BASIC_USER"
-  echo "STAGING_BASIC_PASS="
-  printf '%s\n' "$BASIC_PASS"
-else
-  echo "# Basic Auth introuvable ($BASIC_SECRET_FILE)."
-  echo "# Après setup-preprod-https.sh :"
-  echo "#   sudo grep -E '^(USER|PASSWORD)=' $BASIC_SECRET_FILE"
-  echo "STAGING_BASIC_USER=preprod"
-  echo "STAGING_BASIC_PASS=<mot de passe Basic Auth préprod>"
-fi
+echo "# STAGING_BASIC_* obsolètes (site public sans Basic Auth)."
 echo
 echo "3. Vérifier le workflow :"
 echo "   gh workflow run deploy-staging.yml -f ref=lot-01.2 -f verify=true"
 echo "   # ou push sur lot-* avec CI verte → déclenchement auto (workflow_run)."
 echo
-echo "4. HTTPS préprod (hors GHA) — une fois, en root SSH :"
+echo "4. HTTPS préprod / retrait Basic Auth site (hors GHA) — root SSH :"
 echo "   sudo bash $DIR/deploy/setup-preprod-https.sh"
+echo "   sudo bash $DIR/deploy/disable-preprod-basic-auth.sh   # si challenge 401 encore actif"
 echo
 echo "5. Sécurité rappelée :"
 echo "   - Ne jamais committer ces valeurs ni les coller dans une issue/PR."
