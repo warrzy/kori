@@ -76,13 +76,13 @@ final class SubscriptionManager
             return $subscription;
         });
 
-        // R-MSG-08 — client + admin (toggles).
+        // R-MSG-08 — client + admin (toggles) ; dédup liée à l'abonnement créé.
         $owners = Membership::query()->where('company_id', $company->id)
             ->where('is_active', true)->where('role', Role::Owner->value)->with('user')->get();
         foreach ($owners as $m) {
-            $m->user->notify(new PlanChangedNotification($company, $plan, $cycle, false));
+            $m->user->notify(new PlanChangedNotification($company, $plan, $cycle, $subscription, false));
         }
-        app(AdminMailNotifier::class)->notify(new PlanChangedNotification($company, $plan, $cycle, true));
+        app(AdminMailNotifier::class)->notify(new PlanChangedNotification($company, $plan, $cycle, $subscription, true));
 
         return $subscription;
     }
@@ -100,7 +100,10 @@ final class SubscriptionManager
         }
 
         $currencyCode = is_string($data['currency'] ?? null) ? (string) $data['currency'] : $company->currency->value;
-        $currency = Currency::tryFrom($currencyCode) ?? Currency::XOF;
+        $currency = Currency::tryFrom($currencyCode);
+        if ($currency === null) {
+            throw new \InvalidArgumentException('Devise invalide : '.$currencyCode.'.');
+        }
 
         $payment = new SubscriptionPayment([
             'subscription_id' => $current->id,

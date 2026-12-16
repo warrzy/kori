@@ -23,10 +23,14 @@ final class DiagnoseMailCommand extends Command
 
     public function handle(MailSettings $settings, MailConfigurator $configurator): int
     {
-        // Avant apply() : valeur .env brute (sinon confondue avec le mailer sandbox effectif).
-        $envMailer = (string) (env('MAIL_MAILER') ?: config('mail.default'));
+        // Avant apply() : valeur process/.env brute (évite confondre avec le mailer sandbox effectif).
+        // Pas de env() : Larastan / config cachée — lecture directe du process env.
+        $rawMailer = $_ENV['MAIL_MAILER'] ?? $_SERVER['MAIL_MAILER'] ?? null;
+        $envMailer = is_string($rawMailer) && $rawMailer !== '' ? $rawMailer : '(non défini)';
+
         $configurator->apply();
         $all = $settings->all();
+        $recipients = $all['recipients'];
 
         $this->info('=== Messagerie KORI — diagnostic ===');
         $this->newLine();
@@ -45,7 +49,7 @@ final class DiagnoseMailCommand extends Command
             ['Identifiant', $all['username'] !== '' ? $all['username'] : '(vide)'],
             ['Mot de passe', $all['password_set'] ? 'défini (chiffré)' : 'absent'],
             ['Mailer effectif', $configurator->currentMailer()],
-            ['MAIL_MAILER (.env)', $envMailer !== '' ? $envMailer : '(non défini)'],
+            ['MAIL_MAILER (.env)', $envMailer],
             ['Sandbox mailer', (string) (config('kori.mail.sandbox_mailer') ?: '(non défini)')],
             ['APP_ENV', (string) app()->environment()],
         ]);
@@ -53,10 +57,10 @@ final class DiagnoseMailCommand extends Command
         $this->newLine();
         $this->info('Destinataires alertes (R-MSG-08)');
         foreach (MailSettings::RECIPIENT_ROLES as $role) {
-            $email = $all['recipients'][$role] ?? '';
+            $email = $recipients[$role];
             $this->line('  '.$role.' : '.($email !== '' ? $email : '(vide)'));
         }
-        $allowlist = $all['test_allowlist'] ?? [];
+        $allowlist = $all['test_allowlist'];
         $this->line('  allowlist tests : '.(count($allowlist) > 0 ? implode(', ', $allowlist) : '(vide)'));
 
         $this->newLine();
@@ -102,7 +106,7 @@ final class DiagnoseMailCommand extends Command
                         $log->recipient,
                         $log->status,
                         $log->sandbox ? ' sandbox' : '',
-                        $log->created_at?->toDateTimeString() ?? '',
+                        $log->created_at->toDateTimeString(),
                     ));
                 }
             }
@@ -126,11 +130,10 @@ final class DiagnoseMailCommand extends Command
         if (! $all['password_set'] && ! $settings->isEffectivelySandbox() && $all['username'] !== '') {
             $issues[] = 'Mot de passe SMTP absent alors qu\'un identifiant est défini.';
         }
-        $commercial = $all['recipients']['commercial'] ?? '';
-        if ($commercial === '' && $settingsReadable && (! is_string($notify) || ! filter_var($notify, FILTER_VALIDATE_EMAIL))) {
+        if ($recipients['commercial'] === '' && $settingsReadable && (! is_string($notify) || ! filter_var($notify, FILTER_VALIDATE_EMAIL))) {
             $issues[] = 'Aucun destinataire commercial (ni leads_notify_email de secours).';
         }
-        if (($all['recipients']['admin'] ?? '') === '' && ($all['recipients']['commercial'] ?? '') === '' && ($all['recipients']['support'] ?? '') === '') {
+        if ($recipients['admin'] === '' && $recipients['commercial'] === '' && $recipients['support'] === '') {
             $issues[] = 'Aucun destinataire admin/commercial/support configuré.';
         }
 

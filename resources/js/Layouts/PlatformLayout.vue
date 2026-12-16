@@ -27,7 +27,12 @@ const items: NavItem[] = [
     { label: 'Offres', route: 'platform.plans', match: 'platform.plans*', icon: 'register' },
     { label: 'Paiements', route: 'platform.payments', match: 'platform.payments', icon: 'check' },
     { label: 'Messagerie', route: 'platform.emails', match: 'platform.emails*', icon: 'user' },
-    { label: 'Souscriptions', route: 'platform.site.subscription-intents', match: 'platform.site.subscription-intents*', icon: 'session' },
+    {
+        label: 'Souscriptions',
+        route: 'platform.site.subscription-intents',
+        match: 'platform.site.subscription-intents*',
+        icon: 'session',
+    },
     { label: 'Paramètres', route: 'platform.settings', match: 'platform.settings*', icon: 'settings' },
     { label: 'Journal', route: 'platform.audit', match: 'platform.audit', icon: 'audit' },
     { label: 'Monitoring', route: 'platform.monitoring', match: 'platform.monitoring', icon: 'alert' },

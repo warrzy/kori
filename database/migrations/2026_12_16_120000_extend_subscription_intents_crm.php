@@ -28,6 +28,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('subscription_intents', function (Blueprint $table): void {
+            $table->dropIndex(['status']);
             $table->dropConstrainedForeignId('company_id');
             $table->dropColumn([
                 'acknowledged_at', 'validated_at', 'activated_at', 'rejected_at', 'admin_note',

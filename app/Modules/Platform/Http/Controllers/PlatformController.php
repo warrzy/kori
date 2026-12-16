@@ -14,6 +14,7 @@ use App\Modules\Billing\Models\SubscriptionPayment;
 use App\Modules\Billing\Services\PlanLimits;
 use App\Modules\Billing\Services\SubscriptionManager;
 use App\Modules\Cash\Models\CashRegister;
+use App\Modules\Core\Enums\Currency;
 use App\Modules\Core\Support\Money;
 use App\Modules\Hardware\Models\PosTerminal;
 use App\Modules\Platform\Models\PlatformAuditLog;
@@ -119,10 +120,10 @@ final class PlatformController extends Controller
     {
         $data = $request->validate([
             'amount' => ['required', 'integer', 'min:1'],
-            'currency' => ['nullable', 'string', 'size:3'],
+            'currency' => ['nullable', 'string', 'size:3', Rule::enum(Currency::class)],
             'provider' => ['nullable', 'string', 'max:40'],
             'provider_reference' => ['nullable', 'string', 'max:120'],
-        ], [], ['amount' => 'montant', 'provider_reference' => 'référence']);
+        ], [], ['amount' => 'montant', 'currency' => 'devise', 'provider_reference' => 'référence']);
 
         try {
             $payment = $manager->recordPaymentProof($company, $data);

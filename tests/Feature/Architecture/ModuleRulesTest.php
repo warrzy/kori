@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Modules\Core\Tenancy\BelongsToCompany;
+use App\Modules\Marketing\Models\SubscriptionIntent;
 use App\Modules\Messaging\Models\MailLog;
 use App\Modules\Messaging\Models\NotificationPreference;
 use App\Modules\Tenancy\Models\Company;
@@ -33,8 +34,15 @@ it('impose BelongsToCompany à tout modèle portant company_id', function () {
     // Exceptions documentées dans ARCHITECTURE.md (§ Isolation) :
     //  - Company, Membership : définissent l'appartenance ;
     //  - MailLog, NotificationPreference : rattachés à l'utilisateur, company_id facultatif
-    //    (e-mails de plateforme), toujours filtrés explicitement par company_id ou user_id.
-    $exceptions = [Company::class, Membership::class, MailLog::class, NotificationPreference::class];
+    //    (e-mails de plateforme), toujours filtrés explicitement par company_id ou user_id ;
+    //  - SubscriptionIntent : lead CRM plateforme, company_id renseigné seulement après activation.
+    $exceptions = [
+        Company::class,
+        Membership::class,
+        MailLog::class,
+        NotificationPreference::class,
+        SubscriptionIntent::class,
+    ];
 
     foreach (moduleModels() as $class) {
         /** @var Model $model */

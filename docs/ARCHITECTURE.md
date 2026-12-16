@@ -70,6 +70,9 @@ sera pilotée par l'abonnement de l'entreprise.
 - Le trait `BelongsToCompany` ajoute un *global scope* filtrant sur l'entreprise
   active et renseigne `company_id` à la création. Si aucune entreprise n'est active,
   le scope ne renvoie **aucune** ligne (échec fermé).
+- Exceptions (pas de `BelongsToCompany`) : `Company`, `Membership` ; `MailLog` /
+  `NotificationPreference` (`company_id` facultatif, filtrage explicite) ;
+  `SubscriptionIntent` (lead CRM plateforme, `company_id` seulement après activation).
 - Liaison de route par `uuid` : une ressource d'une autre entreprise donne 404 (R-ENT-02).
 - `tests/Feature/Isolation` vérifie chaque route métier avec deux entreprises.
 

@@ -22,7 +22,7 @@ interface IntentRow {
     activated_at: string | null;
 }
 
-const props = defineProps<{
+defineProps<{
     intents: Paginated<IntentRow>;
     filters: { status: string | null };
 }>();

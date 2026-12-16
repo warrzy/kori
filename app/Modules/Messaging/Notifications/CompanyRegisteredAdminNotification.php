@@ -51,11 +51,6 @@ final class CompanyRegisteredAdminNotification extends KoriNotification
 
     private function countryLabel(): string
     {
-        $country = $this->company->country;
-        if ($country instanceof \BackedEnum) {
-            return (string) $country->value;
-        }
-
-        return is_string($country) && $country !== '' ? $country : '—';
+        return $this->company->country->value;
     }
 }

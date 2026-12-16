@@ -32,10 +32,10 @@ final class AdminMailNotifier
 
         $emails = [];
         foreach (MailSettings::RECIPIENT_ROLES as $role) {
-            if (! ($events[$role] ?? false)) {
+            if (! $events[$role]) {
                 continue;
             }
-            $email = $all['recipients'][$role] ?? '';
+            $email = $all['recipients'][$role];
             if ($email !== '') {
                 $emails[] = $email;
             }

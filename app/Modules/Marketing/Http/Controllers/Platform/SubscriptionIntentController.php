@@ -101,7 +101,7 @@ final class SubscriptionIntentController extends Controller
     }
 
     /**
-     * @param  callable(): mixed  $action
+     * @param  callable(): mixed  $callback
      */
     private function run(SubscriptionIntent $intent, string $action, callable $callback, string $success): RedirectResponse
     {

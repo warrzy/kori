@@ -6,6 +6,7 @@ namespace App\Modules\Messaging\Notifications;
 
 use App\Modules\Billing\Enums\BillingCycle;
 use App\Modules\Billing\Models\Plan;
+use App\Modules\Billing\Models\Subscription;
 use App\Modules\Tenancy\Models\Company;
 
 /** Changement d'offre (client + alerte admin selon toggles). */
@@ -15,6 +16,7 @@ final class PlanChangedNotification extends KoriNotification
         private readonly Company $company,
         private readonly Plan $plan,
         private readonly BillingCycle $cycle,
+        private readonly Subscription $subscription,
         private readonly bool $forAdmin = false,
     ) {}
 
@@ -57,6 +59,7 @@ final class PlanChangedNotification extends KoriNotification
 
     protected function dedupBase(): string
     {
-        return 'plan-changed:'.$this->company->id.':'.$this->plan->id.':'.$this->cycle->value.':'.($this->forAdmin ? 'a' : 'c');
+        // Une attribution = un abonnement : les réattributions du même plan restent notifiables.
+        return 'plan-changed:'.$this->subscription->id.':'.($this->forAdmin ? 'a' : 'c');
     }
 }

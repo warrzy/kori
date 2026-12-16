@@ -11,14 +11,15 @@ use App\Modules\Billing\Services\SubscriptionManager;
 use App\Modules\Core\Authorization\Role;
 use App\Modules\Core\Enums\OhadaCountry;
 use App\Modules\Marketing\Models\SubscriptionIntent;
+use App\Modules\Messaging\Notifications\CompanyRegisteredAdminNotification;
 use App\Modules\Messaging\Notifications\SubscriptionIntentAckNotification;
 use App\Modules\Messaging\Notifications\SubscriptionReminderNotification;
 use App\Modules\Messaging\Services\AdminMailNotifier;
-use App\Modules\Tenancy\Events\CompanyRegistered;
 use App\Modules\Tenancy\Models\Company;
 use App\Modules\Tenancy\Models\Membership;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
 
@@ -57,7 +58,11 @@ final class ManageSubscriptionIntent
         if (! in_array($intent->status, ['submitted', 'acknowledged', 'validated'], true)) {
             throw new InvalidArgumentException('Relance impossible pour ce statut.');
         }
-        $this->adminMail->notify(new SubscriptionReminderNotification($intent));
+        if (! $this->adminMail->notify(new SubscriptionReminderNotification($intent))) {
+            throw new InvalidArgumentException(
+                'Aucun destinataire commercial configuré pour la relance (réglages messagerie).',
+            );
+        }
     }
 
     public function validate(SubscriptionIntent $intent, ?string $note = null): SubscriptionIntent
@@ -91,17 +96,11 @@ final class ManageSubscriptionIntent
     }
 
     /**
-     * Active l'offre : crée l'entreprise si besoin, attribue le plan, notifie.
+     * Active l'offre : crée une nouvelle entreprise + compte, envoie un lien de mot de passe.
+     * Ne réutilise jamais une entreprise existante à partir de l'e-mail (risque multi-tenant).
      */
     public function activate(SubscriptionIntent $intent, ?string $note = null): SubscriptionIntent
     {
-        if (! in_array($intent->status, ['validated', 'acknowledged', 'submitted'], true)) {
-            throw new InvalidArgumentException('Activation impossible pour le statut '.$intent->status.'.');
-        }
-        if (! is_string($intent->email) || ! filter_var($intent->email, FILTER_VALIDATE_EMAIL)) {
-            throw new InvalidArgumentException('E-mail prospect manquant.');
-        }
-
         $planCode = $intent->plan_code;
         $plan = is_string($planCode) && $planCode !== ''
             ? Plan::query()->where('code', $planCode)->where('is_active', true)->first()
@@ -112,60 +111,69 @@ final class ManageSubscriptionIntent
 
         $cycle = $intent->billing_cycle === 'yearly' ? BillingCycle::Yearly : BillingCycle::Monthly;
 
-        return DB::transaction(function () use ($intent, $plan, $cycle, $note): SubscriptionIntent {
-            $email = mb_strtolower((string) $intent->email);
-            $user = User::query()->where('email', $email)->first();
-            $company = null;
+        $activated = DB::transaction(function () use ($intent, $plan, $cycle, $note): array {
+            /** @var SubscriptionIntent $locked */
+            $locked = SubscriptionIntent::query()->whereKey($intent->getKey())->lockForUpdate()->firstOrFail();
 
-            if ($user !== null && $user->current_company_id) {
-                $company = Company::query()->find($user->current_company_id);
+            if (! in_array($locked->status, ['validated', 'acknowledged', 'submitted'], true)) {
+                throw new InvalidArgumentException('Activation impossible pour le statut '.$locked->status.'.');
+            }
+            if (! is_string($locked->email) || ! filter_var($locked->email, FILTER_VALIDATE_EMAIL)) {
+                throw new InvalidArgumentException('E-mail prospect manquant.');
             }
 
-            if ($company === null) {
-                $data = is_array($intent->data) ? $intent->data : [];
-                $countryCode = is_string($data['country'] ?? null) ? $data['country'] : 'CI';
-                $country = OhadaCountry::tryFrom($countryCode) ?? OhadaCountry::CI;
-                $name = is_string($data['name'] ?? null) && $data['name'] !== ''
-                    ? $data['name']
-                    : (string) ($intent->company_name ?? 'Responsable');
-
-                $company = Company::query()->create([
-                    'name' => (string) ($intent->company_name ?? 'Entreprise'),
-                    'country' => $country,
-                    'currency' => $country->defaultCurrency(),
-                    'timezone' => $country->timezone(),
-                ]);
-
-                if ($user === null) {
-                    $password = Str::password(20);
-                    $user = User::query()->create([
-                        'name' => $name,
-                        'email' => $email,
-                        'password' => $password,
-                        'current_company_id' => $company->id,
-                    ]);
-                } else {
-                    $user->forceFill(['current_company_id' => $company->id])->save();
-                }
-
-                Membership::query()->firstOrCreate(
-                    ['company_id' => $company->id, 'user_id' => $user->id],
-                    ['role' => Role::Owner, 'is_active' => true],
+            $email = mb_strtolower($locked->email);
+            if (User::query()->where('email', $email)->exists()) {
+                throw new InvalidArgumentException(
+                    'Un compte existe déjà pour cet e-mail. Attribuez l\'offre via Super Admin → Entreprises, sans écraser un locataire existant.',
                 );
-
-                CompanyRegistered::dispatch($company, $user);
             }
+
+            $data = is_array($locked->data) ? $locked->data : [];
+            $countryCode = is_string($data['country'] ?? null) ? $data['country'] : 'CI';
+            $country = OhadaCountry::tryFrom($countryCode) ?? OhadaCountry::CI;
+            $ownerName = is_string($data['name'] ?? null) && $data['name'] !== ''
+                ? $data['name']
+                : (string) ($locked->company_name ?? 'Responsable');
+
+            $company = Company::query()->create([
+                'name' => (string) ($locked->company_name ?? 'Entreprise'),
+                'country' => $country,
+                'currency' => $country->defaultCurrency(),
+                'timezone' => $country->timezone(),
+            ]);
+
+            // Mot de passe aléatoire jeté : le propriétaire choisit le sien via le lien de réinitialisation.
+            $user = User::query()->create([
+                'name' => $ownerName,
+                'email' => $email,
+                'password' => Str::password(32),
+                'current_company_id' => $company->id,
+            ]);
+
+            Membership::query()->create([
+                'company_id' => $company->id,
+                'user_id' => $user->id,
+                'role' => Role::Owner,
+                'is_active' => true,
+            ]);
 
             $this->subscriptions->assign($company, $plan, $cycle);
 
-            $intent->forceFill([
+            $locked->forceFill([
                 'status' => 'activated',
                 'activated_at' => now(),
                 'company_id' => $company->id,
-                'admin_note' => $note ?? $intent->admin_note,
+                'admin_note' => $note ?? $locked->admin_note,
             ])->save();
 
-            return $intent->refresh();
+            return ['intent' => $locked->refresh(), 'company' => $company, 'user' => $user, 'email' => $email];
         });
+
+        // Hors transaction : e-mails (alerte équipe + choix du mot de passe).
+        $this->adminMail->notify(new CompanyRegisteredAdminNotification($activated['company'], $activated['user']));
+        Password::sendResetLink(['email' => $activated['email']]);
+
+        return $activated['intent'];
     }
 }

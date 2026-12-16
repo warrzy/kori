@@ -44,7 +44,6 @@ final class ConfigureMailCommand extends Command
             return self::FAILURE;
         }
 
-        /** @var array{label: string, host: string, port: int, encryption: string} $preset */
         $preset = MailSettings::PROVIDERS[$provider];
         // Même fournisseur : conserver l'endpoint enregistré (ex. SES régional). Changement de
         // fournisseur : préréglage. Les options --host/--port/--encryption priment toujours.

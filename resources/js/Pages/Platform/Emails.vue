@@ -117,27 +117,33 @@ watch(
 );
 
 function save(): void {
-    form
-        .transform((data) => {
-            const { test_to: _testTo, ...payload } = data;
-            return {
-                ...payload,
-                port: Number(data.port),
-                password: data.password || null,
-            };
-        })
-        .put(route('platform.emails.update'), {
-            preserveScroll: true,
-            onSuccess: () => form.reset('password'),
-        });
+    form.transform((data) => {
+        const { test_to: unusedTestTo, ...payload } = data;
+        void unusedTestTo;
+        return {
+            ...payload,
+            port: Number(data.port),
+            password: data.password || null,
+        };
+    }).put(route('platform.emails.update'), {
+        preserveScroll: true,
+        onSuccess: () => form.reset('password'),
+    });
+}
+
+function eventToggles(type: string): { admin: boolean; commercial: boolean; support: boolean } {
+    const current = form.admin_events[type];
+    if (current) {
+        return current;
+    }
+    const fallback = { admin: false, commercial: true, support: false };
+    form.admin_events[type] = fallback;
+
+    return fallback;
 }
 
 function sendTest(): void {
-    router.post(
-        route('platform.emails.test-send'),
-        { to: form.test_to || undefined },
-        { preserveScroll: true },
-    );
+    router.post(route('platform.emails.test-send'), { to: form.test_to || undefined }, { preserveScroll: true });
 }
 
 function filterStatus(event: Event): void {
@@ -347,21 +353,21 @@ function statusTone(status: string): 'success' | 'warning' | 'danger' | 'neutral
                             <div class="flex flex-wrap gap-4 text-sm">
                                 <label class="flex items-center gap-2"
                                     ><input
-                                        v-model="form.admin_events[ev.type].admin"
+                                        v-model="eventToggles(ev.type).admin"
                                         type="checkbox"
                                         class="rounded border-slate-300 text-brand-700"
                                     />Admin</label
                                 >
                                 <label class="flex items-center gap-2"
                                     ><input
-                                        v-model="form.admin_events[ev.type].commercial"
+                                        v-model="eventToggles(ev.type).commercial"
                                         type="checkbox"
                                         class="rounded border-slate-300 text-brand-700"
                                     />Commercial</label
                                 >
                                 <label class="flex items-center gap-2"
                                     ><input
-                                        v-model="form.admin_events[ev.type].support"
+                                        v-model="eventToggles(ev.type).support"
                                         type="checkbox"
                                         class="rounded border-slate-300 text-brand-700"
                                     />Support</label

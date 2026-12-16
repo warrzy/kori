@@ -148,6 +148,12 @@ final class EmailController extends Controller
             ? mb_strtolower($data['to'])
             : mb_strtolower($user->email);
 
+        if (! $this->settings->enabled()) {
+            throw ValidationException::withMessages([
+                'to' => 'Envoi désactivé : activez la messagerie avant d\'envoyer un test.',
+            ]);
+        }
+
         if (! $this->settings->testRecipientAllowed($to)) {
             throw ValidationException::withMessages([
                 'to' => 'Destinataire hors liste d\'autorisation pour un envoi hors bac à sable. Ajoutez-le dans les réglages messagerie.',
