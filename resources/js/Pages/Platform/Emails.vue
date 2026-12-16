@@ -59,6 +59,7 @@ interface NotifType {
 
 const props = defineProps<{
     settings: MailSettings;
+    sandboxForced?: boolean;
     providers: ProviderOption[];
     allowedHosts: string[];
     logs: Paginated<MailLogRow>;
@@ -122,6 +123,15 @@ function statusTone(status: string): 'success' | 'warning' | 'danger' | 'neutral
 <template>
     <PlatformLayout title="Messagerie">
         <PageHeader title="Messagerie" subtitle="SMTP transactionnel — le mot de passe n’est jamais réaffiché." />
+
+        <div
+            v-if="sandboxForced"
+            class="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+            role="status"
+        >
+            Bac à sable forcé hors production : aucun envoi SMTP externe (Mailpit ou journal). Dérogation uniquement via
+            <code class="font-mono text-xs">MAIL_ALLOW_REAL_SMTP</code>.
+        </div>
 
         <div class="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
             <div class="rounded-xl bg-white p-4 shadow-sm ring-1 ring-slate-200">

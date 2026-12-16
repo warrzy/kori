@@ -22,13 +22,9 @@ final readonly class MailConfigurator
             'mail.from.name' => $s['from_name'] ?: config('mail.from.name'),
         ]);
 
-        if ($s['sandbox']) {
-            $sandbox = config('kori.mail.sandbox_mailer');
-            if (is_string($sandbox) && $sandbox !== '' && array_key_exists($sandbox, (array) config('mail.mailers'))) {
-                config(['mail.default' => $sandbox]);
-            } elseif (config('mail.default') === 'smtp') {
-                config(['mail.default' => 'log']); // jamais de SMTP réel en bac à sable
-            }
+        // Hors production : bac à sable forcé sauf MAIL_ALLOW_REAL_SMTP=true (R-MSG-03).
+        if ($this->settings->isEffectivelySandbox()) {
+            $this->applySandbox();
 
             return;
         }
@@ -48,6 +44,16 @@ final readonly class MailConfigurator
             'mail.mailers.smtp.password' => $this->settings->password(),
         ]);
         app('mail.manager')->purge('smtp');
+    }
+
+    private function applySandbox(): void
+    {
+        $sandbox = config('kori.mail.sandbox_mailer');
+        if (is_string($sandbox) && $sandbox !== '' && array_key_exists($sandbox, (array) config('mail.mailers'))) {
+            config(['mail.default' => $sandbox]);
+        } elseif (config('mail.default') === 'smtp') {
+            config(['mail.default' => 'log']); // jamais de SMTP réel en bac à sable
+        }
     }
 
     public function currentMailer(): string

@@ -37,7 +37,7 @@ return [
         'expenses' => ['provider' => ExpensesServiceProvider::class, 'lot' => '04', 'enabled' => true, 'routes' => true],
         'dashboard' => ['provider' => DashboardServiceProvider::class, 'lot' => '01', 'enabled' => true, 'routes' => true],
         'audit' => ['provider' => AuditServiceProvider::class, 'lot' => '01', 'enabled' => true, 'routes' => true],
-        'messaging' => ['provider' => MessagingServiceProvider::class, 'lot' => '01.2', 'enabled' => true, 'routes' => false],
+        'messaging' => ['provider' => MessagingServiceProvider::class, 'lot' => '01.2', 'enabled' => true, 'routes' => true],
         // Site commercial public + CMS (routes via MarketingServiceProvider::public-routes).
         'marketing' => ['provider' => MarketingServiceProvider::class, 'lot' => '01.4', 'enabled' => true, 'routes' => false],
         'hardware' => ['provider' => HardwareServiceProvider::class, 'lot' => '01.2', 'enabled' => true, 'routes' => true],
@@ -76,6 +76,8 @@ return [
         'sandbox_default' => (bool) env('MAIL_SANDBOX', env('APP_ENV', 'production') !== 'production'),
         // Mailer utilisé en bac à sable (« mailpit » en Docker) ; vide = mailer courant si ce n'est pas smtp.
         'sandbox_mailer' => env('MAIL_SANDBOX_MAILER'),
+        // Hors production : forcer le bac à sable sauf dérogation explicite (jamais d'envoi client réel).
+        'allow_real_smtp' => (bool) env('MAIL_ALLOW_REAL_SMTP', false),
         // Serveurs SMTP autorisés depuis le Super Admin.
         'allowed_hosts' => ['smtp.hostinger.com', 'smtp.mailersend.net', 'smtp-relay.brevo.com', 'email-smtp.*.amazonaws.com', 'mailpit', 'localhost', '127.0.0.1'],
     ],

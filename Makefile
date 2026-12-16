@@ -8,7 +8,7 @@ TEST_DB ?= kori_test
 
 .PHONY: deploy-staging verify-server verify-e2e-vps logs backup rollback status server-audit server-bootstrap
 .PHONY: setup-preprod-https smoke-preprod-https smoke-preprod-landing
-.PHONY: help setup doctor dev verify-fast verify-feature verify verify-ui verify-marketing test test-backend test-frontend test-e2e \
+.PHONY: help setup doctor dev verify-fast verify-feature verify verify-ui verify-marketing verify-mail test test-backend test-frontend test-e2e \
         lint format build db-test migrations-check scenarios docker-up docker-down
 
 help: ## Affiche cette aide
@@ -53,6 +53,9 @@ verify-ui: ## LOOP 9 — vérification UI/UX (tokens, lint front, typecheck, e2e
 
 verify-marketing: ## LOOP 10 — site commercial (routes, SEO, Pest marketing, e2e)
 	@bash scripts/verify-marketing.sh
+
+verify-mail: ## LOOP 07 — messagerie SMTP sandbox (Mailpit / Pest Messaging)
+	@bash scripts/verify-mail.sh
 
 test: test-backend test-frontend test-e2e ## Tous les tests
 

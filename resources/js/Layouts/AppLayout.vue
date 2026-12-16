@@ -146,6 +146,13 @@ const groups: NavGroup[] = [
                 permission: 'audit.view',
             },
             {
+                label: 'Messagerie',
+                route: 'company.mail-logs',
+                match: 'company.mail-logs',
+                icon: 'audit',
+                permission: 'audit.view',
+            },
+            {
                 label: 'Paramètres',
                 route: 'company.settings.edit',
                 match: 'company.settings.*',

@@ -49,7 +49,7 @@
 ### Dix loops (produit + UI + marketing) — rappel
 
 1. Qualité · 2. E2E Playwright · 3. Non-régression LOT 01 · 4. Mobile · 5. API ·
-6. SaaS / Super Admin · 7. Mail (Mailpit / log — **pas d’envoi réel**) · 8. Interop · 9. UI/UX ·
+6. SaaS / Super Admin · 7. Mail (`make verify-mail` — Mailpit / log — **pas d’envoi réel**) · 8. Interop · 9. UI/UX ·
 10. Site commercial (`verify-marketing`)
 
 Sur VPS, `deploy/verify-server.sh` couvre la validation technique complète après déploiement.
