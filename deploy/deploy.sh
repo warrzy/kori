@@ -37,6 +37,7 @@ kc run --rm --no-deps kori-app php artisan kori:plans:install
 kc_retry 5 15 -- pull kori-mailpit
 kc_retry 5 15 -- up -d --remove-orphans kori-app kori-worker kori-scheduler kori-nginx
 kc exec -T kori-app php artisan optimize >/dev/null
+kc exec -T kori-app php artisan view:clear >/dev/null || true
 kc exec -T kori-app php artisan queue:restart >/dev/null || true
 
 # 4. Contrôle après déploiement ; retour arrière automatique en cas d'échec.
