@@ -6,10 +6,12 @@ namespace App\Modules\CashMovements\Queries;
 
 use App\Models\User;
 use App\Modules\Cash\Models\CashRegister;
+use App\Modules\CashMovements\Enums\MovementStatus;
 use App\Modules\CashMovements\Models\CashMovement;
 use App\Modules\Core\Authorization\Permission;
 use App\Modules\Core\Tenancy\CurrentCompany;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
 
 final readonly class MovementQueries
 {
@@ -28,11 +30,12 @@ final readonly class MovementQueries
             'from' => ['nullable', 'date'],
             'to' => ['nullable', 'date'],
             'q' => ['nullable', 'string', 'max:100'],
+            'effective' => ['nullable', 'boolean'],
         ];
     }
 
     /**
-     * @param  array{type?: string|null, payment_method?: string|null, status?: string|null, register?: string|null, from?: string|null, to?: string|null, q?: string|null}  $filters
+     * @param  array{type?: string|null, payment_method?: string|null, status?: string|null, register?: string|null, from?: string|null, to?: string|null, q?: string|null, effective?: bool|string|null}  $filters
      * @return Builder<CashMovement>
      */
     public function movements(User $user, array $filters = []): Builder
@@ -56,18 +59,29 @@ final readonly class MovementQueries
         if (! empty($filters['register'])) {
             $query->whereHas('register', fn (Builder $q) => $q->where('uuid', $filters['register']));
         }
+
+        // Dates interprétées dans le fuseau de l'entreprise (R-GEN-04).
+        $timezone = $this->current->getOrFail()->timezone;
         if (! empty($filters['from'])) {
-            $query->whereDate('recorded_at', '>=', $filters['from']);
+            $from = Carbon::parse($filters['from'], $timezone)->startOfDay()->utc();
+            $query->where('recorded_at', '>=', $from);
         }
         if (! empty($filters['to'])) {
-            $query->whereDate('recorded_at', '<=', $filters['to']);
+            $to = Carbon::parse($filters['to'], $timezone)->endOfDay()->utc();
+            $query->where('recorded_at', '<=', $to);
         }
+
         if (! empty($filters['q'])) {
             $q = '%'.$filters['q'].'%';
             $query->where(function (Builder $builder) use ($q): void {
                 $builder->where('number', 'ilike', $q)
                     ->orWhere('label', 'ilike', $q);
             });
+        }
+
+        // Brouillard / totaux opérationnels : exclure contre-passations et originaux annulés.
+        if (filter_var($filters['effective'] ?? false, FILTER_VALIDATE_BOOLEAN)) {
+            $query->where('status', MovementStatus::Posted)->whereNull('reverses_id');
         }
 
         return $query->orderByDesc('recorded_at')->orderByDesc('id');

@@ -24,7 +24,7 @@ final readonly class SaveCashRegister
     ) {}
 
     /**
-     * @param  array{code: string, name: string, description?: string|null, account_code?: string|null, cashier_ids?: list<int>}  $data
+     * @param  array{code: string, name: string, description?: string|null, account_code?: string|null, cash_ceiling?: int|null, cash_alert_threshold?: int|null, cashier_ids?: list<int>}  $data
      */
     public function create(array $data): CashRegister
     {
@@ -37,6 +37,8 @@ final readonly class SaveCashRegister
                 'description' => $data['description'] ?? null,
                 'account_code' => $data['account_code'] ?? CashRegister::DEFAULT_ACCOUNT,
                 'currency' => $this->currentCompany->getOrFail()->currency,
+                'cash_ceiling' => $data['cash_ceiling'] ?? null,
+                'cash_alert_threshold' => $data['cash_alert_threshold'] ?? null,
                 'is_active' => true,
             ]);
             $register->save();
@@ -52,7 +54,7 @@ final readonly class SaveCashRegister
     }
 
     /**
-     * @param  array{code: string, name: string, description?: string|null, account_code?: string|null, cashier_ids?: list<int>}  $data
+     * @param  array{code: string, name: string, description?: string|null, account_code?: string|null, cash_ceiling?: int|null, cash_alert_threshold?: int|null, cashier_ids?: list<int>}  $data
      */
     public function update(CashRegister $register, array $data): CashRegister
     {
@@ -62,6 +64,10 @@ final readonly class SaveCashRegister
                 'name' => $data['name'],
                 'description' => $data['description'] ?? null,
                 'account_code' => $data['account_code'] ?? $register->account_code,
+                'cash_ceiling' => array_key_exists('cash_ceiling', $data) ? $data['cash_ceiling'] : $register->cash_ceiling,
+                'cash_alert_threshold' => array_key_exists('cash_alert_threshold', $data)
+                    ? $data['cash_alert_threshold']
+                    : $register->cash_alert_threshold,
             ]);
             $changes = $register->getDirty();
             $register->save();

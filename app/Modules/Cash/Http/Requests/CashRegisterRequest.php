@@ -25,10 +25,15 @@ final class CashRegisterRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        $ceiling = $this->input('cash_ceiling');
+        $alert = $this->input('cash_alert_threshold');
+
         $this->merge([
             'code' => mb_strtoupper(trim((string) $this->input('code'))),
             'name' => trim((string) $this->input('name')),
             'account_code' => trim((string) ($this->input('account_code') ?: CashRegister::DEFAULT_ACCOUNT)),
+            'cash_ceiling' => ($ceiling === '' || $ceiling === null) ? null : $ceiling,
+            'cash_alert_threshold' => ($alert === '' || $alert === null) ? null : $alert,
         ]);
     }
 
@@ -54,6 +59,9 @@ final class CashRegisterRequest extends FormRequest
             'account_code' => ['required', 'string', 'regex:'.CashRegister::ACCOUNT_PATTERN],
             'cashier_ids' => ['sometimes', 'array'],
             'cashier_ids.*' => ['integer'],
+            // R-MOV-10 — plafond et seuil d'alerte espèces (unités mineures).
+            'cash_ceiling' => ['nullable', 'integer', 'min:0'],
+            'cash_alert_threshold' => ['nullable', 'integer', 'min:0'],
         ];
     }
 
@@ -80,6 +88,8 @@ final class CashRegisterRequest extends FormRequest
             'description' => 'description',
             'account_code' => 'compte SYSCOHADA',
             'cashier_ids' => 'caissiers',
+            'cash_ceiling' => 'plafond de caisse',
+            'cash_alert_threshold' => 'seuil d\'alerte',
         ];
     }
 }

@@ -17,6 +17,8 @@ const form = useForm({
     name: props.register?.name ?? '',
     description: props.register?.description ?? '',
     account_code: props.register?.account_code ?? props.defaultAccount,
+    cash_ceiling: props.register?.cash_ceiling ?? (null as number | null),
+    cash_alert_threshold: props.register?.cash_alert_threshold ?? (null as number | null),
     cashier_ids: props.register?.cashiers.map((c) => c.id) ?? ([] as number[]),
 });
 
@@ -69,6 +71,24 @@ function submit(): void {
                         required
                         :maxlength="8"
                         :error="form.errors.account_code"
+                    />
+                    <TextField
+                        id="cash_ceiling"
+                        v-model.number="form.cash_ceiling"
+                        label="Plafond espèces"
+                        type="number"
+                        inputmode="numeric"
+                        hint="Montant max en unités mineures (ex. FCFA). Vide = pas de plafond."
+                        :error="form.errors.cash_ceiling"
+                    />
+                    <TextField
+                        id="cash_alert_threshold"
+                        v-model.number="form.cash_alert_threshold"
+                        label="Seuil d'alerte espèces"
+                        type="number"
+                        inputmode="numeric"
+                        hint="Alerte visuelle au-delà de ce montant. Vide = pas d'alerte."
+                        :error="form.errors.cash_alert_threshold"
                     />
                 </div>
             </AppCard>

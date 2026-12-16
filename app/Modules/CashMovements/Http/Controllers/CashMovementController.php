@@ -232,10 +232,13 @@ final class CashMovementController extends Controller
         $date = $request->validate(['date' => ['nullable', 'date']])['date']
             ?? now($this->current->getOrFail()->timezone)->toDateString();
 
+        $currency = $this->current->getOrFail()->currency;
+
+        // Totaux opérationnels : exclure originaux annulés et écritures de contre-passation.
         $movements = $this->queries->movements($user, [
             'from' => $date,
             'to' => $date,
-            'status' => 'posted',
+            'effective' => true,
         ])->get();
 
         $inflows = $movements->where('type', MovementType::Inflow)->sum('amount');
@@ -244,8 +247,8 @@ final class CashMovementController extends Controller
             ->map(fn ($group, $method) => [
                 'method' => $method,
                 'label' => PaymentMethod::from((string) $method)->label(),
-                'inflow' => $group->where('type', MovementType::Inflow)->sum('amount'),
-                'outflow' => $group->where('type', MovementType::Outflow)->sum('amount'),
+                'inflow' => Money::of((int) $group->where('type', MovementType::Inflow)->sum('amount'), $currency),
+                'outflow' => Money::of((int) $group->where('type', MovementType::Outflow)->sum('amount'), $currency),
             ])->values()->all();
 
         $registers = $this->cashQueries->registers($user)->with('openSession')->get();
@@ -264,8 +267,6 @@ final class CashMovementController extends Controller
                     : null,
             ];
         })->all();
-
-        $currency = $this->current->getOrFail()->currency;
 
         return Inertia::render('CashMovements/Journal/Brouillard', [
             'date' => $date,

@@ -14,7 +14,7 @@ const props = defineProps<{
     date: string;
     movements: CashMovement[];
     totals: { inflow: Money; outflow: Money; net: Money };
-    byMethod: { method: string; label: string; inflow: number; outflow: number }[];
+    byMethod: { method: string; label: string; inflow: Money; outflow: Money }[];
     balances: {
         uuid: string;
         code: string;
@@ -42,7 +42,7 @@ watch(date, (value) => {
                 <AppButton
                     v-if="can.export"
                     variant="secondary"
-                    :href="route('cash.movements.export', { from: date, to: date })"
+                    :href="route('cash.movements.export', { from: date, to: date, effective: 1 })"
                     >Export CSV</AppButton
                 >
             </template>
@@ -65,7 +65,9 @@ watch(date, (value) => {
                 <ul class="space-y-2 text-sm">
                     <li v-for="row in byMethod" :key="row.method" class="flex justify-between gap-2">
                         <span>{{ row.label }}</span>
-                        <span class="text-slate-700 tabular-nums">+{{ row.inflow }} / −{{ row.outflow }}</span>
+                        <span class="text-slate-700 tabular-nums"
+                            >+{{ row.inflow.formatted }} / −{{ row.outflow.formatted }}</span
+                        >
                     </li>
                     <li v-if="!byMethod.length" class="text-slate-500">Aucun mouvement ce jour.</li>
                 </ul>

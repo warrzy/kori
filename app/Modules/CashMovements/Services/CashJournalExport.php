@@ -42,7 +42,7 @@ final class CashJournalExport
             $movement->label,
             $movement->category !== null ? $movement->category->name : '',
             $movement->party !== null ? $movement->party->name : '',
-            $movement->signedAmount(),
+            Money::of($movement->signedAmount(), $movement->currency)->format(),
             $movement->currency->value,
             $movement->status->label(),
             $movement->recorder->name,
