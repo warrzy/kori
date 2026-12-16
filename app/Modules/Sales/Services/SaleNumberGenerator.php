@@ -6,7 +6,6 @@ namespace App\Modules\Sales\Services;
 
 use App\Modules\Sales\Models\SaleNumberSequence;
 use App\Modules\Tenancy\Models\Company;
-use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -23,7 +22,6 @@ final class SaleNumberGenerator
         $year = (int) now($company->timezone)->format('Y');
 
         return DB::transaction(function () use ($company, $year): string {
-            // Course 1re vente de l'année : UniqueConstraint + retry dans lockSequence.
             $seq = $this->lockSequence($company, $year);
 
             $seq->last_number++;
@@ -46,16 +44,16 @@ final class SaleNumberGenerator
             return $seq;
         }
 
-        try {
-            $seq = new SaleNumberSequence([
-                'year' => $year,
-                'last_number' => 0,
-            ]);
-            $seq->company_id = $company->id;
-            $seq->save();
-        } catch (UniqueConstraintViolationException) {
-            // Course concurrente sur la 1re vente de l'année : reprendre le verrou.
-        }
+        // insertOrIgnore : sur PostgreSQL un INSERT unique en échec n'avorte pas
+        // la transaction (contrairement à un catch UniqueConstraintViolationException).
+        $now = now();
+        SaleNumberSequence::query()->insertOrIgnore([
+            'company_id' => $company->id,
+            'year' => $year,
+            'last_number' => 0,
+            'created_at' => $now,
+            'updated_at' => $now,
+        ]);
 
         return SaleNumberSequence::query()
             ->where('company_id', $company->id)
