@@ -6,6 +6,7 @@ import TextField from '@/Components/ui/TextField.vue';
 import TextareaField from '@/Components/ui/TextareaField.vue';
 import PlatformLayout from '@/Layouts/PlatformLayout.vue';
 import { Link, router, useForm } from '@inertiajs/vue3';
+import { watch } from 'vue';
 
 interface HomePage {
     uuid: string;
@@ -33,6 +34,15 @@ const form = useForm({
         content: props.page.body?.content || '',
     },
 });
+
+// Inertia conserve le composant après publish/unpublish (redirect back) :
+// sans sync, form.status reste stale et un Enregistrer peut republier/dépublier à tort.
+watch(
+    () => props.page.status,
+    (status) => {
+        form.status = status;
+    },
+);
 
 function save(): void {
     form.put(route('platform.site.home.update'));

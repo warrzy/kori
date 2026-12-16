@@ -65,6 +65,63 @@ it('met à jour l’accueil en brouillon puis publie [R-MKT-02]', function () {
     expect(PlatformAuditLog::query()->where('action', 'platform.site_home_updated')->exists())->toBeTrue();
 });
 
+it('après publication, un enregistrement avec le statut serveur conserve publié [R-MKT-02]', function () {
+    actingAsPlatformAdmin();
+
+    $home = SitePage::query()->updateOrCreate(
+        ['slug' => 'home'],
+        [
+            'title' => 'Accueil',
+            'status' => PageStatus::Draft,
+            'excerpt' => 'Extrait',
+            'body' => [
+                'hero_title' => 'Héro',
+                'hero_subtitle' => 'Sous-titre',
+                'content' => 'Contenu',
+            ],
+            'published_at' => null,
+        ],
+    );
+
+    $this->post('/super-admin/site/pages/'.$home->uuid.'/publication')->assertRedirect();
+    expect($home->fresh()->status)->toBe(PageStatus::Published);
+
+    // Simule le formulaire après sync props.page.status (watch Home.vue).
+    $this->put('/super-admin/site/accueil', [
+        'title' => 'Accueil',
+        'status' => PageStatus::Published->value,
+        'excerpt' => 'Extrait mis à jour',
+        'body' => [
+            'hero_title' => 'Héro',
+            'hero_subtitle' => 'Sous-titre',
+            'content' => 'Contenu',
+        ],
+        'seo_title' => null,
+        'seo_description' => null,
+    ])->assertRedirect();
+
+    expect($home->fresh()->status)->toBe(PageStatus::Published)
+        ->and($home->fresh()->excerpt)->toBe('Extrait mis à jour');
+
+    $this->post('/super-admin/site/pages/'.$home->uuid.'/brouillon')->assertRedirect();
+    expect($home->fresh()->status)->toBe(PageStatus::Draft);
+
+    $this->put('/super-admin/site/accueil', [
+        'title' => 'Accueil',
+        'status' => PageStatus::Draft->value,
+        'excerpt' => 'Extrait mis à jour',
+        'body' => [
+            'hero_title' => 'Héro',
+            'hero_subtitle' => 'Sous-titre',
+            'content' => 'Contenu',
+        ],
+        'seo_title' => null,
+        'seo_description' => null,
+    ])->assertRedirect();
+
+    expect($home->fresh()->status)->toBe(PageStatus::Draft);
+});
+
 it('refuse de créer ou renommer une page avec le slug home réservé', function () {
     actingAsPlatformAdmin();
 
