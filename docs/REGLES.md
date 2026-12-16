@@ -265,13 +265,18 @@ supprime pas : elle se marque **abrogée** avec la date et le lot.
 - **R-MKT-04** — Les tarifs publics sont lus depuis les offres Super Admin (`is_active` + `is_public`) ;
   un tarif absent s'affiche « Tarif à définir » (R-ABO-08). Le seed n'écrase jamais une offre existante.
 - **R-MKT-05** — Les formulaires contact / démo / devis / partenariat créent un lead, sont limités
-  en débit, et notifient l'équipe via le canal mail sandbox (Mailpit en staging).
+  en débit (limiteur nommé `marketing-leads`), et notifient l'équipe via le canal mail sandbox
+  (Mailpit en staging).
 - **R-MKT-06** — Le parcours de souscription compte 9 étapes et n'effectue aucun paiement réel
   (R-ABO-07) ; il enregistre une intention traitée hors ligne.
 - **R-MKT-07** — Hors production : `robots.txt` interdit l'indexation et les pages exposent
   `noindex`. En production : sitemap.xml + robots Allow (hors `/super-admin`).
 - **R-MKT-08** — L'élévation Super Admin reste exclusive à `php artisan kori:platform-admin` ;
   aucune route publique ne permet de s'auto-promouvoir.
+- **R-MKT-09** — Ouverture publique (préprod/prod) : `APP_DEBUG=false` ; Mailpit, Postgres et Redis
+  non publiés hors réseau Docker ; création d'intention `/souscription` et étapes limitées en débit
+  (`marketing-subscribe-start` / `marketing-subscribe`) ; mot de passe démo hors local/testing/e2e
+  issu uniquement de `KORI_DEMO_PASSWORD` (jamais le défaut connu des tests).
 
 ## Ventes et facturation (LOT 04)
 

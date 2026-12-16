@@ -12,9 +12,33 @@ step() {
 }
 in_app_test() { kc run --rm --no-deps -e APP_ENV=testing -e DB_DATABASE=kori_test kori-app "$@"; }
 
+# Runtime Laravel (kc = fonction shell : pas de bash -c).
+# Pas de tinker : sortie PsySH non-TTY peu fiable ; « about » affiche « Debug Mode … OFF ».
+assert_app_debug_off() {
+    local out
+    out="$(kc exec -T kori-app php artisan about --only=environment 2>/dev/null | tr -d '\r' || true)"
+    if echo "$out" | grep -qiE 'Debug Mode[[:space:].]*OFF'; then
+        return 0
+    fi
+    log "Debug Mode attendu OFF — extrait :"
+    echo "$out" | grep -iE 'Debug|Environment' || echo "(vide)"
+    return 1
+}
+assert_internal_ports_unpublished() {
+    local c ports
+    for c in kori-mailpit kori-postgres kori-redis; do
+        ports="$(docker port "$c" 2>/dev/null || true)"
+        [ -z "$ports" ] || { log "$c publié: $ports"; return 1; }
+    done
+    return 0
+}
+
 step "Santé HTTP /up" wait_healthy
 step "Conteneurs démarrés" bash -c "[ \"\$(docker compose -p kori -f $COMPOSE_FILE ps --status running -q | wc -l)\" -ge 6 ]"
 step "Configuration Laravel" kc exec -T kori-app php artisan about --only=environment
+step "APP_DEBUG désactivé (recette)" assert_app_debug_off
+# Aucun bind hôte pour Mailpit / Postgres / Redis (réseau Docker uniquement).
+step "Mailpit/Postgres/Redis non publiés" assert_internal_ports_unpublished
 step "Migrations à jour (recette)" kc exec -T kori-app php artisan migrate:status
 
 if [ "$quick" -eq 0 ]; then

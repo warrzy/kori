@@ -25,7 +25,19 @@ it('détecte HTTPS et le Host derrière un proxy de confiance', function () {
     $request = request();
     expect($request->getScheme())->toBe('https')
         ->and($request->getHost())->toBe('preprod.koricaisse.com')
-        ->and($request->isSecure())->toBeTrue();
+        ->and($request->isSecure())->toBeTrue()
+        ->and($request->ip())->toBe('203.0.113.10');
+});
+
+it('ignore un X-Forwarded-For spoofé (rate limits IP fiables)', function () {
+    // Chaîne typique Nginx : spoof client + IP réelle ajoutée par le proxy de confiance.
+    $this->withServerVariables([
+        'REMOTE_ADDR' => '127.0.0.1',
+    ])->withHeaders([
+        'X-Forwarded-For' => '198.51.100.1, 203.0.113.10',
+    ])->get('/connexion')->assertOk();
+
+    expect(request()->ip())->toBe('203.0.113.10');
 });
 
 it('génère des URL https lorsque APP_URL est en https', function () {

@@ -25,13 +25,16 @@ Route::get('/confidentialite', [SiteController::class, 'legal'])->defaults('slug
 Route::get('/conditions-utilisation', [SiteController::class, 'legal'])->defaults('slug', 'conditions-utilisation')->name('marketing.legal.terms');
 
 Route::post('/demandes', [LeadFormController::class, 'store'])
-    ->middleware('throttle:8,1')
+    ->middleware('throttle:marketing-leads')
     ->name('marketing.leads.store');
 
-Route::get('/souscription', [SubscribeController::class, 'show'])->name('marketing.subscribe.start');
+// Création d'intention : limitée en débit (anti-spam DB, R-MKT-09).
+Route::get('/souscription', [SubscribeController::class, 'show'])
+    ->middleware('throttle:marketing-subscribe-start')
+    ->name('marketing.subscribe.start');
 Route::get('/souscription/{intent}', [SubscribeController::class, 'show'])->name('marketing.subscribe.show');
 Route::post('/souscription/{intent}', [SubscribeController::class, 'store'])
-    ->middleware('throttle:20,1')
+    ->middleware('throttle:marketing-subscribe')
     ->name('marketing.subscribe.store');
 
 Route::get('/robots.txt', [SeoController::class, 'robots'])->name('marketing.robots');

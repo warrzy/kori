@@ -116,12 +116,15 @@ Smokes publics (sans SSH, **sans** `-u`) :
 make smoke-preprod-https
 # Landing guest — attendu : 200 + Marketing/Site/Home (pas de WWW-Authenticate)
 make smoke-preprod-landing
+# Sécurité publique : APP_DEBUG non fuité, ports Mailpit/DB/Redis fermés, MDP démo historique refusé
+make smoke-preprod-security
 ```
 
 Super Admin absent :  
 `sudo -u kori docker compose -p kori -f docker-compose.staging.yml exec -it kori-app php artisan kori:platform-admin`
 
 Ne jamais publier directement le port KORI, Postgres, Redis ou Mailpit sur Internet.
+Rotation MDP démo (owner SSH, optionnel) : `sudo KORI_ROTATE_DEMO_PASSWORDS=1 bash deploy/disable-preprod-basic-auth.sh`.
 
 ## 5. Déploiements suivants
 

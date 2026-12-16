@@ -36,6 +36,8 @@ final class IdentityServiceProvider extends ServiceProvider
             Limit::perMinute(3)->by('password-reset|'.mb_strtolower((string) $request->input('email')).'|'.$request->ip()),
             Limit::perMinute(20)->by('password-reset|'.$request->ip()),
         ]);
+        // Réinitialisation avec jeton (POST) — compteur distinct du formulaire « e-mail ».
+        RateLimiter::for('password-update', fn (Request $request) => Limit::perMinute(6)->by('password-update|'.$request->ip()));
 
         RateLimiter::for('api', fn (Request $request) => Limit::perMinute(120)->by($request->user()?->getAuthIdentifier() ?? $request->ip()));
         RateLimiter::for('api-login', fn (Request $request) => Limit::perMinute(10)->by('api-login|'.$request->ip()));

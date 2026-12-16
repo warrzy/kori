@@ -164,6 +164,14 @@ it('[SC-14-03] parcourt la souscription en 9 étapes sans paiement', function ()
         ->and($intent->email)->toBe('demo@example.com');
 });
 
+it('[R-MKT-09] limite la création d\'intentions de souscription', function () {
+    foreach (range(1, 10) as $_) {
+        $this->get('/souscription')->assertRedirect();
+    }
+
+    $this->get('/souscription')->assertStatus(429);
+});
+
 it('sert robots.txt noindex hors production et un sitemap', function () {
     $this->get('/robots.txt')->assertOk()->assertSee('Disallow: /', false);
     $this->get('/sitemap.xml')->assertOk()->assertSee('<urlset', false)->assertSee(url('/'), false);
